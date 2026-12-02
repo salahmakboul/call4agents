@@ -4,8 +4,10 @@
     python rerun_row.py langgraph                            # 30 crash runs + 30 controls, then the count
     python rerun_row.py langgraph --n 5 --guarded            # also the same runs with call4agents on the tool
 
-Rows: langgraph, pydantic_ai, openai_agents, google_adk, microsoft_agent_framework.
---guarded needs `pip install call4agents` in the same Python.
+Rows: langgraph, pydantic_ai, openai_agents, google_adk, microsoft_agent_framework, claude_agent_sdk.
+claude_agent_sdk: a local stub server on 127.0.0.1 plays the model API (no API key, no paid call); Windows only
+(the crash uses taskkill to kill the whole process tree).
+--guarded needs `pip install call4agents==0.7.3` in the same Python (the version the published runs used).
 
 Each run is a fresh temp folder and a separate process per phase. Fake models only: no API key, no network, no real
 money (a "payment" is a line in a local file). The saved 19 Nov files next to this script are not touched: the
@@ -18,7 +20,7 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-ROWS = ["langgraph", "pydantic_ai", "openai_agents", "google_adk", "microsoft_agent_framework"]
+ROWS = ["langgraph", "pydantic_ai", "openai_agents", "google_adk", "microsoft_agent_framework", "claude_agent_sdk"]
 
 
 def main() -> int:

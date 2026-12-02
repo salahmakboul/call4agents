@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="https://salahmakboul.github.io/call4agents/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://salahmakboul.github.io/call4agents/assets/site.css">
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "API reference", "description": "This page is generated from the code by python docs/makeapi.py. Do not edit it by hand; CI fails if it is out of date. Import the package as import...", "url": "https://salahmakboul.github.io/call4agents/docs/api/", "dateModified": "2026-11-30", "inLanguage": "en", "author": {"@type": "Person", "name": "Salah Eddine Makboul"}, "about": "Making AI agent tool calls safe to retry", "isPartOf": {"@type": "WebSite", "url": "https://salahmakboul.github.io/call4agents/"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://salahmakboul.github.io/call4agents/"}, {"@type": "ListItem", "position": 2, "name": "Docs", "item": "https://salahmakboul.github.io/call4agents/docs/"}, {"@type": "ListItem", "position": 3, "name": "API reference", "item": "https://salahmakboul.github.io/call4agents/docs/api/"}]}]</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "API reference", "description": "This page is generated from the code by python docs/makeapi.py. Do not edit it by hand; CI fails if it is out of date. Import the package as import...", "url": "https://salahmakboul.github.io/call4agents/docs/api/", "dateModified": "2026-12-01", "inLanguage": "en", "author": {"@type": "Person", "name": "Salah Eddine Makboul"}, "about": "Making AI agent tool calls safe to retry", "isPartOf": {"@type": "WebSite", "url": "https://salahmakboul.github.io/call4agents/"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://salahmakboul.github.io/call4agents/"}, {"@type": "ListItem", "position": 2, "name": "Docs", "item": "https://salahmakboul.github.io/call4agents/docs/"}, {"@type": "ListItem", "position": 3, "name": "API reference", "item": "https://salahmakboul.github.io/call4agents/docs/api/"}]}]</script>
 </head>
 <body>
 <header class="container">
@@ -47,13 +47,23 @@ old_secrets: secrets you rotated away from; approvals they signed still count (C
 path "postgresql://...": one run record shared by several machines (needs call4agents[postgres] and the
 same secret on every machine).</p>
 <h3><code>run</code></h3>
-<pre><code class="language-python">run(run_id: str)
+<pre><code class="language-python">run(run_id: str, *, ordered: Optional[bool] = None)
 </code></pre>
 <p><code>with c4a.run("thread-42"):</code> - every action and approval inside belongs to this run. Use the id your
 framework resumes with (a thread, conversation or session id), so a resumed run finds its record.
 New threads do not inherit it: enter c4a.run there, or use contextvars.copy_context().run.</p>
+<p>ordered=True: a NEW action of this run is refused (OrderRefused, an EffectInDoubt naming the earlier action as
+e.tool and the refused one as e.refused_tool; nothing runs, nothing is recorded) while another action of the run has no final outcome: running, in doubt, or a late result nobody
+checked. Final: done, every attempt proved not to have happened, or resolved by a person. The earlier action's
+own retry is not refused, so reconcile= or <code>call4agents resolve</code> unblocks it. The check is in the same
+transaction as the new action's intent (OrderRefused, a kind of EffectInDoubt).
+The flag is stored in the record: the first action an ordered=True caller tries (admitted or refused) marks
+the run as ordered, in the same transaction, and from then on EVERY action of the run is ordered, also from a
+caller (process, worker, adapter) that left the flag out. ordered=False on a run the record marks as ordered
+raises RunIsOrdered (nothing runs, nothing is recorded): an ordered run cannot be made unordered. Leaving the
+flag out (None) follows the record. A nested <code>with c4a.run(same id)</code> keeps the outer flag.</p>
 <h3><code>effect</code></h3>
-<pre><code class="language-python">effect(fn: Optional[Callable] = None, *, approval: bool = False, name: Optional[str] = None, reconcile: Optional[Callable[..., Any]] = None, key: Optional[Callable[..., str]] = None, wait: float = 2.0, idempotent_for: Optional[float] = None, retry_on: tuple = (), exclude: tuple = (), undo: Optional[Callable[..., Any]] = None, retries: int = 0, backoff: float = 0.5, limit: Optional[ForwardRef('Limit')] = None, rules: Any = None, lease: float = 600.0)
+<pre><code class="language-python">effect(fn: Optional[Callable] = None, *, approval: bool = False, name: Optional[str] = None, reconcile: Optional[Callable[..., Any]] = None, key: Optional[Callable[..., str]] = None, wait: float = 2.0, idempotent_for: Optional[float] = None, retry_on: tuple = (), exclude: tuple = (), undo: Optional[Callable[..., Any]] = None, retries: int = 0, backoff: float = 0.5, limit: Optional[ForwardRef('Limit')] = None, rules: Any = None, lease: float = 600.0, version: Optional[str] = None)
 </code></pre>
 <p>Mark a function that changes the outside world.</p>
 <ul>
@@ -67,7 +77,9 @@ New threads do not inherit it: enter c4a.run there, or use contextvars.copy_cont
   An owner on another machine, or a live process on this host, counts as running for <code>lease</code> seconds
   (default 600) after the attempt started; until then the call raises EffectInDoubt instead of asking
   the provider, because a call still running gets a truthful "not done yet". Set lease= to the longest
-  time one attempt of this action can take.</li>
+  time one attempt of this action can take PLUS the largest clock skew between the machines that share
+  the record: the reader's wall clock is compared with the time the owner wrote, so an owner whose clock
+  is S seconds behind the reader's loses S seconds of its lease (docs/GUARANTEES.md G1).</li>
 <li>approval=True: runs only if c4a.approve(...) recorded a "yes" for these exact arguments.
   One "yes" covers ONE action: a retry or resume of the same action reuses it, a deliberate
   second action (new c4a_key) needs a new "yes". c4a.deny(...) cancels earlier "yes" answers,
@@ -103,11 +115,26 @@ New threads do not inherit it: enter c4a.run there, or use contextvars.copy_cont
 <li>rules=c4a.Rules.load(path) or rules=policy (experimental): checked against the bound arguments before a new
   attempt is admitted; RuleRefused when a rule says no (nothing runs), approval needed when it says "ask".
   See call4agents/rules.py.</li>
+<li>version="2": a "yes" is bound to this tool version (signed with it). A yes for another version, or for no
+  version, does not admit it; one given with c4a.approve(this_tool, ...) does. The version is not part of the
+  action's key: a finished action returns its recorded result under any version, and an action admitted under
+  another version's yes and still in doubt is not continued by this one (ApprovalRequired; resolve it by hand).
+  Without version= nothing changes, and 0.7 approvals keep working.</li>
 </ul>
 <h3><code>approve</code></h3>
-<pre><code class="language-python">approve(tool: Any, **args: Any) -&gt; str
+<pre><code class="language-python">approve(tool: Any, *, ttl: Optional[float] = None, **args: Any) -&gt; str
 </code></pre>
 <p>Record a "yes" for this tool with exactly these arguments (in the current run).</p>
+<p>ttl=SECONDS: after that long the yes no longer admits a NEW action (ApprovalRequired, nothing runs). ttl limits
+when the yes is SPENT, not when the action happens: an action it already admitted keeps it, so it can still run
+or resume after the expiry (a resume returns the recorded result, stays in doubt, or reconciles, as without ttl),
+and the expiry never makes it run twice. The expiry time is signed with the yes and read in the transaction that
+spends it, by the admitting process's clock (live while now &lt;= expiry). A tool declared with @c4a.effect(version=...) gets a yes for that version only.</p>
+<p>Clocks: the expiry is THIS process's time.time() + ttl; the process that spends the yes compares it with ITS
+time.time() (with PostgreSQL too: the database clock is not used). If the two machines' clocks differ by S
+seconds, the yes lives S seconds longer or shorter; a clock set back makes an expired yes live again. No safety
+promise depends on the clock (a yes is still spent once, nothing runs twice). Keep clocks synchronized to well
+within ttl (docs/GUARANTEES.md, G2a).</p>
 <h3><code>deny</code></h3>
 <pre><code class="language-python">deny(tool: Any, **args: Any) -&gt; str
 </code></pre>
@@ -126,7 +153,7 @@ re-run of the same (run, tool, arguments). Send it to the outside API.</p>
 </code></pre>
 <p>{header: key} for HTTP APIs (Stripe/Adyen: Idempotency-Key; PayPal: PayPal-Request-Id).</p>
 <h3><code>ApprovalRequired</code></h3>
-<pre><code class="language-python">class ApprovalRequired(tool: str, args: Dict[str, Any]) -&gt; None
+<pre><code class="language-python">class ApprovalRequired(tool: str, args: Dict[str, Any], why: str = '') -&gt; None
 </code></pre>
 <p>The effect needs a "yes" for exactly these arguments, and none matches.</p>
 <h3><code>EffectInDoubt</code></h3>
@@ -189,6 +216,19 @@ that window. Every process must use the same name, maximum and per: each checks 
 <pre><code class="language-python">class RuleRefused(tool: 'str', args: 'Dict[str, Any]', rule: 'str', why: 'str') -&gt; 'None'
 </code></pre>
 <p>A rule refused this call. Nothing ran and no intent was recorded.</p>
+<h3><code>OrderRefused</code></h3>
+<pre><code class="language-python">class OrderRefused(tool: str, args: Dict[str, Any], why: str, refused_tool: str, refused_args: Dict[str, Any], earlier_key: str) -&gt; None
+</code></pre>
+<p>Ordered runs (0.8): a NEW action was refused because an EARLIER action of the run has no final outcome.
+Nothing ran and nothing was recorded for the refused action. Like every EffectInDoubt, e.tool and e.call_args
+name the action that may have happened: the EARLIER one, the one to resolve. e.refused_tool and
+e.refused_args name the action that was refused; e.earlier_key is the earlier action's key (for resolve).</p>
+<h3><code>RunIsOrdered</code></h3>
+<pre><code class="language-python">class RunIsOrdered(run_id: str, seq: Optional[int]) -&gt; None
+</code></pre>
+<p>Ordered runs (0.8): a caller passed ordered=False for a run that the record says is ordered (an earlier
+caller opened it with ordered=True). Nothing ran and nothing was recorded: an ordered run cannot be made
+unordered. Remove ordered=False (leaving the flag out follows the record).</p>
 <h2>Testing and inspection tools</h2>
 <p>Useful around the once-only promise; not part of it.</p>
 <h3><code>recorded</code></h3>

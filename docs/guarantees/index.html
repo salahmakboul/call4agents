@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="https://salahmakboul.github.io/call4agents/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://salahmakboul.github.io/call4agents/assets/site.css">
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Guarantees", "description": "This page lists what Call4Agents promises. Each promise comes with:", "url": "https://salahmakboul.github.io/call4agents/docs/guarantees/", "dateModified": "2026-11-30", "inLanguage": "en", "author": {"@type": "Person", "name": "Salah Eddine Makboul"}, "about": "Making AI agent tool calls safe to retry", "isPartOf": {"@type": "WebSite", "url": "https://salahmakboul.github.io/call4agents/"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://salahmakboul.github.io/call4agents/"}, {"@type": "ListItem", "position": 2, "name": "Docs", "item": "https://salahmakboul.github.io/call4agents/docs/"}, {"@type": "ListItem", "position": 3, "name": "Guarantees", "item": "https://salahmakboul.github.io/call4agents/docs/guarantees/"}]}]</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Guarantees", "description": "This page lists what Call4Agents promises. Each promise comes with:", "url": "https://salahmakboul.github.io/call4agents/docs/guarantees/", "dateModified": "2026-12-01", "inLanguage": "en", "author": {"@type": "Person", "name": "Salah Eddine Makboul"}, "about": "Making AI agent tool calls safe to retry", "isPartOf": {"@type": "WebSite", "url": "https://salahmakboul.github.io/call4agents/"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://salahmakboul.github.io/call4agents/"}, {"@type": "ListItem", "position": 2, "name": "Docs", "item": "https://salahmakboul.github.io/call4agents/docs/"}, {"@type": "ListItem", "position": 3, "name": "Guarantees", "item": "https://salahmakboul.github.io/call4agents/docs/guarantees/"}]}]</script>
 </head>
 <body>
 <header class="container">
@@ -55,8 +55,31 @@ time. A later call returns the recorded result. If the kit cannot know whether t
   and <code>c4a.UNKNOWN</code> when it cannot tell yet.</li>
 <li>If you pass <code>idempotent_for=</code>, the outside API really removes repeated requests that carry the same key, for
   that long.</li>
-<li>If you pass <code>lease=</code>, one attempt never runs longer than that.</li>
+<li>If you pass <code>lease=</code>, one attempt never runs longer than that, minus the clock skew between the machines that
+  share the record (see "The lease and the clocks" below). The default is 600 s.</li>
 </ul>
+<p><strong>The lease and the clocks.</strong> The lease is only read for an attempt whose owner the reader cannot see: a live
+process on this host, or another host. The reader compares ITS wall clock (<code>time.time()</code>) with the time the
+owner's process wrote in the intent: <code>age = reader's now - intent time</code>, and the attempt counts as possibly
+running while <code>age &lt; lease</code>.</p>
+<ul>
+<li>Same host: one clock, no skew (a clock step, for example by NTP, moves the age by the step).</li>
+<li>Another host whose clock is S seconds BEHIND the reader's: the reader sees the attempt S seconds older than it
+  is, so the lease ends S seconds early. If the attempt is still running then, <code>reconcile=</code> can get a truthful
+  "not done yet" and the action can run twice. A clock S seconds AHEAD of the reader's only makes the lease longer
+  (the safe side).</li>
+<li>So: set <code>lease=</code> to the longest time one attempt can take PLUS the largest clock skew you can have between the
+  machines that share the record. With NTP the skew is usually well under a second; without synchronized
+  clocks, add the skew you can have. The kit adds no margin of its own: it cannot measure another machine's clock, and a fixed
+  margin would be wrong for one setup or the other. K35x reproduces the effect with a simulated clock.</li>
+</ul>
+<p><strong>Cancelled while it is admitted (async, 0.8).</strong> An <code>async</code> action is admitted in a worker thread. If the caller
+is cancelled while that runs, the thread goes on and may still win the claim; the function is then never called.
+The kit closes that attempt as not run (<code>tool_abandoned</code>, its limit holds given back, the same record as after a
+<code>retry_on</code> error) and drops its "running in this process" mark, so a retry runs once instead of being refused as
+"still running" until a restart. A yes spent by that admission stays with this action: its retry runs under it,
+and it admits no other call. In an ordered run the action then counts as settled, as after <code>retry_on</code>. Reported
+by @jabrailkhalil.</p>
 <p><strong>Checks:</strong></p>
 <ul>
 <li>K1 and K1b: a repeated call runs once; another run is another action.</li>
@@ -66,6 +89,11 @@ time. A later call returns the recorded result. If the kit cannot know whether t
 <li>K29a-f: a call still running is not treated as a crash, also in the moment right after its claim, and two
   callers that give up the same attempt start only one new one. This includes real processes: one is killed
   inside the call, then two resume at once.</li>
+<li>K35a-d: an async caller cancelled during its admission (the worker thread held right after it won the claim,
+  or right after it handed its plan over): the attempt is recorded as not run, the retry runs once, a yes and a
+  limit hold are not lost, an ordered run goes on, a refused admission writes nothing.</li>
+<li>K35x: a reader whose clock is 601 s ahead treats a new attempt on another host as over (lease 600 s); one 200 s
+  behind still treats a 700 s old attempt as running.</li>
 <li>The formal model: <code>AtMostOnce</code> holds in every passing configuration (<a href="https://salahmakboul.github.io/call4agents/docs/formal-model/">FORMAL_MODEL.md</a>).</li>
 <li>The property tests: "outside actions per key &lt;= 1" after every step of random runs with racing callers
   (<a href="https://salahmakboul.github.io/call4agents/docs/property-tests/">PROPERTIES.md</a>).</li>
@@ -80,7 +108,8 @@ time. A later call returns the recorded result. If the kit cannot know whether t
 <p><strong>Not covered:</strong></p>
 <ul>
 <li>A <code>reconcile</code> that lies. If it says <code>None</code> although the action happened, the action runs again.</li>
-<li>An attempt that runs longer than <code>lease=</code> while its owner is alive on another machine or in another process.</li>
+<li>An attempt that runs longer than <code>lease=</code> (minus the clock skew between the machines) while its owner is
+  alive on another machine or in another process.</li>
 <li>Power loss, as far as your disk or database does not keep a committed write (the record uses SQLite with
   <code>synchronous=FULL</code>, or PostgreSQL's own durability settings).</li>
 <li>Records changed by hand.</li>
@@ -113,9 +142,165 @@ sign a "yes".</p>
 <p><strong>Not covered:</strong></p>
 <ul>
 <li>Whether the person understood what they approved: the kit binds the "yes" to the arguments you showed.</li>
-<li>A "yes" has no expiry yet. Approval tickets (<code>c4a.pause</code>) do have one. Expiry for <code>c4a.approve</code> is planned for
-  1.0 (see <a href="https://salahmakboul.github.io/call4agents/docs/plan-1-0/">PLAN_1_0.md</a>).</li>
-<li>A "yes" is not bound to the tool's version yet. This is also planned for 1.0.</li>
+<li>A "yes" without <code>ttl=</code> never expires, and one for a tool without <code>version=</code> is not bound to a version
+  (see G2a and G2b).</li>
+</ul>
+<h2>G2a. A "yes" with <code>ttl=</code> expires, and expiry never causes a second action (0.8)</h2>
+<p><strong>The promise.</strong> <code>c4a.approve(tool, ..., ttl=SECONDS)</code> records a "yes" that can admit a NEW action only until
+<code>ttl</code> seconds after it was recorded. After that, the call raises <code>ApprovalRequired</code> (the message says the yes
+expired), nothing runs and nothing is recorded for it; a new <code>c4a.approve</code> covers it again.</p>
+<p><strong><code>ttl</code> limits when the yes can be SPENT, not when the action happens.</strong> An action admitted before the expiry
+can still run or resume after it (for example its retry after an error that proved nothing happened). What
+<code>ttl</code> guarantees is that no action is admitted on that yes after the expiry, and that the expiry never makes an
+admitted action run a second time.</p>
+<ul>
+<li>The expiry time is stored in the approval row and signed with it (inside the HMAC). A row whose expiry was
+  changed, added or removed counts for nothing.</li>
+<li>Expiry is read in the same database transaction that spends the "yes" and writes the intent. There is no
+  window between the check and the spend.</li>
+<li>An action the "yes" already admitted keeps it after expiry. A finished action returns its recorded result. One
+  in doubt stays in doubt, also after a new "yes" (that yes is not spent on it). <code>reconcile=</code> on its retry works
+  as without <code>ttl</code>: a found result is recorded, and a proven "did not happen" lets the same action run once.</li>
+<li>Without <code>ttl=</code> the row is exactly the 0.7 row, and works exactly as in 0.7.</li>
+</ul>
+<p><strong>Conditions:</strong></p>
+<ul>
+<li><strong>Whose clock decides.</strong> Two clocks take part, both wall clocks (<code>time.time()</code>, not a monotonic clock):</li>
+<li>the APPROVING process's clock sets the expiry: <code>exp = its time.time() + ttl</code>, stored and signed in the row;</li>
+<li>the ADMITTING process's clock (the one that would spend the yes, inside the admission transaction) is
+    compared with it. The yes is live while <code>now &lt;= exp</code> (at <code>exp</code> exactly it is still live; the formal model
+    uses <code>now &lt; exp</code>, which makes no difference to any safety property).</li>
+<li>With PostgreSQL the database server's clock is NOT used; the clocks of the two Python processes are.</li>
+<li>The rule is the same as for tickets (<code>c4a.pause(ttl=)</code>).</li>
+<li><strong>What skew does.</strong> If the approving machine's clock is S seconds behind the admitting machine's, the yes lives
+  S seconds less (if S &gt;= ttl it is expired at once); if it is S seconds ahead, the yes lives S seconds longer.
+  A clock set back on the admitting machine (an NTP step, a manual change) makes an expired yes live again until
+  the clock passes <code>exp</code> once more; a clock set forward makes it expire sooner. K34b reproduces all three.</li>
+<li><strong>What skew does NOT do.</strong> No safety promise depends on the clock: whatever the clocks say, a yes is spent at
+  most once, an action runs only after a matching yes was spent, and an admitted action never runs twice.
+  A wrong clock only changes how LONG a yes can be spent.</li>
+<li>So: when several machines share a record, keep their clocks synchronized (NTP) to well within <code>ttl</code>, and do
+  not use a <code>ttl</code> close to the skew you can have. A <code>ttl</code> of seconds across machines without synchronized clocks
+  is not a time limit you can rely on.</li>
+<li>The other conditions of G2.</li>
+</ul>
+<p><strong>Checks:</strong></p>
+<ul>
+<li>K30a: an expired yes admits nothing (ApprovalRequired, no intent, the yes stays unspent); a new yes works.</li>
+<li>K30b, K30f: inside its ttl it is spent once; a finished action replays after expiry.</li>
+<li>K30c: without ttl the row and its MAC text are exactly 0.7's.</li>
+<li>K30d: an expiry edited later, or removed, in the record is refused.</li>
+<li>K30e: an action in doubt stays in doubt after expiry, and a new yes does not run it again.</li>
+<li>K30h (real processes, <code>os._exit</code> during the payment, then the yes expires, then a new process resumes):
+  killed after the charge, the resume stays in doubt and a second "yes" does not pay again (1 charge); with
+  <code>reconcile=</code> the resume returns the payment (1 charge); killed before the bank, reconcile proves it did not
+  happen and the admitted action runs once (1 charge).</li>
+<li>ST9: <code>call4agents story</code> shows a yes that expired before any action used it, and that nothing ran under it.</li>
+<li>K34a: an admitted action whose first try proved nothing happened (an error in <code>retry_on</code>) runs once after its
+  yes expired (the "spend, not effect" rule above, reproduced).</li>
+<li>K34b: simulated skew: an approver 30 s behind gives a 10 s yes that is expired at once; one 30 s ahead gives a
+  1 s yes still live 2 s later; an admitter whose clock is set back makes an expired yes live again.</li>
+<li>Mutations: the expiry never checked, also checked on an admitted action, kept outside the MAC, not stored,
+  dropped by <code>approve</code>, <code>ttl</code> not validated, the admitting process's clock not read.</li>
+</ul>
+<p><strong>Not covered:</strong></p>
+<ul>
+<li>Clocks that disagree (see conditions), and a clock that jumps.</li>
+<li>An admitted action that proves it did not happen runs later than the expiry. That is the same one action the
+  person approved, not a second one; if that is not acceptable, use <code>c4a.deny</code> before resolving it.</li>
+<li>Approval tickets: the ticket's own <code>ttl</code> limits when a person can decide; the "yes" a ticket records has no
+  expiry of its own.</li>
+<li>A kit older than 0.8 reading the record: it does not know the signed expiry, so it treats a yes with <code>ttl</code> as no
+  yes at all (it refuses; it never runs on it).</li>
+</ul>
+<h2>G2b. A "yes" is bound to the tool's version (0.8)</h2>
+<p><strong>The promise.</strong> For a tool declared with <code>@c4a.effect(version="2")</code>, only a "yes" given for version "2"
+(<code>c4a.approve(that_tool, ...)</code>, or a ticket from <code>c4a.pause(that_tool, ...)</code>) admits a new action. A yes for
+another version, or for no version, does not, and a 0.7 approval row admits only tools without <code>version=</code>.</p>
+<ul>
+<li>The version is stored in the approval row and signed with it.</li>
+<li>A "no" (<code>c4a.deny</code>) covers every version of the tool.</li>
+<li>The version is not part of the action's key: a finished version-1 action returns its recorded result to
+  version-2 code and does not run again (G1 is unchanged).</li>
+<li>An action admitted under a version-1 yes and still in doubt is not continued by version-2 code: it raises
+  <code>ApprovalRequired</code> (the message says it was started under another version), and a new version-2 yes does not
+  change that. What you can do:</li>
+<li>it happened: <code>call4agents resolve &lt;key&gt; done</code>; version-2 code then returns the recorded result;</li>
+<li>it did not happen: <code>call4agents resolve &lt;key&gt; not-done</code> lets version-1 code retry it, but version-2 code still
+    refuses it, also with a new version-2 yes. To run it with version-2 code, start it as a new action (another
+    run id, or <code>c4a_key=</code>). Plan deploys so that version-1 actions in doubt are resolved before the switch.</li>
+<li>Without <code>version=</code> nothing changes.</li>
+</ul>
+<p><strong>Checks:</strong> K31a-K31i, K34c (after <code>resolve not-done</code> and a new version-2 yes, version-2 code still refuses and
+says why; after <code>resolve done</code> it returns the recorded result), and the mutations: the version not compared,
+ignored by <code>approve</code>, ignored by the admission, dropped by a ticket, the refusal not explained.</p>
+<p><strong>Not covered:</strong></p>
+<ul>
+<li>The version is a label you set. The kit does not check that the code really changed, or that it did not.</li>
+<li><code>c4a.approve("module.tool", ...)</code> with a tool name instead of the tool gives a yes with no version.</li>
+</ul>
+<h2>G2c. An ordered run starts nothing new while an earlier action is uncertain (0.8, opt-in)</h2>
+<p><strong>The promise.</strong> Once a caller has entered <code>with c4a.run(run_id, ordered=True):</code> and tried an action, the run is
+ordered for every caller: a NEW action (one with no intent in the record yet) is refused with <code>OrderRefused</code> (a kind
+of <code>EffectInDoubt</code>) while any other action of the same run has no final outcome. Nothing runs, nothing is recorded
+for the refused action, and a yes it would have spent stays unspent.</p>
+<ul>
+<li><code>e.tool</code> and <code>e.call_args</code> name the EARLIER action, the one that may have happened and must be resolved (as in
+  every <code>EffectInDoubt</code>); <code>e.refused_tool</code> and <code>e.refused_args</code> name the action that was refused, and
+  <code>e.earlier_key</code> is the key to give <code>call4agents resolve</code>. The message names both.</li>
+<li><strong>The flag is stored in the run.</strong> The first action an <code>ordered=True</code> caller tries (admitted or refused) writes a
+  <code>run_ordered</code> row for the run, in the same transaction as its admission. Every later admission of the run reads
+  it in its own transaction: a caller that left the flag out (another process, a thread that did not copy the
+  context, an adapter) is ordered too.</li>
+<li>
+<p><code>ordered=False</code> on a run the record marks as ordered raises <code>RunIsOrdered</code>: nothing runs, nothing is recorded.
+  An ordered run cannot be made unordered. Leaving the flag out follows the record. <code>with c4a.run(id,
+  ordered=False)</code> inside <code>with c4a.run(id, ordered=True)</code> raises <code>RunIsOrdered</code> at once.</p>
+</li>
+<li>
+<p>Final means: done (with no late result left unchecked), or EVERY attempt proved not to have happened (each has
+  its own "did not happen": an error in <code>retry_on</code>, or <code>reconcile=</code> returning <code>None</code>), or a person resolved it
+  (<code>call4agents resolve &lt;key&gt; not-done</code>). An attempt closed by a same-key resend (<code>idempotent_for=</code>) is no proof:
+  it may have reached the provider.</p>
+</li>
+<li>Not final means: running, killed, raised, being resent with the same key, a late result, or any attempt
+  without a proof (<code>call4agents doubt</code> lists the same actions, plus running ones).</li>
+<li>It unblocks when the earlier action becomes final: <code>call4agents resolve &lt;key&gt; done|not-done</code>, a <code>reconcile=</code> on
+  its retry, or, for a late result, <code>call4agents resolve &lt;key&gt; done "note"</code>, which records that a person checked
+  for a duplicate (a <code>late_checked</code> row).</li>
+<li>The check is in the same transaction as the new action's intent: 8 threads starting 8 different actions of one
+  ordered run at once give 1 run and 7 refusals.</li>
+<li>The retry or resume of an action already started is not refused; it follows the usual rules.</li>
+<li>A nested <code>with c4a.run(same id):</code> (the adapters do this) keeps the run ordered.</li>
+<li>Runs in which no caller ever passed <code>ordered=True</code> behave exactly as before (one extra indexed read per
+  admission).</li>
+</ul>
+<p><strong>Conditions:</strong> the run becomes ordered at the first action an <code>ordered=True</code> caller tries. Actions that callers
+without the flag started BEFORE that are not ordered against each other (they are still checked: an ordered
+caller's new action is refused while any of them is uncertain). So the caller that starts the run should pass
+<code>ordered=True</code> before its first action; the other callers then need nothing.</p>
+<p><strong>Checks:</strong> K32a-K32g (K32g: attempt 1 raised after reaching the provider and the same-key resend got a <code>retry_on</code>
+error; the action stays uncertain, the next step is refused, and <code>doubt</code> and <code>story</code> show it as uncertain), and
+MS5 (real kills): the loop that carries on past an uncertain reserve runs no charge and
+no email in an ordered run (0 and 0), against 1 and 1 without it (MS4). K33a-K33g (the stored flag): a caller in
+another thread without the flag is refused once the run is marked (control: no mark, it runs); <code>ordered=False</code> on
+a marked run raises <code>RunIsOrdered</code> on the plain, limit, approval and rules paths with nothing written; the mark is
+kept when the ordered caller's own first action is refused; every admission path reads the mark; real processes
+(one killed inside an ordered action, a new process without the flag is refused; control: it runs); the refusal
+names both actions; a nested run keeps the flag. Formal model: configs <code>ordered_forgetful</code> and
+<code>ordered_forgetful_approval</code> (a worker without the flag) pass; the seeded <code>ordered_not_stored</code> (the flag per caller
+only, as on main before 21 Nov) fails in 9 states. Mutations: the check removed in each admission path, the flag
+dropped by <code>run()</code> or by a nested run, a retry refused, a late result ignored or never cleared, only the newest
+attempt read (by the order check, and by <code>doubt</code>), "not done" counted as uncertain, a person's "not done" ignored,
+<code>resolve</code> unable to clear a late result; the mark never written, never read, lost when the admission is refused,
+<code>ordered=False</code> accepted, a nested run turning the order off, the refused action not named.</p>
+<p><strong>Not covered:</strong></p>
+<ul>
+<li>Other runs: the order is per run id. Two runs that touch the same account are not ordered against each other.</li>
+<li>A late result that arrives after a later action was admitted. It blocks the actions after it, but it cannot
+  undo what already ran.</li>
+<li>Actions started by callers without the flag before the run was marked (see conditions).</li>
+<li>A kit older than 0.8 does not know the <code>run_ordered</code> row: a 0.7 caller of the same record is not ordered.</li>
 </ul>
 <h2>G3. A "no" wins</h2>
 <p><strong>The promise.</strong> <code>c4a.deny</code> cancels every earlier "yes" for the same arguments. This includes an action that is in

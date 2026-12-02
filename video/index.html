@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The crash test video and its sources | Call4Agents</title>
+<meta name="description" content="A 77-second video of the crash test: one approved payment, a hard kill, a resume that pays twice, and the same run with Call4Agents. Its sources, with the one command that renders it.">
+<link rel="canonical" href="https://salahmakboul.github.io/call4agents/video/">
+<meta name="robots" content="index, follow">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Call4Agents">
+<meta property="og:title" content="The crash test video and its sources">
+<meta property="og:description" content="A 77-second video of the crash test: one approved payment, a hard kill, a resume that pays twice, and the same run with Call4Agents. Its sources, with the one command that renders it.">
+<meta property="og:url" content="https://salahmakboul.github.io/call4agents/video/">
+<meta property="og:image" content="https://salahmakboul.github.io/call4agents/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Call4Agents: without it, 2 emails after a crash; with it, 1.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="https://salahmakboul.github.io/call4agents/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://salahmakboul.github.io/call4agents/assets/site.css">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "The crash test video and its sources", "description": "A 77-second video of the crash test: one approved payment, a hard kill, a resume that pays twice, and the same run with Call4Agents. Its sources, with the one command that renders it.", "url": "https://salahmakboul.github.io/call4agents/video/", "dateModified": "2026-12-01", "inLanguage": "en", "author": {"@type": "Person", "name": "Salah Eddine Makboul"}, "about": "Making AI agent tool calls safe to retry", "isPartOf": {"@type": "WebSite", "url": "https://salahmakboul.github.io/call4agents/"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://salahmakboul.github.io/call4agents/"}, {"@type": "ListItem", "position": 2, "name": "Video", "item": "https://salahmakboul.github.io/call4agents/video/"}]}]</script>
+</head>
+<body>
+<header class="container">
+<nav>
+<ul><li><a href="https://salahmakboul.github.io/call4agents/"><strong>Call4Agents</strong></a></li></ul>
+<ul><li><a href="https://salahmakboul.github.io/call4agents/docs/">Docs</a></li><li><a href="https://salahmakboul.github.io/call4agents/guides/">Guides</a></li><li><a href="https://github.com/salahmakboul/call4agents">GitHub</a></li><li><a href="https://pypi.org/project/call4agents/">PyPI</a></li></ul>
+</nav>
+</header>
+<main class="container">
+<nav aria-label="breadcrumb" class="crumbs"><ul><li><a href="https://salahmakboul.github.io/call4agents/">Home</a></li><li>Video</li></ul></nav>
+<article class="doc">
+<h1>The crash test video, and how it was made</h1>
+<p class="lead">77 seconds, no voice. A test, not a real incident: stub models, a fake bank (a file), a real process
+kill. Every number on screen is counted from the saved run files when the video is rendered, and the render stops if
+a count differs from the published one.</p>
+<figure>
+<video controls preload="none" playsinline width="1920" height="1080" style="width:100%;height:auto;display:block"
+ poster="https://salahmakboul.github.io/call4agents/video/master_6fw_poster.png">
+<source src="https://salahmakboul.github.io/call4agents/video/master_6fw.mp4" type="video/mp4">
+<track kind="captions" src="https://salahmakboul.github.io/call4agents/video/master_6fw.vtt" srclang="en" label="English">
+<a href="https://salahmakboul.github.io/call4agents/video/master_6fw.mp4">Download the video (MP4)</a>
+</video>
+<figcaption><small>The test in 77 seconds, no voice; the captions are in the picture (and in the player's captions
+menu). A test, not a real incident: stub models, a fake bank (a file), a real process kill. The numbers on screen are
+counted from the run files of the 1 December 2026 rerun. <a href="https://salahmakboul.github.io/call4agents/video/">How the video was made, with its
+sources</a>.</small></figcaption>
+</figure>
+<h2>Files</h2>
+<ul>
+<li><a href="https://salahmakboul.github.io/call4agents/video/master_6fw.mp4">master_6fw.mp4</a>: H.264, 1920x1080, 30 fps, 77.5 seconds, 6.1 MB</li>
+<li><a href="https://salahmakboul.github.io/call4agents/video/master_6fw_poster.png">master_6fw_poster.png</a>: the poster frame</li>
+<li>Captions: <a href="https://salahmakboul.github.io/call4agents/video/master_6fw.srt">master_6fw.srt</a> and
+<a href="https://salahmakboul.github.io/call4agents/video/master_6fw.vtt">master_6fw.vtt</a> (the same lines; the same text is burned into the picture)</li>
+</ul>
+<h2>Sources</h2>
+<ul>
+<li><a href="https://salahmakboul.github.io/call4agents/video/RENDER.md">RENDER.md</a>: the one command that renders it (Python 3.12, Pillow, numpy,
+imageio-ffmpeg, all from PyPI)</li>
+<li><a href="https://salahmakboul.github.io/call4agents/video/SCRIPT.md">SCRIPT.md</a>: every sentence on screen, with its timing, and where each number
+comes from</li>
+<li><a href="https://salahmakboul.github.io/call4agents/video/ASSETS.md">ASSETS.md</a>: every asset and its licence (fonts under the SIL Open Font License;
+music and sounds synthesised in code; nothing downloaded)</li>
+<li><a href="https://salahmakboul.github.io/call4agents/video/src/make_video.py">src/make_video.py</a> (scenes, text, timing, captions, encoding),
+<a href="https://salahmakboul.github.io/call4agents/video/src/data.py">src/data.py</a> (the counts from the run files and the numbers they must equal),
+<a href="https://salahmakboul.github.io/call4agents/video/src/audio.py">src/audio.py</a> (music and sounds),
+<a href="https://salahmakboul.github.io/call4agents/video/src/contact.py">src/contact.py</a> (contact sheets of frames, for review),
+<a href="https://salahmakboul.github.io/call4agents/video/src/fonts/FONTS.txt">src/fonts/FONTS.txt</a> (the four fonts, their SHA-256 and where to get
+them; the licences are next to it)</li>
+</ul>
+<p>To check the numbers yourself, download the <a href="https://salahmakboul.github.io/call4agents/leaderboard/">leaderboard</a> data of the 1 December 2026
+rerun, unzip it, and run <code>python -I src/data.py --runs &lt;the unzipped folder&gt;</code>. It prints the counts
+and stops unless they are 140 of 140 crash runs with 2 payments, 140 of 140 controls with 1, and with Call4Agents
+0.7.3 180 of 180 crash runs with 1 payment (all in doubt) and 30 of 30 controls with 1.</p>
+<p><small>Some of these files name SIGNOFF.md and REVIEW.md: our internal sign-off and review notes, not published. The
+numbers they sign are the ones in <code>SIGNED</code> in src/data.py. The render's working folders (frames, audio,
+the Python environment) are not published.</small></p>
+</article>
+
+</main>
+<footer class="container"><hr><p><small>Call4Agents · Apache-2.0 · Copyright 2026 Salah Eddine Makboul ·
+<a href="https://github.com/salahmakboul/call4agents">Source on GitHub</a> · <a href="https://pypi.org/project/call4agents/">PyPI</a> · Site layout: Pico CSS (MIT).</small></p></footer>
+</body>
+</html>

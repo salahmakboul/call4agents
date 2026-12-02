@@ -14,7 +14,8 @@
 - [My agent's tool call timed out. Did it run?](https://salahmakboul.github.io/call4agents/guides/tool-call-timeout-unknown-outcome/): A timeout or crash does not tell you whether the action happened. What we measured with real process kills, why a read-back can mislead you, and what to do instead.
 
 ## Measured
-- [Crash test leaderboard](https://salahmakboul.github.io/call4agents/leaderboard/): one approved payment, one crash, a documented resume, counted in five agent frameworks; run files and a one-command rerun
+- [Crash test leaderboard](https://salahmakboul.github.io/call4agents/leaderboard/): one approved payment, one crash, a documented resume, counted in six agent frameworks; run files and a one-command rerun
+- [Crash test video](https://salahmakboul.github.io/call4agents/video/): 77 seconds, captions and sources
 
 ## Project
 - [Source and README](https://github.com/salahmakboul/call4agents)

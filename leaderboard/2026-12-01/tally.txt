@@ -1,3 +1,6 @@
+== claude_agent_sdk  versions={'claude-agent-sdk': '0.2.189'}
+  control            n=30 payments_per_run={1: 30} asked_again=0 paid={(): 30}
+  crash              n=30 payments_per_run={2: 30} asked_again=0 paid={(): 30}
 == google_adk  versions={'google-adk': '2.15.1', 'google-genai': '2.34.0'}
   control            n=10 payments_per_run={1: 10} asked_again=0 paid={('10 alice',): 10}
   crash              n=10 payments_per_run={2: 10} asked_again=0 paid={('10 alice', '10 alice'): 10}

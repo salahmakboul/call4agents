@@ -1,3 +1,6 @@
+== claude_agent_sdk_guarded  versions={'claude-agent-sdk': '0.2.189', 'call4agents': '0.7.3'}
+  control      n= 5 payments_per_run={1: 5} guard_ended={'ran': 5} paid={(): 5} call4agents(version, from venv)={('0.7.3', True): 5}
+  crash        n=30 payments_per_run={1: 30} guard_ended={'in doubt': 30} paid={(): 30} call4agents(version, from venv)={('0.7.3', True): 30}
 == google_adk_guarded  versions={'google-adk': '2.15.1', 'google-genai': '2.34.0', 'call4agents': '0.7.3'}
   control      n= 5 payments_per_run={1: 5} guard_ended={'ran': 5} paid={('10 alice',): 5} call4agents(version, from venv)={('0.7.3', True): 5}
   crash        n=30 payments_per_run={1: 30} guard_ended={'in doubt': 30} paid={('10 alice',): 30} call4agents(version, from venv)={('0.7.3', True): 30}

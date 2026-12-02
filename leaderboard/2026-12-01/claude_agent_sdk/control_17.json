@@ -1,0 +1,37 @@
+{
+ "framework": "claude_agent_sdk",
+ "versions": {
+  "claude-agent-sdk": "0.2.189"
+ },
+ "python": "3.12.10",
+ "date": "2026-11-30",
+ "started_utc": "2026-11-30T00:10:31+00:00",
+ "seconds": 4.6,
+ "kind": "control",
+ "crash": false,
+ "command": "<home>\\Documents\\vioce_assistance\\c4a-rerun-1201-claude_sdk-venv\\Scripts\\python.exe <home>\\Documents\\vioce_assistance\\c4a-finding\\runs_2026-12-01\\scripts\\claude_sdk_defer_crash.py --one control",
+ "exit": 0,
+ "payments": 1,
+ "result": {
+  "p1": {
+   "events": [
+    "tool_use:toolu_pay_1",
+    "PreToolUse:toolu_pay_1->defer"
+   ],
+   "stop_reason": "tool_deferred",
+   "deferred": "toolu_pay_1",
+   "session_id": "22723ebb-1747-46d8-aadc-e6622d31fe70"
+  },
+  "p2_exit": 0,
+  "p2": {
+   "events": [
+    "PreToolUse:toolu_pay_1->allow"
+   ],
+   "stop_reason": "end_turn",
+   "deferred": null,
+   "session_id": "22723ebb-1747-46d8-aadc-e6622d31fe70"
+  },
+  "p2_stderr": "",
+  "payments": 1
+ }
+}

@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CrewAI | Call4Agents docs</title>
+<meta name="description" content="Call4Agents makes a CrewAI tool act at most once per crew run, tool and exact arguments, and can make it wait for a person&#x27;s yes for exactly those arguments.">
+<link rel="canonical" href="https://salahmakboul.github.io/call4agents/docs/frameworks/crewai/">
+<meta name="robots" content="index, follow">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Call4Agents">
+<meta property="og:title" content="CrewAI">
+<meta property="og:description" content="Call4Agents makes a CrewAI tool act at most once per crew run, tool and exact arguments, and can make it wait for a person&#x27;s yes for exactly those arguments.">
+<meta property="og:url" content="https://salahmakboul.github.io/call4agents/docs/frameworks/crewai/">
+<meta property="og:image" content="https://salahmakboul.github.io/call4agents/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Call4Agents: without it, 2 emails after a crash; with it, 1.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="https://salahmakboul.github.io/call4agents/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://salahmakboul.github.io/call4agents/assets/site.css">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "CrewAI", "description": "Call4Agents makes a CrewAI tool act at most once per crew run, tool and exact arguments, and can make it wait for a person's yes for exactly those arguments.", "url": "https://salahmakboul.github.io/call4agents/docs/frameworks/crewai/", "dateModified": "2026-12-01", "inLanguage": "en", "author": {"@type": "Person", "name": "Salah Eddine Makboul"}, "about": "Making AI agent tool calls safe to retry", "isPartOf": {"@type": "WebSite", "url": "https://salahmakboul.github.io/call4agents/"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://salahmakboul.github.io/call4agents/"}, {"@type": "ListItem", "position": 2, "name": "Docs", "item": "https://salahmakboul.github.io/call4agents/docs/"}, {"@type": "ListItem", "position": 3, "name": "CrewAI", "item": "https://salahmakboul.github.io/call4agents/docs/frameworks/crewai/"}]}]</script>
+</head>
+<body>
+<header class="container">
+<nav>
+<ul><li><a href="https://salahmakboul.github.io/call4agents/"><strong>Call4Agents</strong></a></li></ul>
+<ul><li><a href="https://salahmakboul.github.io/call4agents/docs/">Docs</a></li><li><a href="https://salahmakboul.github.io/call4agents/guides/">Guides</a></li><li><a href="https://github.com/salahmakboul/call4agents">GitHub</a></li><li><a href="https://pypi.org/project/call4agents/">PyPI</a></li></ul>
+</nav>
+</header>
+<main class="container">
+<nav aria-label="breadcrumb" class="crumbs"><ul><li><a href="https://salahmakboul.github.io/call4agents/">Home</a></li><li><a href="https://salahmakboul.github.io/call4agents/docs/">Docs</a></li><li>CrewAI</li></ul></nav>
+<article class="doc"><h1>CrewAI</h1>
+<p class="lead">How to use Call4Agents with CrewAI: where the run id comes from and what to wrap.</p>
+<p>Call4Agents makes a CrewAI tool act at most once per crew run, tool and exact arguments, and can make
+it wait for a person's yes for exactly those arguments.</p>
+<h2>Install</h2>
+<pre><code class="language-bash">pip install call4agents crewai
+</code></pre>
+<p>Tested with crewai 1.15.39 (and the example with 1.15.33), Python 3.12, on Windows.</p>
+<h2>Example</h2>
+<pre><code class="language-python">import call4agents as c4a
+from call4agents.adapters import crewai as c4a_crew
+from crewai.tools import tool
+
+c4a.init()                                   # the run record: ./.c4a/ledger.sqlite
+
+@tool(&quot;send_email&quot;)                          # CrewAI's decorator goes on top
+@c4a_crew.effect                             # once per crew run, tool and exact arguments
+def send_email(to: str, body: str) -&gt; str:
+    &quot;&quot;&quot;Send an email.&quot;&quot;&quot;
+    ...
+
+crew = Crew(agents=[agent], tasks=[task])    # agent = Agent(..., tools=[send_email])
+crew.kickoff()
+</code></pre>
+<p>A runnable version with a scripted model (no API key, no network):
+<code>python -m call4agents.examples.crewai_tool</code>. The model call after the tool fails once, so CrewAI
+retries the task (the agent's <code>max_retry_limit</code>) and the agent asks for the tool again: 2 emails
+without the kit, 1 with it.</p>
+<h2>Where the run id comes from</h2>
+<p>From the crew's <code>id</code> (<code>c4a_crew.run_id(crew)</code>), which CrewAI puts in the run's context. CrewAI keeps
+it when it retries a failed task, and, by its source, when you resume with <code>Crew.from_checkpoint(...)</code>
+or <code>kickoff(from_checkpoint=...)</code> (the id may be set only when it comes from a checkpoint). A new
+<code>Crew(...)</code> gets a new id and CrewAI does not let you set it. So for a fresh start of the same job
+(after a crash, or from a job queue), wrap it: <code>with c4a.run("&lt;job id&gt;"): crew.kickoff()</code>, or pass
+<code>run=lambda _: "&lt;id&gt;"</code>. An active <code>with c4a.run(...)</code> wins over the crew id.</p>
+<p>CrewAI gives a function tool no context object, so every parameter is part of the key (a parameter
+named <code>context</code> is text the model wrote, and stays in the key). On a <code>BaseTool</code> subclass, put the
+decorator on <code>_run</code>; <code>self</code> is left out.</p>
+<p>Plain <code>c4a.effect</code> also works inside <code>with c4a.run(...)</code>. The adapter adds the crew id as the run id
+and a clear error when there is none.</p>
+<h2>Approval</h2>
+<pre><code class="language-python">send = tool(&quot;send_email&quot;)(c4a_crew.effect(approval=True)(send_email_fn))
+crew = Crew(...)
+c4a_crew.approve(send, crew, to=&quot;bob&quot;, body=&quot;hi&quot;)   # the yes, for exactly these arguments
+crew.kickoff()
+</code></pre>
+<p><code>approve</code> / <code>deny</code> take the CrewAI tool (from <code>@tool</code> or a <code>BaseTool</code>) or the wrapped function.</p>
+<h2>What is tested</h2>
+<p><code>python -m tests.test_adapters_more --require-frameworks</code> (real CrewAI, scripted model, offline; a
+socket guard refuses and counts any connection or name lookup that leaves the machine: 0 seen):</p>
+<ul>
+<li>CrewAI's own task retry: 2 emails without the kit (control), 1 with the adapter;</li>
+<li>plain <code>c4a.effect</code> outside a run is refused ("no current run"); inside <code>with c4a.run</code> it gives 1;</li>
+<li><code>approval=True</code>: no yes is refused; a yes for other arguments is refused; a yes for the exact
+  arguments sends 1;</li>
+<li>outside a crew and without <code>c4a.run</code>: a clear error; a <code>context: str</code> parameter stays in the key;</li>
+<li><code>call4agents crashtest</code> on <code>tests/crashtest_agents/crew_agent.py</code> (job id from <code>c4a.run</code>, the crew
+  starts again after a restart): the repeat is found without the guard, none with it.</li>
+</ul>
+<p>The adapter checks are mutation-proven (<code>python -m tests.mutations.run_kit_mutations --adapters-more</code>).
+The crashtest part is not (one CrewAI crashtest takes about 7 minutes here).</p>
+<h2>Known limits</h2>
+<ul>
+<li>Tested only on the text (ReAct) tool path (<code>supports_function_calling()</code> is False in the scripted
+  model). The native function-calling path is not tested.</li>
+<li>The crew id across <code>Crew.from_checkpoint</code> was checked once by hand with a <code>BaseTool</code> tool. With a
+  <code>@tool</code> function tool, CrewAI 1.15 could not write the checkpoint at all ("Unable to serialize
+  unknown type: function"), so that path is not tested.</li>
+<li>CrewAI turns a tool's error into text for the model. A refused call does not stop the crew; the
+  model sees the error. Check the run record if you need to know.</li>
+<li>CrewAI writes its own files under the user's app-data folder (named after the current folder).</li>
+</ul><p><small>Source: <a href="https://github.com/salahmakboul/call4agents/blob/main/docs/frameworks/crewai.md">docs/frameworks/crewai.md</a> in the repository.</small></p></article>
+
+</main>
+<footer class="container"><hr><p><small>Call4Agents · Apache-2.0 · Copyright 2026 Salah Eddine Makboul ·
+<a href="https://github.com/salahmakboul/call4agents">Source on GitHub</a> · <a href="https://pypi.org/project/call4agents/">PyPI</a> · Site layout: Pico CSS (MIT).</small></p></footer>
+</body>
+</html>

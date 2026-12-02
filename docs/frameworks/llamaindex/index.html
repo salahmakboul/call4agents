@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LlamaIndex | Call4Agents docs</title>
+<meta name="description" content="Call4Agents makes a LlamaIndex function tool act at most once per job, tool and exact arguments, and can make it wait for a person&#x27;s yes for exactly those...">
+<link rel="canonical" href="https://salahmakboul.github.io/call4agents/docs/frameworks/llamaindex/">
+<meta name="robots" content="index, follow">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Call4Agents">
+<meta property="og:title" content="LlamaIndex">
+<meta property="og:description" content="Call4Agents makes a LlamaIndex function tool act at most once per job, tool and exact arguments, and can make it wait for a person&#x27;s yes for exactly those...">
+<meta property="og:url" content="https://salahmakboul.github.io/call4agents/docs/frameworks/llamaindex/">
+<meta property="og:image" content="https://salahmakboul.github.io/call4agents/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Call4Agents: without it, 2 emails after a crash; with it, 1.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="https://salahmakboul.github.io/call4agents/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://salahmakboul.github.io/call4agents/assets/site.css">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "LlamaIndex", "description": "Call4Agents makes a LlamaIndex function tool act at most once per job, tool and exact arguments, and can make it wait for a person's yes for exactly those...", "url": "https://salahmakboul.github.io/call4agents/docs/frameworks/llamaindex/", "dateModified": "2026-12-01", "inLanguage": "en", "author": {"@type": "Person", "name": "Salah Eddine Makboul"}, "about": "Making AI agent tool calls safe to retry", "isPartOf": {"@type": "WebSite", "url": "https://salahmakboul.github.io/call4agents/"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://salahmakboul.github.io/call4agents/"}, {"@type": "ListItem", "position": 2, "name": "Docs", "item": "https://salahmakboul.github.io/call4agents/docs/"}, {"@type": "ListItem", "position": 3, "name": "LlamaIndex", "item": "https://salahmakboul.github.io/call4agents/docs/frameworks/llamaindex/"}]}]</script>
+</head>
+<body>
+<header class="container">
+<nav>
+<ul><li><a href="https://salahmakboul.github.io/call4agents/"><strong>Call4Agents</strong></a></li></ul>
+<ul><li><a href="https://salahmakboul.github.io/call4agents/docs/">Docs</a></li><li><a href="https://salahmakboul.github.io/call4agents/guides/">Guides</a></li><li><a href="https://github.com/salahmakboul/call4agents">GitHub</a></li><li><a href="https://pypi.org/project/call4agents/">PyPI</a></li></ul>
+</nav>
+</header>
+<main class="container">
+<nav aria-label="breadcrumb" class="crumbs"><ul><li><a href="https://salahmakboul.github.io/call4agents/">Home</a></li><li><a href="https://salahmakboul.github.io/call4agents/docs/">Docs</a></li><li>LlamaIndex</li></ul></nav>
+<article class="doc"><h1>LlamaIndex</h1>
+<p class="lead">How to use Call4Agents with LlamaIndex: where the run id comes from and what to wrap.</p>
+<p>Call4Agents makes a LlamaIndex function tool act at most once per job, tool and exact arguments, and
+can make it wait for a person's yes for exactly those arguments.</p>
+<h2>Install</h2>
+<pre><code class="language-bash">pip install call4agents llama-index-core
+</code></pre>
+<p>Tested with llama-index-core 0.14.25 (llama-index-workflows 2.26.1), Python 3.12, on Windows.</p>
+<h2>Example</h2>
+<pre><code class="language-python">import call4agents as c4a
+from call4agents.adapters import llamaindex as c4a_li
+from llama_index.core.tools import FunctionTool
+from llama_index.core.workflow import Context
+
+c4a.init()                                   # the run record: ./.c4a/ledger.sqlite
+
+@c4a_li.effect                               # once per job, tool and exact arguments
+async def send_email(ctx: Context, to: str, body: str) -&gt; str:
+    &quot;&quot;&quot;Send an email.&quot;&quot;&quot;
+    ...
+
+agent = FunctionAgent(tools=[FunctionTool.from_defaults(send_email)], llm=...)
+with c4a.run(&quot;order-42&quot;):                    # your job id; the same for the resume
+    await agent.run(ctx=Context.from_dict(agent, saved))
+</code></pre>
+<p>A runnable version with LlamaIndex's own <code>MockFunctionCallingLLM</code> (no API key, no network):
+<code>python -m call4agents.examples.llamaindex_tool</code>. The app saves the Context when a tool is about to
+run, the run dies after the email, and the app resumes from the saved Context. LlamaIndex runs the
+steps that were in progress again: 3 emails without the kit (1 + 2 in the resumed run), 1 with it.</p>
+<h2>Where the run id comes from</h2>
+<p>From you: <code>with c4a.run("&lt;job id&gt;")</code> around the run and the resume, or <code>run=lambda ctx: "&lt;id&gt;"</code>.
+LlamaIndex has no id that survives a resume: each run, also one resumed from a saved Context, gets a
+new workflow run id, and one process cannot start a run with an id it used before ("Workflow run
+with run_id ... already exists"). So the adapter does not fall back to it; without a run id the
+call is refused with a clear error.</p>
+<p>The <code>Context</code> parameter is found the way LlamaIndex finds it (annotated <code>Context</code> or
+<code>Context[...]</code>, anywhere in the signature) and left out of the key. A parameter named <code>ctx</code> that is
+not a <code>Context</code> stays in the key.</p>
+<p>Plain <code>c4a.effect</code> fails on a tool with a <code>Context</code> parameter (a Context has no stable text form).
+On a tool without one, plain <code>c4a.effect</code> inside <code>with c4a.run</code> works the same as the adapter.</p>
+<h2>Approval</h2>
+<pre><code class="language-python">send = c4a_li.effect(approval=True)(send_email_fn)
+with c4a.run(&quot;order-42&quot;):
+    c4a.approve(send, to=&quot;bob&quot;, body=&quot;hi&quot;)       # the yes, for exactly these arguments
+</code></pre>
+<h2>What is tested</h2>
+<p><code>python -m tests.test_adapters_more --require-frameworks</code> (real LlamaIndex FunctionAgent, its mock
+LLM, offline; a socket guard refuses and counts any connection or name lookup that leaves the
+machine: 0 seen):</p>
+<ul>
+<li>resume from a Context saved before the tool: 3 emails without the kit (control), 1 with the adapter;</li>
+<li>plain <code>c4a.effect</code> with a <code>Context</code> parameter is refused (TypeError); without one it gives 1;</li>
+<li>the adapter without <code>c4a.run</code> is refused with a clear error (no silent shared run);</li>
+<li><code>approval=True</code>: no yes is refused; a yes for other arguments is refused; a yes for the exact
+  arguments sends 1;</li>
+<li>a <code>ctx: str</code> parameter stays in the key; <code>run=</code> gives the run id;</li>
+<li><code>call4agents crashtest</code> on <code>tests/crashtest_agents/li_agent.py</code> (Context saved to a file before each
+  tool call, resumed after a restart): the repeat is found without the guard, none with it.</li>
+</ul>
+<p>Each check is mutation-proven (<code>python -m tests.mutations.run_kit_mutations --adapters-more</code>).</p>
+<h2>Known limits</h2>
+<ul>
+<li>Only <code>FunctionAgent</code> with <code>FunctionTool</code> is tested. <code>ReActAgent</code>, <code>CodeActAgent</code>, multi-agent
+  workflows and custom workflow steps are not.</li>
+<li>A crash during the send leaves the call in doubt: the next try raises <code>EffectInDoubt</code> (LlamaIndex
+  gives it to the model as an error) unless you pass <code>reconcile=</code> (see docs/IDEMPOTENCY.md).</li>
+<li>LlamaIndex turns a tool's error into text for the model. A refused call does not stop the run.</li>
+</ul><p><small>Source: <a href="https://github.com/salahmakboul/call4agents/blob/main/docs/frameworks/llamaindex.md">docs/frameworks/llamaindex.md</a> in the repository.</small></p></article>
+
+</main>
+<footer class="container"><hr><p><small>Call4Agents · Apache-2.0 · Copyright 2026 Salah Eddine Makboul ·
+<a href="https://github.com/salahmakboul/call4agents">Source on GitHub</a> · <a href="https://pypi.org/project/call4agents/">PyPI</a> · Site layout: Pico CSS (MIT).</small></p></footer>
+</body>
+</html>

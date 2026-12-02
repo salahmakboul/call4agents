@@ -4,7 +4,7 @@
 
 Scripts: scripts_guarded/ (copies of scripts/ plus the guard, see scripts_guarded/c4a_guard.py and
 scripts_guarded/DIFF.txt). Output: <framework>_guarded/<kind>_NN.json. Every run is a fresh temp folder and separate
-OS processes per phase. Fake / stub models only: no API keys, no network except 127.0.0.1.
+OS processes per phase. Fake / stub models only: no API keys, no network except 127.0.0.1 (the Claude stub server).
 """
 import datetime as dt
 import json
@@ -35,6 +35,9 @@ FW = {
         cmd=lambda c: [PY, str(S / "maf_approve_crash.py"), "--one",
                        {"crash": "crash after approved payment", "control": "control: no crash",
                         "crash_back1": "crash, resume from the checkpoint before the yes"}[c]]),
+    "claude_agent_sdk": dict(pkgs=["claude-agent-sdk"],
+                             cmd=lambda c: [PY, str(S / "claude_sdk_defer_crash.py"), "--one",
+                                            {"crash": "crash", "control": "control"}[c]]),
 }
 
 

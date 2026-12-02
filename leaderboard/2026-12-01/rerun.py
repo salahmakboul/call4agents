@@ -1,9 +1,9 @@
-"""Monthly rerun (1 Dec 2026, made 30 Nov) of the 2026-11-19 finding, newest versions (the public copy: the frameworks on the leaderboard page). One JSON file per run.
+"""Monthly rerun (1 Dec 2026, made 30 Nov) of the 2026-11-19 finding on six frameworks, newest versions. One JSON file per run.
 
     <venv python> rerun.py <framework> <kind> <n>      # kind: crash | control | edited | <extra case name>
 
 Every run is a fresh temp folder and separate OS processes per phase (see the scripts in scripts/).
-Fake / stub models only: no API keys, no network except 127.0.0.1.
+Fake / stub models only: no API keys, no network except 127.0.0.1 (the Claude stub server).
 """
 import datetime as dt
 import json
@@ -36,6 +36,9 @@ FW = {
                         "edited": "crash, then edited after the yes",
                         "edited_before_yes": "edited before the yes",
                         "crash_back1": "crash, resume from the checkpoint before the yes"}[c]]),
+    "claude_agent_sdk": dict(pkgs=["claude-agent-sdk"],
+                             cmd=lambda c: [PY, str(S / "claude_sdk_defer_crash.py"), "--one",
+                                            {"crash": "crash", "control": "control"}[c]]),
 }
 
 

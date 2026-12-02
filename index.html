@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="https://salahmakboul.github.io/call4agents/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://salahmakboul.github.io/call4agents/assets/site.css">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareSourceCode", "name": "Call4Agents", "description": "Python library that makes AI agent tool calls safe to retry: once-only actions, approvals bound to exact arguments, undo. LangGraph, Pydantic AI, OpenAI SDK, MCP.", "codeRepository": "https://github.com/salahmakboul/call4agents", "programmingLanguage": "Python", "license": "https://www.apache.org/licenses/LICENSE-2.0", "url": "https://salahmakboul.github.io/call4agents/", "author": {"@type": "Person", "name": "Salah Eddine Makboul"}, "runtimePlatform": "Python 3.10+", "softwareVersion": "0.7.3"}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareSourceCode", "name": "Call4Agents", "description": "Python library that makes AI agent tool calls safe to retry: once-only actions, approvals bound to exact arguments, undo. LangGraph, Pydantic AI, OpenAI SDK, MCP.", "codeRepository": "https://github.com/salahmakboul/call4agents", "programmingLanguage": "Python", "license": "https://www.apache.org/licenses/LICENSE-2.0", "url": "https://salahmakboul.github.io/call4agents/", "author": {"@type": "Person", "name": "Salah Eddine Makboul"}, "runtimePlatform": "Python 3.10+", "softwareVersion": "0.8.0"}</script>
 </head>
 <body>
 <header class="container">
@@ -32,7 +32,7 @@
 
 
 <section>
-<p class="tag">Open source · Python · Apache-2.0 · version 0.7.3</p>
+<p class="tag">Open source · Python · Apache-2.0 · version 0.8.0</p>
 <h1>Stop AI agents from repeating actions after a crash, retry or resume</h1>
 <p><strong>One yes, one payment, even after a crash.</strong> Call4Agents is a small Python library for agents that
 send emails, take payments or change data. It sits on top of LangGraph, Pydantic AI, the OpenAI Agents SDK, Google ADK,
@@ -47,15 +47,30 @@ the API reference.</p>
 <section>
 <h2>Why it matters</h2>
 <p>AI agents now pay, book, refund and send emails. When a program crashes and the agent retries, an approved action
-can run twice. We measured it in five frameworks: one approval, one crash, two payments.
+can run twice. We measured it in six frameworks: one approval, one crash, two payments.
 <a href="https://salahmakboul.github.io/call4agents/docs/why-it-matters/">Why this matters, in plain words</a>, for developers and for managers.</p>
+</section>
+<section>
+<h2>The test in 77 seconds</h2>
+<figure>
+<video controls preload="none" playsinline width="1920" height="1080" style="width:100%;height:auto;display:block"
+ poster="https://salahmakboul.github.io/call4agents/video/master_6fw_poster.png">
+<source src="https://salahmakboul.github.io/call4agents/video/master_6fw.mp4" type="video/mp4">
+<track kind="captions" src="https://salahmakboul.github.io/call4agents/video/master_6fw.vtt" srclang="en" label="English">
+<a href="https://salahmakboul.github.io/call4agents/video/master_6fw.mp4">Download the video (MP4)</a>
+</video>
+<figcaption><small>The test in 77 seconds, no voice; the captions are in the picture (and in the player's captions
+menu). A test, not a real incident: stub models, a fake bank (a file), a real process kill. The numbers on screen are
+counted from the run files of the 1 December 2026 rerun. <a href="https://salahmakboul.github.io/call4agents/video/">How the video was made, with its
+sources</a>.</small></figcaption>
+</figure>
 </section>
 <section class="research">
 <h2>Research</h2>
 <p>One question, one method, and every run saved so you can check it.</p>
 <ul>
 <li><a href="https://github.com/salahmakboul/call4agents/tree/main/docs/finding"><strong>The write-up</strong></a>: two payments in every run in five frameworks; script and data included.</li>
-<li><a href="https://salahmakboul.github.io/call4agents/leaderboard/"><strong>The crash test leaderboard</strong></a>: one approval, one crash, the newest releases (1 December 2026 rerun): 2 payments in 110 of 110 runs; data and a one-command rerun.</li>
+<li><a href="https://salahmakboul.github.io/call4agents/leaderboard/"><strong>The crash test leaderboard</strong></a>: one approval, one crash, the newest releases (1 December 2026 rerun): 2 payments in 140 of 140 runs; data and a one-command rerun.</li>
 <li><a href="https://salahmakboul.github.io/call4agents/docs/formal-model/"><strong>The TLA+ model</strong></a>: 24 checked configurations; it found a real gap in our own code.</li>
 <li><a href="https://salahmakboul.github.io/call4agents/docs/property-tests/"><strong>Property tests</strong></a>: random sequences of calls, crashes and racing callers.</li>
 <li><a href="https://salahmakboul.github.io/call4agents/docs/guarantees/"><strong>Guarantees</strong></a>: five promises, their conditions, and what they do not cover.</li>
@@ -126,7 +141,7 @@ text{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",mo
 </section>
 <section>
 <h2>Honest limits</h2>
-<p>Version 0.7.3, early. Not yet proven with real payment systems in production. Several machines can share one
+<p>Version 0.8.0, early. Not yet proven with real payment systems in production. Several machines can share one
 run record in PostgreSQL; that is tested with separate processes and one local server, not yet on real
 networks. Every number on this site can be reproduced from the
 <a href="https://github.com/salahmakboul/call4agents">repository</a>.</p>

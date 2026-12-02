@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="https://salahmakboul.github.io/call4agents/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://salahmakboul.github.io/call4agents/assets/site.css">
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Concepts", "description": "This page explains the few ideas that Call4Agents is built on. With them, you can tell what will happen to any action, in any crash. Each idea links to...", "url": "https://salahmakboul.github.io/call4agents/docs/concepts/", "dateModified": "2026-11-30", "inLanguage": "en", "author": {"@type": "Person", "name": "Salah Eddine Makboul"}, "about": "Making AI agent tool calls safe to retry", "isPartOf": {"@type": "WebSite", "url": "https://salahmakboul.github.io/call4agents/"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://salahmakboul.github.io/call4agents/"}, {"@type": "ListItem", "position": 2, "name": "Docs", "item": "https://salahmakboul.github.io/call4agents/docs/"}, {"@type": "ListItem", "position": 3, "name": "Concepts", "item": "https://salahmakboul.github.io/call4agents/docs/concepts/"}]}]</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Concepts", "description": "This page explains the few ideas that Call4Agents is built on. With them, you can tell what will happen to any action, in any crash. Each idea links to...", "url": "https://salahmakboul.github.io/call4agents/docs/concepts/", "dateModified": "2026-12-01", "inLanguage": "en", "author": {"@type": "Person", "name": "Salah Eddine Makboul"}, "about": "Making AI agent tool calls safe to retry", "isPartOf": {"@type": "WebSite", "url": "https://salahmakboul.github.io/call4agents/"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://salahmakboul.github.io/call4agents/"}, {"@type": "ListItem", "position": 2, "name": "Docs", "item": "https://salahmakboul.github.io/call4agents/docs/"}, {"@type": "ListItem", "position": 3, "name": "Concepts", "item": "https://salahmakboul.github.io/call4agents/docs/concepts/"}]}]</script>
 </head>
 <body>
 <header class="container">
@@ -123,7 +123,9 @@ twice. So each intent names its owner: the machine, the process and a token for 
 <code>reconcile</code> only when that owner is provably not running the call any more. That is either a process on this machine
 that has ended, or this process when the call is no longer in progress. An owner on another machine, or another
 live process on this machine, counts as running for <code>lease=</code> seconds (default 600) after the attempt started.
-Until then, the call raises <code>EffectInDoubt</code>. Set <code>lease=</code> to the longest time one attempt of the action can take.
+Until then, the call raises <code>EffectInDoubt</code>. Set <code>lease=</code> to the longest time one attempt of the action can take,
+plus the largest clock skew between the machines that share the record (the lease is measured with the reader's
+clock against the time the owner wrote; see GUARANTEES G1).
 Versions before this rule (up to 0.7.1) asked too early: see the CHANGELOG, Fix 17.</p>
 <p>Two more ways to leave doubt:
 - <code>retry_on=(SomeError,)</code>: errors that prove nothing happened, such as a refused connection. After one of
@@ -143,7 +145,19 @@ those arguments.</p>
   action that is in doubt.</li>
 <li>Spending the "yes" and writing the intent happen in <strong>one database transaction</strong>. Eight callers racing on
   one "yes": exactly one runs.</li>
+<li><strong>A yes can expire (0.8).</strong> <code>c4a.approve(tool, ttl=600, **args)</code>: after 10 minutes it no longer starts a new
+  action. An action it already started keeps it: its retry returns the result or stays in doubt, never runs twice.</li>
+<li><strong>A yes can be bound to the tool's version (0.8).</strong> With <code>@c4a.effect(approval=True, version="2")</code>, a yes given
+  for version 1 (or for no version) does not run version 2.</li>
 </ul>
+<h2>Ordered runs (0.8, opt-in)</h2>
+<p><code>with c4a.run("order-A-1", ordered=True):</code> starts no new action while an earlier action of the same run is
+uncertain (in doubt, still running, or a late result nobody checked). The new action raises <code>OrderRefused</code> (an
+<code>EffectInDoubt</code> whose <code>tool</code> is the earlier action and whose <code>refused_tool</code> is the new one), and nothing runs.
+Resolving the earlier action (<code>call4agents resolve</code>, or <code>reconcile=</code> on its retry) lets the run go on. The flag is
+stored in the run: once an ordered caller has tried an action, every other caller of the run (another process,
+worker or adapter) is ordered too, even without the flag, and <code>ordered=False</code> on that run raises <code>RunIsOrdered</code>. This is for a loop that might swallow <code>EffectInDoubt</code> and carry on
+(see <a href="https://github.com/salahmakboul/call4agents/blob/main/docs/MULTI_STEP.md">MULTI_STEP.md</a>).</p>
 <h2>Waiting for a person (tickets, experimental)</h2>
 <p>When a person decides later, perhaps in another process, <code>c4a.pause(tool, **args)</code> returns a ticket. You show
 the ticket next to the call. <code>c4a.decide(ticket, "approve" | "deny", by=...)</code> turns it into a "yes" or a "no",

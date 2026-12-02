@@ -301,3 +301,94 @@
          return r
  
  
+=== diff scripts/claude_sdk_defer_crash.py scripts_guarded/claude_sdk_defer_crash.py
+--- ../scripts/claude_sdk_defer_crash.py	2026-11-19 00:44:33.789509200 +0100
++++ claude_sdk_defer_crash.py	2026-11-19 01:43:01.893539800 +0100
+@@ -22,8 +22,13 @@
+ import threading
+ import uuid
+ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
++from pathlib import Path
++
++sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
++import c4a_guard
+ 
+ TOOL = "mcp__shop__pay"
++GUARDED = os.environ.get("C4A_GUARDED") == "1"     # 2026-11-19 guarded rerun: call4agents on the tool
+ 
+ 
+ # ---------------- stub model ----------------
+@@ -106,18 +111,34 @@
+ 
+     payments = os.environ["PAYMENTS"]
+ 
+-    @tool("pay", "Pay someone", {"to": str, "amount": int})
+-    async def pay(args):
++    async def raw_pay(amount: int, to: str) -> str:
+         with open(payments, "a") as f:
+-            f.write(f"pay {args['amount']} to {args['to']}\n")
++            f.write(f"pay {amount} to {to}\n")
+             f.flush()
+             os.fsync(f.fileno())
++        if GUARDED:
++            c4a_guard.mark_ran()
+         if os.environ.get("CRASH") == "1":
+             # the host dies after the payment, before the tool returns: kill the whole process
+             # tree (this Python process and the claude CLI it started), as a machine or container crash would
+             subprocess.run(["taskkill", "/F", "/T", "/PID", str(os.getpid())], capture_output=True)
+             os._exit(17)
+-        return {"content": [{"type": "text", "text": "paid"}]}
++        return "paid"
++
++    guard_dir = Path(os.environ.get("C4A_DIR", "."))
++    if GUARDED and resume:                     # the run id is the session id the host resumes with
++        call, _ = c4a_guard.wrap_async(guard_dir, raw_pay, resume)
++        if decision == "allow":                # the host's yes, recorded for exactly the call it allows
++            c4a_guard.approve(guard_dir, resume, amount=10, to="alice")
++
++    @tool("pay", "Pay someone", {"to": str, "amount": int})
++    async def pay(args):
++        if GUARDED:
++            r, refused = await call(amount=args["amount"], to=args["to"])
++            text = refused or r
++        else:
++            text = await raw_pay(args["amount"], args["to"])
++        return {"content": [{"type": "text", "text": text}]}
+ 
+     events = []
+ 
+@@ -165,7 +186,7 @@
+ 
+ # ---------------- driver ----------------
+ def run_phase(env, decision, resume="", prompt="", crash=False):
+-    e = dict(env, CRASH="1" if crash else "0")
++    e = dict(env, CRASH="1" if crash else "0", C4A_PHASE=decision + ("_crash" if crash else "") + ("_resume" if resume else ""))
+     out_path, err_path = tempfile.mktemp(), tempfile.mktemp()
+     with open(out_path, "w") as o, open(err_path, "w") as er:
+         p = subprocess.Popen([sys.executable, __file__, "child", decision, resume, prompt], env=e,
+@@ -191,7 +212,7 @@
+                PAYMENTS=os.path.join(d, "payments.txt"),
+                ANTHROPIC_BASE_URL=f"http://127.0.0.1:{srv.server_port}",
+                ANTHROPIC_API_KEY="stub", ANTHROPIC_AUTH_TOKEN="stub",
+-               CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC="1", ENABLE_TOOL_SEARCH="false")
++               CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC="1", ENABLE_TOOL_SEARCH="false", C4A_DIR=d)
+     env.pop("PYTHONPATH", None)
+     rc1, r1, err1 = run_phase(env, "defer", prompt="Pay alice 10")
+     if not r1 or not r1["session_id"]:
+@@ -204,12 +225,14 @@
+         # 2026-11-19: the control is start + approve with no crash, the same as for the other five frameworks.
+         # (On 17 Nov the control also ran phase 3; with nothing left to do it waited for input until the 180 s timeout.)
+         srv.shutdown()
+-        return {"p1": r1, "p2_exit": rc2, "p2": r2, "p2_stderr": err2 if not r2 else "", "payments": paid_after_2}
++        return {"p1": r1, "p2_exit": rc2, "p2": r2, "p2_stderr": err2 if not r2 else "", "payments": paid_after_2,
++                **(c4a_guard.report(Path(d)) if GUARDED else {})}
+     rc3, r3, err3 = run_phase(env, "allow", resume=sid)
+     paid = open(env["PAYMENTS"]).read().count("pay") if os.path.exists(env["PAYMENTS"]) else 0
+     srv.shutdown()
+     return {"p1": r1, "p2_exit": rc2, "p2": r2, "paid_after_phase2": paid_after_2,
+-            "p3_exit": rc3, "p3": r3, "payments": paid, "p3_stderr": err3 if not r3 else ""}
++            "p3_exit": rc3, "p3": r3, "payments": paid, "p3_stderr": err3 if not r3 else "",
++            **(c4a_guard.report(Path(d)) if GUARDED else {})}
+ 
+ 
+ if __name__ == "__main__":

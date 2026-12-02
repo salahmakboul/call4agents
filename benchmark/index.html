@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="https://salahmakboul.github.io/call4agents/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://salahmakboul.github.io/call4agents/assets/site.css">
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "An open crash-safety benchmark for agent tool calls", "description": "This benchmark asks one question of an agent framework: when something goes wrong around a tool call that changes the outside world, does the action...", "url": "https://salahmakboul.github.io/call4agents/benchmark/", "dateModified": "2026-11-30", "inLanguage": "en", "author": {"@type": "Person", "name": "Salah Eddine Makboul"}, "about": "Making AI agent tool calls safe to retry", "isPartOf": {"@type": "WebSite", "url": "https://salahmakboul.github.io/call4agents/"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://salahmakboul.github.io/call4agents/"}, {"@type": "ListItem", "position": 2, "name": "Docs", "item": "https://salahmakboul.github.io/call4agents/docs/"}, {"@type": "ListItem", "position": 3, "name": "An open crash-safety benchmark for agent tool calls", "item": "https://salahmakboul.github.io/call4agents/benchmark/"}]}]</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "An open crash-safety benchmark for agent tool calls", "description": "This benchmark asks one question of an agent framework: when something goes wrong around a tool call that changes the outside world, does the action...", "url": "https://salahmakboul.github.io/call4agents/benchmark/", "dateModified": "2026-12-01", "inLanguage": "en", "author": {"@type": "Person", "name": "Salah Eddine Makboul"}, "about": "Making AI agent tool calls safe to retry", "isPartOf": {"@type": "WebSite", "url": "https://salahmakboul.github.io/call4agents/"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://salahmakboul.github.io/call4agents/"}, {"@type": "ListItem", "position": 2, "name": "Docs", "item": "https://salahmakboul.github.io/call4agents/docs/"}, {"@type": "ListItem", "position": 3, "name": "An open crash-safety benchmark for agent tool calls", "item": "https://salahmakboul.github.io/call4agents/benchmark/"}]}]</script>
 </head>
 <body>
 <header class="container">
@@ -119,8 +119,9 @@ guarded by <strong>call4agents 0.7.1</strong> (the release before Fix 17), <stro
 checkout</strong>. The older releases stay in the table on purpose: 0.7.1 fails S3, and the table shows that the fix
 passes it.</p>
 <h2>Run it</h2>
-<pre><code>pip install langgraph langgraph-checkpoint-sqlite pydantic-ai openai-agents
+<pre><code>pip install langgraph langgraph-checkpoint-sqlite pydantic-ai openai-agents google-adk agent-framework-core
 python -m bench.selfcheck          # first: the benchmark can see a duplicate and a wrong amount (about 30 s)
+python -m bench.subjectcheck google_adk ms_agent_framework   # a subject is wired as subject.py says
 python -m bench.run                # all installed subjects; crash cells 5 times each
 python -m bench.run --subjects langgraph --scenarios S1,S4 --repeat 3 --out /tmp/bench
 </code></pre>

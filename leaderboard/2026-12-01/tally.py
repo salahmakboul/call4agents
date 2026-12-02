@@ -19,6 +19,8 @@ for fw_dir in sorted(p for p in HERE.iterdir() if p.is_dir() and not p.name.ends
         if fw_dir.name in ("langgraph", "pydantic_ai", "openai_agents"):
             what = [f"{p['amount']} {p['to']}" for p in r.get("paid", [])]
             raised = [v for k, v in r.items() if k.startswith("raised_in_")]
+        elif fw_dir.name == "claude_agent_sdk":
+            what, raised = [], []
         else:
             what, raised = r.get("payments", []), []
         by[d["kind"]].append((d["payments"], extra, tuple(what), tuple(raised), d["versions"], d["exit"]))

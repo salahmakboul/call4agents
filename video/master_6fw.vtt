@@ -1,0 +1,77 @@
+WEBVTT
+
+1
+00:00:00.300 --> 00:00:04.500
+A test, not a real incident: a stub model, a fake bank (a file), a real process kill.
+
+2
+00:00:04.500 --> 00:00:07.200
+1. The agent asks to pay 10 to alice. Its model is a stub with scripted answers.
+
+3
+00:00:07.200 --> 00:00:09.600
+2. A person approves the payment.
+
+4
+00:00:09.600 --> 00:00:12.000
+3. The tool pays. The bank is fake: each payment is a line in a file.
+
+5
+00:00:12.000 --> 00:00:14.800
+4. We hard-kill the process right after the payment, before the framework saves anything.
+
+6
+00:00:14.800 --> 00:00:17.500
+5. We resume it the way the framework's docs describe. The approved call runs again.
+
+7
+00:00:17.500 --> 00:00:21.000
+Paid twice. Not a bug report: this is documented at-least-once behaviour.
+
+8
+00:00:21.000 --> 00:00:26.000
+We ran the same test on 6 agent frameworks.
+
+9
+00:00:26.000 --> 00:00:32.000
+140 of 140 crash runs paid twice. Without a crash, 140 of 140 paid once.
+
+10
+00:00:32.000 --> 00:00:38.000
+Versions newest on PyPI on 30 Nov 2026. Stub models, a fake bank, one Windows machine.
+
+11
+00:00:38.000 --> 00:00:42.500
+Same agent, same crash. Now Call4Agents wraps the payment tool and records the person's yes.
+
+12
+00:00:42.500 --> 00:00:47.100
+Ask, yes, pay, hard-kill: the same steps as before.
+
+13
+00:00:47.100 --> 00:00:50.700
+On resume, Call4Agents sees the payment may already have run. It does not pay again.
+
+14
+00:00:50.700 --> 00:00:53.500
+The resume stopped; a person decides. One payment.
+
+15
+00:00:53.500 --> 00:00:57.500
+With Call4Agents 0.7.3 on the same tool: 1 payment in 180 of 180 crash runs.
+
+16
+00:00:57.500 --> 00:01:01.500
+It does not finish the payment by itself. Controls with no crash: 30 of 30 paid once.
+
+17
+00:01:01.500 --> 00:01:07.000
+Try it on your own agent: install it, then run the crash test demo.
+
+18
+00:01:07.000 --> 00:01:12.500
+Point it at your agent script, with test accounts, never real ones. Open source on GitHub.
+
+19
+00:01:13.100 --> 00:01:17.500
+Call4Agents. One yes. One payment. Even after a crash.

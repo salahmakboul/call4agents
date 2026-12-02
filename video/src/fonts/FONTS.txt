@@ -1,0 +1,11 @@
+The render (../make_video.py) needs these four font files in this folder:
+
+  DMSerifDisplay-Regular.ttf  SHA-256 8cc3643535edf039aa5d95440a8542735e9197e4f4b8d9303e980fefbf5ab616
+  IBMPlexMono-Regular.ttf     SHA-256 6a3412f058c7d8dfd9170c41e85ade48e5156ecb89356110ca57a0a27734af46
+  IBMPlexMono-Medium.ttf      SHA-256 a9b4c49bb299e05b5f6c481e7fb5e78943d2793249a0c8874ab574a2d1ea6755
+  IBMPlexMono-Bold.ttf        SHA-256 ac27abd6450a64dd94467580a02fe6235156d5b92f2926ebbc8e7489df64e0be
+
+They are not committed here (binary files). Get them from Google Fonts (links in ../../ASSETS.md): DM Serif Display
+and IBM Plex Mono. The hashes are of the files the video was rendered with; a newer release of a font may differ
+and move some text by a few pixels. Both families are under the SIL Open Font License 1.1 (OFL_dmserifdisplay.txt,
+OFL_ibmplexmono.txt in this folder).
