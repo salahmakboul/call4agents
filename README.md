@@ -616,6 +616,7 @@ next to every batch of mutations. Rerun them with `python -m tests.mutations.run
 - [docs/CI_CRASHTEST.md](docs/CI_CRASHTEST.md): does your agent pay twice after a crash? The command and the GitHub Action for any CI
 - [docs/PRODUCTION.md](docs/PRODUCTION.md): costs, the big test, running it on call, every error message
 - [docs/IDEMPOTENCY.md](docs/IDEMPOTENCY.md): idempotency keys and the exact retry rule
+- [docs/recipes/mcp_retries.md](docs/recipes/mcp_retries.md): an MCP client retries `tools/call`; the write tool runs once
 - [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md): what the approval secret protects, and what it does not
 - [CHANGELOG.md](CHANGELOG.md) and [ROADMAP.md](ROADMAP.md)
 - [CONTRIBUTING.md](CONTRIBUTING.md): how to run the checks and send a change

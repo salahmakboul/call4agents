@@ -41,6 +41,7 @@ jobs:
       - run: python -m tests.test_audit
       - run: python -m tests.test_spans
       - run: python -m tests.test_recipes
+      - run: python -m tests.test_mcp_retries
       - run: python -m tests.test_story
       - run: python -m tests.test_multi_step
       - name: the API reference matches the code (signatures print the same way on one Python)
