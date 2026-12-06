@@ -611,6 +611,23 @@ next to every batch of mutations. Rerun them with `python -m tests.mutations.run
 - The secret in `.c4a/secret` protects approvals from anyone who cannot read that file. It does not
   protect them from someone who can (see [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md)).
 
+## Credited in, and thanks
+
+Places where this work was taken up, with links. Each line says only what the link shows.
+
+- **hitl-spec** (a spec for human-in-the-loop responses):
+  - [PR #10](https://github.com/hitly-net/hitl-spec/pull/10), merged 2 Nov 2026, adds single-use responses that survive a restart.
+  - [PR #11](https://github.com/hitly-net/hitl-spec/pull/11), merged 2 Nov 2026, adds our replay-after-restart conformance check.
+- **Agentic Commerce Protocol**, [issue #325](https://github.com/agentic-commerce-protocol/agentic-commerce-protocol/issues/325): our "charged, then crashed before the order was saved" case and our clock test cases are discussed there. Scelto ran the clock cases against their own store and posted results from before and after their fix.
+- **OWASP MCP Security Testing Guide**, [PR #63](https://github.com/OWASP/MCP-Security-Testing-Guide/pull/63) (open, not merged yet): its approval-replay test includes a restart step credited to us.
+- **Pydantic AI**, [docs PR #14826](https://github.com/pydantic/pydantic-ai/pull/14826) (open, not merged yet): documents that an approved tool call can run again on resume.
+
+Thanks to the people who reported bugs or sent code:
+- @krivonosoff161: issue #1 and PR #3, atomic admission.
+- @jabrailkhalil: cancellation during admission, and the clock margin on leases.
+
+The details are in [CHANGELOG.md](CHANGELOG.md). If you use Call4Agents or the crash test and want to be listed, open an issue.
+
 ## More
 
 - [docs/CI_CRASHTEST.md](docs/CI_CRASHTEST.md): does your agent pay twice after a crash? The command and the GitHub Action for any CI
