@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+**Docs**
+- New recipe [docs/recipes/mcp_retries.md](docs/recipes/mcp_retries.md): an MCP client resends `tools/call` after a
+  timeout and a write tool runs twice; `c4a.effect` makes it run once. Runnable example
+  `call4agents.examples.mcp_retries`, checked by `tests/test_mcp_retries.py` (no change to the library).
+
 **Repository and docs site (no change to the library)**
 - The secret scan run before every commit (`tests/secret_scan.py`, also used for the docs site on gh-pages) now
   skips a `.mp4` file only when its bytes really are an MP4 (the `ftyp` box at bytes 4-8). Reason: the site now
