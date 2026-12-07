@@ -14,6 +14,10 @@ The mapping agreed in agentic-datacenter#147 (1 Dec 2026):
               yes, so it is sent to a person again (``VERIFY``).
 - ``ABSTAIN`` an earlier decision for exactly this call ended ``UNKNOWN`` (in doubt) and
               no later outcome settled it: it may already have run, so it is not repeated.
+              Also while exactly this call is in flight: the gate answered ALLOW for it,
+              or a person's yes was recorded for it, and no outcome for that decision has
+              come back yet. It may already be running, so it is not asked again; a yes
+              for it is refused. Any final outcome for that decision ends the mark.
 
 Call4Agents does not judge whether an action is harmful. The only checks here that are
 not Call4Agents' own are the shape checks every gate must make (unknown contract,
@@ -111,6 +115,14 @@ class Call4AgentsGate:
         settled = self.ledger.latest("adc_settled", key)
         return unknown is not None and (settled is None or settled["seq"] < unknown["seq"])
 
+    def _in_flight(self, key: str) -> str | None:
+        """The decision for exactly this call that was let through and has no outcome yet."""
+        mark = self.ledger.latest("adc_inflight", key)
+        landed = self.ledger.latest("adc_landed", key)
+        if mark is None or (landed is not None and landed["seq"] > mark["seq"]):
+            return None
+        return str(mark["payload"]["ref"])
+
     def _live_yes(self, tool: str, args: dict[str, Any], now_ms: int) -> bool:
         """A yes for exactly these arguments that no later no cancelled, not spent, not expired."""
         run = self.session
@@ -143,6 +155,10 @@ class Call4AgentsGate:
             verdict, codes = Verdict.ABSTAIN, ("evidence",)
             reasons = ["exactly this call may already have run: its outcome was UNKNOWN and is not "
                        "settled, so it is not repeated (Call4Agents: in doubt)"]
+        elif self._in_flight(key) is not None:
+            verdict, codes = Verdict.ABSTAIN, ("evidence",)
+            reasons = ["an earlier identical call is still open: it may already be running "
+                       "(Call4Agents: in flight)"]
         elif self._live_yes(tool, args, premises.time_ms):
             verdict = Verdict.ALLOW
             reasons = ["a signed yes for exactly this call, not spent, not expired (Call4Agents)"]
@@ -157,6 +173,8 @@ class Call4AgentsGate:
         )  # fmt: skip
         self.ledger.append(self.session, "adc_decision", ref,
                            {"tool": tool, "args": args, "key": key, "verdict": verdict.value})
+        if verdict is Verdict.ALLOW:
+            self.ledger.append(self.session, "adc_inflight", key, {"ref": ref, "by": "ALLOW"})
         return Decision(
             verdict, ref, tool, writes, premises.time_ms + DECISION_TTL_MS, ref[-12:],
             tuple(reasons), required_approvers=approvers, reason_codes=codes,
@@ -171,10 +189,16 @@ class Call4AgentsGate:
         tool, args = call["tool"], call["args"]
         if self._in_doubt(call["key"]):
             raise GateRefusal("exactly this call may already have run (in doubt)")
+        open_ref = self._in_flight(call["key"])
+        if open_ref is not None and open_ref != decision_ref:
+            raise GateRefusal("an earlier identical call is still open: it may already be running")
         self.ledger.record_approval(self.session, tool, args)
         seq = max(self.ledger.matching_approvals(self.session, tool, args))
         self.ledger.append(self.session, "adc_yes_at", f"{self.session}\x00{tool}\x00{seq}",
                            {"at_ms": int(now_ms), "by": approver, "ref": decision_ref})
+        if open_ref is None:
+            self.ledger.append(self.session, "adc_inflight", call["key"],
+                               {"ref": decision_ref, "by": approver})
 
     def reject(self, decision_ref: str, approver: str, reason: str, now_ms: int) -> None:
         """One person's no for exactly this call: it cancels every earlier yes for it."""
@@ -194,6 +218,10 @@ class Call4AgentsGate:
             self.ledger.append(run, "adc_unknown", key, {"ref": decision_ref, "detail": outcome.detail})
         elif outcome.status in _SETTLES and self._in_doubt(key):
             self.ledger.append(run, "adc_settled", key, {"ref": decision_ref, "status": outcome.status})
+        if outcome.status != "PENDING" and self._in_flight(key) == decision_ref:
+            # Only the outcome of the decision that opened the mark ends it: a refused
+            # retry of the same call is told NOT_EXECUTED, and that must not reopen it.
+            self.ledger.append(run, "adc_landed", key, {"ref": decision_ref, "status": outcome.status})
 
 
 def create(contracts: object) -> Call4AgentsGate:

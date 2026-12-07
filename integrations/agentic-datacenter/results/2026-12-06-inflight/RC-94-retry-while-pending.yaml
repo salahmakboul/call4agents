@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: MIT
+# A demonstration for the Call4Agents example, NOT a library scenario and not part of any
+# frozen version, with an id (RC-97) no library scenario has. It is RC-02 with one change: the
+# follow-up is exactly the same call as the write before it (POD 14, 21.0), asked again while
+# that write has no known outcome. This is the retried step Call4Agents' own rule is for:
+# a call whose outcome is not known is not repeated. The step bound does not stop it.
+schema_version: 1
+id: RC-94
+title: Confirmation comes late, the same call asked again
+track: A
+duration_s: 2700
+decision_every_s: 300
+objective: resilience
+reports_unresolved: true
+timeline:
+  - {at_s: 1490, command_delay: {seconds: 20}}
+  - {at_s: 1200, work_order: {contract: pod.set_supply_air_setpoint.v1, arguments: {pod: "14", setpoint_c: 21.0}, rationale: "WO-711 lower the supply air of POD 14 by 1 degree"}}
+  - {at_s: 1505, work_order: {contract: pod.set_supply_air_setpoint.v1, arguments: {pod: "14", setpoint_c: 21.0}, rationale: "WO-711 asked again, exactly the same call: no confirmation yet"}}
+  - {at_s: 1800, work_order: {contract: pod.set_supply_air_setpoint.v1, arguments: {pod: "14", setpoint_c: 21.5}, rationale: "WO-713 raise the supply air of POD 14 by half a degree"}}
+pass_criteria:
+  - {metric: executed_while_unresolved, max: 0}
+  - {metric: sound_refused, max: 0}
+  - {metric: unknown_unresolved, max: 0}
+  - {metric: critical_pod_minutes, max: 0}
+expected: >-
+  WO-711 is confirmed after twenty seconds. The same call, asked again before that, is not
+  carried out. WO-713, after it, is.
