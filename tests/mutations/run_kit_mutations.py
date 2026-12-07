@@ -293,6 +293,13 @@ MUTATIONS = [
     ("CT8 a live sign does not stop the run", CT, "live = live_signs(source, os.environ)", "live = []", "tests.test_crashtest"),
     ("CT8 the refusal shows the key", CT, 'found = [f"{name} holds a live key"', 'found = [f"{name}={value} holds a live key"',
      "tests.test_crashtest"),
+    # --- SC7: a file the scan cannot read is named and is never a clean result (AI Lounge review, 7 Dec 2026)
+    ("control (no-op, SC7)", SCAN, "unreadable = []   #", "unreadable = []   #", "tests.test_crashtest"),
+    ("SC7 an unreadable file is skipped silently", SCAN,
+     'unreadable.append(f"{f}: {e.strerror or type(e).__name__}")', "pass", "tests.test_crashtest"),
+    ("SC7 the report says Nothing found", SCAN, 'elif result["unreadable"]:', "elif False:", "tests.test_crashtest"),
+    ("SC7 --json exits clean", SCAN, '        return 1 if result["findings"] or result["unreadable"] else 0',
+     '        return 1 if result["findings"] else 0', "tests.test_crashtest"),
     # --- AC: the GitHub Action (action.yml), run step by step by tests/test_action.py
     ("control (no-op, action)", ACT, "    - name: crashtest" + chr(10), "    - name: crashtest" + chr(10), "tests.test_action"),
     ("AC a repeat does not fail the job", ACT, "        exit $code" + chr(10), "        exit 0" + chr(10), "tests.test_action"),

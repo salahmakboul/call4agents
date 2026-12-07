@@ -15,6 +15,8 @@ SC1-SC6 scan: finds real actions, leaves reads, guarded tools and non-tools alon
 import importlib.util
 import os
 import sys
+import contextlib
+import io
 import tempfile
 from pathlib import Path
 
@@ -261,6 +263,32 @@ def scan_checks():
         r = sc.scan(d)
         check("SC6 a folder: bad syntax is skipped, tests are left out", len(r["findings"]) == 1 and r["files"] == 2, r)
         check("SC6 exits 1 on a finding and prints its limits", sc.main([d]) == 1 and "cannot see" in sc.LIMITS)
+    # SC7 (review on AI Lounge, 7 Dec 2026): a file that cannot be read is named, and is never a clean result
+    with tempfile.TemporaryDirectory() as d:
+        (Path(d) / "ok.py").write_text("def add(a, b):\n    return a + b\n")
+        (Path(d) / "locked.py").write_text("@tool\ndef pay(a):\n    requests.post('u')\n")
+        real_read = Path.read_text
+
+        def read_text(self, *a, **k):
+            if self.name == "locked.py":
+                raise PermissionError(13, "Permission denied")
+            return real_read(self, *a, **k)
+        Path.read_text = read_text
+        try:
+            r = sc.scan(d)
+            out, jout = io.StringIO(), io.StringIO()
+            with contextlib.redirect_stdout(out):
+                code = sc.main([d])
+            with contextlib.redirect_stdout(jout):
+                jcode = sc.main([d, "--json"])
+        finally:
+            Path.read_text = real_read
+        check("SC7 an unreadable file is named in the result",
+              len(r["unreadable"]) == 1 and "locked.py" in r["unreadable"][0] and not r["findings"], r)
+        check("SC7 the report names it and does not say 'Nothing found.'",
+              "could not read:" in out.getvalue() and "locked.py" in out.getvalue()
+              and "\nNothing found.\n" not in out.getvalue(), out.getvalue())
+        check("SC7 an unreadable file is not a clean exit (text and --json)", code == 1 and jcode == 1, (code, jcode))
 
 
 def main_test():

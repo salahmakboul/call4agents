@@ -247,11 +247,13 @@ def scan(path) -> dict:
     root = Path(path)
     files = python_files(root)
     findings = []
+    unreadable = []   # a file that could not be read is named, never counted as clean
     tools = 0
     for f in files:
         try:
             source = f.read_text(encoding="utf-8", errors="replace")
-        except OSError:
+        except OSError as e:
+            unreadable.append(f"{f}: {e.strerror or type(e).__name__}")
             continue
         try:
             tree = ast.parse(source)
@@ -259,7 +261,7 @@ def scan(path) -> dict:
         except (SyntaxError, ValueError):
             pass
         findings += scan_source(source, str(f))
-    return {"files": len(files), "tools": tools, "findings": findings}
+    return {"files": len(files), "tools": tools, "findings": findings, "unreadable": unreadable}
 
 
 def main(argv) -> int:
@@ -271,15 +273,22 @@ def main(argv) -> int:
     result = scan(paths[0])
     if as_json:
         print(json.dumps(result, indent=1))
-        return 1 if result["findings"] else 0
+        return 1 if result["findings"] or result["unreadable"] else 0
     print(f"call4agents scan (experimental): {result['files']} Python files, {result['tools']} tools given to a model")
+    for u in result["unreadable"]:
+        print(f"  could not read: {u}")
     for f in result["findings"]:
         print(f"\n  {f['file']}:{f['line']}  {f['tool']}")
         print(f"    does:    {', '.join(f['does'])}")
         print(f"    missing: {', '.join(f['missing'])}")
-    print(f"\n{len(result['findings'])} tool(s) to look at." if result["findings"] else "\nNothing found.")
+    if result["findings"]:
+        print(f"\n{len(result['findings'])} tool(s) to look at.")
+    elif result["unreadable"]:
+        print(f"\nNothing found in the files read, but {len(result['unreadable'])} could not be read: not a clean result.")
+    else:
+        print("\nNothing found.")
     print(LIMITS)
-    return 1 if result["findings"] else 0
+    return 1 if result["findings"] or result["unreadable"] else 0
 
 
 if __name__ == "__main__":
