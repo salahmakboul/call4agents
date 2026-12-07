@@ -83,6 +83,13 @@ by @jabrailkhalil.
 - A `reconcile` that lies. If it says `None` although the action happened, the action runs again.
 - An attempt that runs longer than `lease=` (minus the clock skew between the machines) while its owner is
   alive on another machine or in another process.
+  This needs `reconcile=`: without it, an attempt with no result stops as `EffectInDoubt` however old it is. With
+  it, an owner that stalls past the lease (a GC pause, a slow disk, a stopped VM) and then sends can pay after
+  a second caller already did. A fence (a number that grows with each claim) kept in this record would refuse
+  only the stale owner's result, not the payment it sends: the receiving service has to check a key, as with
+  `idempotent_for=`. The stalled owner warns when it finishes ("returned AFTER it was given up").
+  `tests/test_lease_pause.py` (L1-L3) runs all three cases with a real
+  second process.
 - Power loss, as far as your disk or database does not keep a committed write (the record uses SQLite with
   `synchronous=FULL`, or PostgreSQL's own durability settings).
 - Records changed by hand.
