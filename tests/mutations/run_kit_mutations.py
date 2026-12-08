@@ -308,6 +308,14 @@ MUTATIONS = [
     ("L reconcile is asked without the owner check", INIT, "                    if busy is not None:", "                    if False:",
      "tests.test_lease_pause"),
     ("L the late finish is not reported", INIT, "returned AFTER it was given up", "returned late", "tests.test_lease_pause"),
+    # --- L4: c4a.attempt() as a fencing epoch for the receiver (AI Lounge review, 8 Dec 2026)
+    ("L4 attempt() is always 1", INIT, '\n                token_attempt = _EFFECT_ATTEMPT.set(plan["attempt"])',
+     '\n                token_attempt = _EFFECT_ATTEMPT.set(1)', "tests.test_lease_pause"),
+    ("L4a async effects do not get the attempt", INIT,
+     '\n                    token_attempt = _EFFECT_ATTEMPT.set(plan["attempt"])',
+     '\n                    token_attempt = _EFFECT_ATTEMPT.set(0)', "tests.test_lease_pause"),
+    ("L4 attempt() shrinks instead of growing", INIT, '\n                token_attempt = _EFFECT_ATTEMPT.set(plan["attempt"])',
+     '\n                token_attempt = _EFFECT_ATTEMPT.set(3 - plan["attempt"])', "tests.test_lease_pause"),
     # --- AC: the GitHub Action (action.yml), run step by step by tests/test_action.py
     ("control (no-op, action)", ACT, "    - name: crashtest" + chr(10), "    - name: crashtest" + chr(10), "tests.test_action"),
     ("AC a repeat does not fail the job", ACT, "        exit $code" + chr(10), "        exit 0" + chr(10), "tests.test_action"),

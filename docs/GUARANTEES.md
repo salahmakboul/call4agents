@@ -88,8 +88,13 @@ by @jabrailkhalil.
   a second caller already did. A fence (a number that grows with each claim) kept in this record would refuse
   only the stale owner's result, not the payment it sends: the receiving service has to check a key, as with
   `idempotent_for=`. The stalled owner warns when it finishes ("returned AFTER it was given up").
-  `tests/test_lease_pause.py` (L1-L3) runs all three cases with a real
-  second process.
+  What the receiver can check: `c4a.idempotency_key()` (the same on every attempt) and `c4a.attempt()` (the
+  attempt number, which only grows: send it as a fencing epoch; the receiver keeps the highest number it accepted
+  for the key and refuses anything not higher). Either one, checked by the receiver in the same transaction as the
+  payment, stops the stalled owner's payment.
+  `tests/test_lease_pause.py` runs L1-L3 with a real second process, and L4 / L4k: the same case as L3 against a
+  fake receiver that checks the epoch, or the key, gives 1 payment, and the stalled owner is refused by the receiver.
+  The fake receiver is called by one process at a time; a real one must check and apply atomically.
 - Power loss, as far as your disk or database does not keep a committed write (the record uses SQLite with
   `synchronous=FULL`, or PostgreSQL's own durability settings).
 - Records changed by hand.
