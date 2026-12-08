@@ -318,6 +318,10 @@ cache hit. Nothing runs, and you never get another call's result. Numbers that a
 
 - The record only grows: rows are added, never changed or deleted.
 - A damaged record gives a clear error, never a silent wrong answer.
+- A deleted record is not a damaged one: the kit starts a new empty record. Approvals then fail closed (every earlier
+  yes and ticket is gone and is asked for again), but actions that already ran are no longer recorded and can run
+  again. When the record's `secret` file is still there, this start gives a `RuntimeWarning` naming the file (check
+  P21). With `C4A_SECRET` set and no `secret` file, a deleted record cannot be told from a first start.
 - `call4agents verify` reports the record's integrity, format version and late results.
 - `call4agents doubt` lists every action that may or may not have happened.
 

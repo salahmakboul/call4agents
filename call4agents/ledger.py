@@ -190,6 +190,11 @@ class Ledger:
             raise LedgerError(f"{self.path} is on a network drive: SQLite locking is not reliable there, so "
                               "once-only cannot be guaranteed. Put the run record on a local disk "
                               "(or pass allow_network_drive=True if you know the drive is safe).")
+        # The kit writes `secret` only after the record exists, so a secret with no record next to it means the record
+        # was deleted or moved. A new empty record is opened (approvals then fail closed: every earlier yes and ticket
+        # is gone), but the history of finished actions is gone too, so an action without approval can run again.
+        # Say so loudly instead of starting over in silence (own FOS check, 8 Dec).
+        record_lost = not self.path.exists() and (self.path.parent / "secret").exists()
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self._lock = threading.Lock()
         self._local = threading.local()
@@ -203,6 +208,12 @@ class Ledger:
             raise LedgerError("the approval secret is empty; pass at least 16 random bytes (or let the kit create one)")
         if len(self.secret) < 16:
             warnings.warn("the approval secret is shorter than 16 bytes: fine for tests, too weak for production",
+                          stacklevel=3)
+        if record_lost:
+            warnings.warn(f"{self.path} is missing but its secret file is still there: the run record was deleted or "
+                          "moved, and a NEW EMPTY record was started. Earlier approvals and tickets no longer count "
+                          "(they will be asked for again), and actions that already ran are no longer recorded, so "
+                          "they can run again. Restore the old file if this was not intended.", RuntimeWarning,
                           stacklevel=3)
         env_old = os.environ.get("C4A_OLD_SECRETS", "")
         self.old_secrets = list(old_secrets or []) + [x.encode() for x in env_old.split(",") if x]

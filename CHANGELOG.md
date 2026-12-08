@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+**Run record**
+- A run record that was deleted while its `secret` file stayed was restarted empty without a word. Approvals failed
+  closed (measured: 0 runs without a new yes in 300 runs over 15 damage cases, incl. deleted, truncated, edited and
+  unreadable records), but the history of finished actions was gone, so an action without approval could run
+  again. Now that start gives a `RuntimeWarning` naming the file. A first start and a reopen stay quiet. Check P21
+  in `tests/test_c4a_production.py`, two mutations; docs/GUARANTEES.md G5 names the limit.
+
 **Docs**
 - New recipe [docs/recipes/mcp_retries.md](docs/recipes/mcp_retries.md): an MCP client resends `tools/call` after a
   timeout and a write tool runs twice; `c4a.effect` makes it run once. Runnable example

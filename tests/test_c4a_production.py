@@ -477,6 +477,38 @@ def main():
         other = "raised" if time.monotonic() - t20 < 2 else "raised only after retrying"
     check("P20 any other database error is raised at once, never retried", other == "raised", other)
 
+    # P21: a deleted record is restarted loudly; a first start and a reopen are quiet (own FOS check, 8 Dec)
+    d21 = Path(tempfile.mkdtemp(prefix="c4a-p21-")) / ".c4a"
+    rec21 = d21 / "ledger.sqlite"
+    saved21 = os.environ.pop("C4A_SECRET", None)
+
+    opened21 = []
+
+    def lost_warnings(fn):
+        with warnings.catch_warnings(record=True) as seen:
+            warnings.simplefilter("always")
+            opened21.append(fn())
+        return [x for x in seen if "NEW EMPTY record" in str(x.message)]
+    try:
+        first = lost_warnings(lambda: Ledger(str(rec21)))
+        check("P21 control: a first start (no record, no secret) gives no deleted-record warning", not first,
+              [str(x.message) for x in first])
+        again = lost_warnings(lambda: Ledger(str(rec21)))
+        check("P21 control: reopening an existing record gives no deleted-record warning", not again,
+              [str(x.message) for x in again])
+        for lg21 in opened21:          # Windows will not delete a file that a connection still holds
+            lg21._conn().close()
+        for suffix in ("", "-wal", "-shm"):
+            if Path(str(rec21) + suffix).exists():
+                os.remove(str(rec21) + suffix)
+        deleted = lost_warnings(lambda: Ledger(str(rec21)))
+        check("P21 a deleted record (its secret still there) is restarted with a RuntimeWarning naming the file",
+              len(deleted) == 1 and issubclass(deleted[0].category, RuntimeWarning) and str(rec21) in str(deleted[0].message),
+              [str(x.message) for x in deleted])
+    finally:
+        if saved21 is not None:
+            os.environ["C4A_SECRET"] = saved21
+
     print(f"\n{len(FAILED)} production check(s) failed" if FAILED else "\nall production checks pass")
     return 1 if FAILED else 0
 
