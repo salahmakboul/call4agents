@@ -300,6 +300,14 @@ MUTATIONS = [
     ("SC7 the report says Nothing found", SCAN, 'elif result["unreadable"]:', "elif False:", "tests.test_crashtest"),
     ("SC7 --json exits clean", SCAN, '        return 1 if result["findings"] or result["unreadable"] else 0',
      '        return 1 if result["findings"] else 0', "tests.test_crashtest"),
+    # --- L: a worker that stalls past its lease, alive (tests/test_lease_pause.py; AI Lounge review, 7 Dec 2026)
+    ("control (no-op, L)", "call4agents/owner.py", "def may_still_run(", "def may_still_run(", "tests.test_lease_pause"),
+    ("L a live owner on this host is never waited for", "call4agents/owner.py",
+     "return None if age >= lease else f\"it may still be running in process", "return None if True else f\"it may still be running in process",
+     "tests.test_lease_pause"),
+    ("L reconcile is asked without the owner check", INIT, "                    if busy is not None:", "                    if False:",
+     "tests.test_lease_pause"),
+    ("L the late finish is not reported", INIT, "returned AFTER it was given up", "returned late", "tests.test_lease_pause"),
     # --- AC: the GitHub Action (action.yml), run step by step by tests/test_action.py
     ("control (no-op, action)", ACT, "    - name: crashtest" + chr(10), "    - name: crashtest" + chr(10), "tests.test_action"),
     ("AC a repeat does not fail the job", ACT, "        exit $code" + chr(10), "        exit 0" + chr(10), "tests.test_action"),
@@ -672,7 +680,8 @@ def copy_tree(dst: Path) -> None:
               "test_c4a_production.py", "test_undo.py", "c4a_undo_child.py", "test_adapters.py",
               "test_shared_record.py", "test_tickets.py", "test_crashtest.py", "test_audit.py", "test_atomic_admission.py",
               "test_pytest_plugin.py", "test_spans.py", "test_recipes.py", "test_properties.py",
-              "test_formal_trace.py", "test_story.py", "test_multi_step.py", "test_action.py"):
+              "test_formal_trace.py", "test_story.py", "test_multi_step.py", "test_action.py",
+              "test_lease_pause.py"):
         shutil.copy(ROOT / "tests" / f, dst / "tests" / f)
     for f in ("action.yml", "pyproject.toml"):            # tests.test_action reads both
         shutil.copy(ROOT / f, dst / f)

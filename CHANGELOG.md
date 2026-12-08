@@ -14,6 +14,14 @@
   a clean result, and the exit code is 1, as for a finding. Reported in a review on AI Lounge (7 Dec 2026).
   Check SC7 in `tests/test_crashtest.py`, with three mutations in `tests/mutations/run_kit_mutations.py`.
 
+**Tests and docs (no change to the library)**
+- `tests/test_lease_pause.py`: an owner that stalls past its lease while alive (a real second process waiting
+  inside the action), then a second caller. L1 without `reconcile=`: in doubt, 1 payment. L2 with `reconcile=`
+  inside the lease: in doubt, 1 payment. L3 with `reconcile=` after the lease: 2 payments, the case G1 lists under
+  "What it does not cover", now run instead of only written; the stalled owner warns. docs/GUARANTEES.md says why
+  a fence in this record cannot stop that payment. Three mutations caught, control missed. Raised in a review on
+  AI Lounge (7 Dec 2026).
+
 **Repository and docs site (no change to the library)**
 - The secret scan run before every commit (`tests/secret_scan.py`, also used for the docs site on gh-pages) now
   skips a `.mp4` file only when its bytes really are an MP4 (the `ftyp` box at bytes 4-8). Reason: the site now
