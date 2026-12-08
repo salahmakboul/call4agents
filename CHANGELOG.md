@@ -7,6 +7,13 @@
   timeout and a write tool runs twice; `c4a.effect` makes it run once. Runnable example
   `call4agents.examples.mcp_retries`, checked by `tests/test_mcp_retries.py` (no change to the library).
 
+**`call4agents scan` (experimental)**
+- A Python file the scan cannot read (for example, no permission) used to be skipped without a word and still
+  counted in "N Python files", so a folder with an unread file could print "Nothing found." Now each such file is
+  named (`could not read: <path>: <reason>`), the JSON result has an `unreadable` list, the report says it is not
+  a clean result, and the exit code is 1, as for a finding. Reported in a review on AI Lounge (7 Dec 2026).
+  Check SC7 in `tests/test_crashtest.py`, with three mutations in `tests/mutations/run_kit_mutations.py`.
+
 **Repository and docs site (no change to the library)**
 - The secret scan run before every commit (`tests/secret_scan.py`, also used for the docs site on gh-pages) now
   skips a `.mp4` file only when its bytes really are an MP4 (the `ftyp` box at bytes 4-8). Reason: the site now
