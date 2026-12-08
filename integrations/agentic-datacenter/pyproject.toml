@@ -1,0 +1,18 @@
+# Call4Agents as a gate for Agentic-Datacenter (Path A, DECISION_ONLY).
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "call4agents-adc-gate"
+version = "0.1.0"
+description = "Call4Agents' run record behind Agentic-Datacenter's gate interface"
+license = "Apache-2.0"
+requires-python = ">=3.12"
+dependencies = ["call4agents==0.8.0", "agentic-datacenter-governance"]
+
+[project.entry-points."agentic_datacenter.gates"]
+call4agents = "c4a_adc_gate:create"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/c4a_adc_gate"]
