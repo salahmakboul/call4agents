@@ -8,6 +8,15 @@
   unreadable records), but the history of finished actions was gone, so an action without approval could run
   again. Now that start gives a `RuntimeWarning` naming the file. A first start and a reopen stay quiet. Check P21
   in `tests/test_c4a_production.py`, two mutations; docs/GUARANTEES.md G5 names the limit.
+- Opening an existing run record wrote its format row every time, so it queued behind every other writer. On
+  Windows CI (7 Dec), with 19 busy writers, two openers waited 30 s and failed with "database is locked" (850 of
+  1,000 stress rows; loud, no duplicate). Now the row is written only when it is missing: an existing record opens
+  while another writer holds the lock (measured with one writer holding it for 3 s: the open took 3.06 s before,
+  0.0 s after). Check P22, one mutation.
+
+**Tests (no change to the library)**
+- K30h gave its child a yes that lived 0.5 s; on a slow Windows runner (Python 3.10, 8 Dec) the yes expired before
+  the call, the child never reached the bank, and the check failed (1 charge, no duplicate). The yes now lives 2 s.
 
 **Docs**
 - New recipe [docs/recipes/mcp_retries.md](docs/recipes/mcp_retries.md): an MCP client resends `tools/call` after a

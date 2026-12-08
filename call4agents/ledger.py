@@ -233,7 +233,11 @@ class Ledger:
     def _setup(self) -> None:
         with self._conn() as conn:
             conn.execute("CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT NOT NULL)")
-            conn.execute("INSERT OR IGNORE INTO meta (k, v) VALUES ('schema_version', ?)", (str(SCHEMA_VERSION),))
+            # Write the format row only when it is missing. Opening an EXISTING record then only reads, so it never
+            # queues behind other writers: with 19 busy writers two openers waited 30 s and failed ("database is
+            # locked", Windows CI, 7 Dec; check P22).
+            if conn.execute("SELECT 1 FROM meta WHERE k = 'schema_version'").fetchone() is None:
+                conn.execute("INSERT OR IGNORE INTO meta (k, v) VALUES ('schema_version', ?)", (str(SCHEMA_VERSION),))
             self._tables(conn, SCHEMA)
 
     def _tables(self, conn: Any, schema: str) -> None:

@@ -509,6 +509,32 @@ def main():
         if saved21 is not None:
             os.environ["C4A_SECRET"] = saved21
 
+    # P22: opening an EXISTING record only reads, so it does not wait for other writers (7 Dec, Windows CI: with 19
+    # busy writers two openers waited 30 s and failed with "database is locked")
+    p22 = tmp("p22.sqlite")
+    Ledger(p22, secret=b"s" * 16).append("r", "note", "k0")
+    holder = sqlite3.connect(p22, isolation_level=None)
+    holder.execute("BEGIN IMMEDIATE")                 # another writer is in the middle of a transaction
+    got22 = {}
+
+    def open22():
+        t = time.monotonic()
+        try:
+            Ledger(p22, secret=b"s" * 16)
+            got22["r"] = "opened"
+        except Exception as exc:                     # noqa: BLE001 - reported, not hidden
+            got22["r"] = type(exc).__name__
+        got22["s"] = round(time.monotonic() - t, 2)
+    th22 = threading.Thread(target=open22, daemon=True)
+    th22.start()
+    th22.join(2)
+    during = dict(got22)
+    holder.execute("ROLLBACK")
+    holder.close()
+    th22.join(40)
+    check("P22 an existing record opens at once while another writer holds the lock (setup only reads)",
+          during.get("r") == "opened", during or "still waiting after 2 s")
+
     print(f"\n{len(FAILED)} production check(s) failed" if FAILED else "\nall production checks pass")
     return 1 if FAILED else 0
 

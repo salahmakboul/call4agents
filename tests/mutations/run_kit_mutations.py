@@ -184,6 +184,8 @@ MUTATIONS = [
     ("P1 newer format read anyway", LEDGER, "if found > SCHEMA_VERSION:", "if False:", "tests.test_c4a_production"),
     ("P21 a deleted record restarts silently", LEDGER, "        if record_lost:" + chr(10), "        if False:" + chr(10),
      "tests.test_c4a_production"),
+    ("P22 setup always writes the format row", LEDGER, "if conn.execute(\"SELECT 1 FROM meta WHERE k = 'schema_version'\").fetchone() is None:",
+     "if True:", "tests.test_c4a_production"),
     ("P21 every new record warns", LEDGER, "record_lost = not self.path.exists() and (self.path.parent", "record_lost = not self.path.exists() or (self.path.parent", "tests.test_c4a_production"),
     ("P2 bad file not explained", LEDGER, "except (sqlite3.DatabaseError, ValueError) as exc:", "except ZeroDivisionError as exc:", "tests.test_c4a_production"),
     ("P3 secret written in place, not linked", LEDGER, "                os.link(tmp, p)", "                os.replace(tmp, p)", "tests.test_c4a_production"),
