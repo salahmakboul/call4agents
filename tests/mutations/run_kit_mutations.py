@@ -228,8 +228,8 @@ MUTATIONS = [
     # --- F: idempotency keys
     ("control (no-op)", INIT, "# The outside API still remembers", "# The outside API still remembers", "tests.test_idempotency"),
     ("F no lifetime check", INIT, "if first is not None and time.time() - first <= idempotent_for:", "if True:", "tests.test_idempotency"),
-    ("F key changes per attempt", INIT, 'token = _EFFECT_KEY.set(plan["key"])' + chr(10) + "                running = intent_key(",
-     'token = _EFFECT_KEY.set(plan["key"] + str(time.time()))' + chr(10) + "                running = intent_key(",
+    ("F key changes per attempt", INIT, 'token = _EFFECT_KEY.set(plan["key"])' + chr(10) + "                token_attempt = _EFFECT_ATTEMPT.set(",
+     'token = _EFFECT_KEY.set(plan["key"] + str(time.time()))' + chr(10) + "                token_attempt = _EFFECT_ATTEMPT.set(",
      "tests.test_idempotency"),
     ("F no same-key retry", INIT, "if idempotent_for is not None and reconcile is None:", "if False:", "tests.test_idempotency"),
     # --- S: one run record shared by several machines (PostgreSQL)
@@ -461,8 +461,8 @@ MUTATIONS = [
      "integrity = \"?\" if _is_pg(path) else", "tests.test_shared_record"),
     # --- RC: the four recipes in docs/RECIPES.md (real kills, fake providers)
     ("control (no-op)", INIT, "def idempotency_key() -> str:", "def idempotency_key() -> str:", "tests.test_recipes"),
-    ("RC the key changes on each try", INIT, "    return k" + chr(10) * 3 + "def idempotency_headers",
-     "    return k + str(time.time())" + chr(10) * 3 + "def idempotency_headers", "tests.test_recipes"),
+    ("RC the key changes on each try", INIT, "    return k" + chr(10) * 3 + "def attempt()",
+     "    return k + str(time.time())" + chr(10) * 3 + "def attempt()", "tests.test_recipes"),
     ("RC UNKNOWN taken as not done", INIT, "                found = reconcile(**call_args)" + chr(10),
      "                found = reconcile(**call_args)" + chr(10) + "                found = None if found is UNKNOWN else found" + chr(10),
      "tests.test_recipes"),
