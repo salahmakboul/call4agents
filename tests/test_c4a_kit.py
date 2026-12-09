@@ -415,9 +415,11 @@ def k30():
         work = Path(tempfile.mkdtemp(prefix="c4a-k30-"))
         (work / "child.py").write_text(K30_CHILD, encoding="utf-8")
         env = dict(__import__("os").environ, PYTHONPATH=str(Path(c4a.__file__).resolve().parents[1]))
-        first = subprocess.run([sys.executable, str(work / "child.py"), str(work), kill, "0.5"], env=env,
+        first = subprocess.run([sys.executable, str(work / "child.py"), str(work), kill, "2.0"], env=env,
                                capture_output=True, text=True)
-        time.sleep(0.8)                                   # the yes has expired
+        # 2 s, not 0.5: on a slow Windows runner (py3.10, 8 Dec) opening the record took longer than 0.5 s, the yes
+        # expired BEFORE the call, and the child never reached the bank (exit 0, not 9): a broken setup, not a bug.
+        time.sleep(2.3)                                   # the yes has expired
         outs = [first.returncode]
         for mode in [resume] + ([then] if then else []):
             outs.append(subprocess.run([sys.executable, str(work / "child.py"), str(work), mode], env=env,
