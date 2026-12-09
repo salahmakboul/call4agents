@@ -32,7 +32,7 @@ from call4agents.rules import RuleRefused, Rules, gate_for
 from call4agents.replay import ReplayMismatch, ReplayMissing, diff, recorded  # noqa: F401
 from call4agents.proof import prove  # noqa: F401  (module named proof: a 'prove' module would be hidden)
 
-__all__ = ["init", "run", "effect", "approve", "deny", "current_ledger", "idempotency_key", "idempotency_headers", "recorded", "diff", "prove",
+__all__ = ["init", "run", "effect", "approve", "deny", "current_ledger", "idempotency_key", "idempotency_headers", "attempt", "recorded", "diff", "prove",
            "undo", "UndoFailed", "ReplayMismatch", "ReplayMissing", "ApprovalRequired", "EffectInDoubt", "Ledger",
            "pause", "decide", "TicketRefused", "KeyConflict", "UNKNOWN", "Limit", "LimitReached",
            "Rules", "RuleRefused", "OrderRefused", "RunIsOrdered"]
@@ -319,6 +319,7 @@ def _tool_and_args(tool: Any, args: Dict[str, Any]):
 
 
 _EFFECT_KEY: contextvars.ContextVar[Optional[str]] = contextvars.ContextVar("c4a_effect_key", default=None)
+_EFFECT_ATTEMPT: contextvars.ContextVar[Optional[int]] = contextvars.ContextVar("c4a_effect_attempt", default=None)
 
 
 def idempotency_key() -> str:
@@ -328,6 +329,22 @@ def idempotency_key() -> str:
     if k is None:
         raise RuntimeError("idempotency_key() is only available inside a function decorated with @c4a.effect")
     return k
+
+
+def attempt() -> int:
+    """Inside an @effect: the number of THIS attempt of the effect (1, 2, ...). It only grows: a new attempt is
+    admitted only after the earlier one was closed (given up or resent), and it is never reused. Send it to a
+    receiver that keeps the highest number it accepted for the idempotency key and refuses anything not higher:
+    a fencing epoch. Then an owner that stalled past its lease and wakes up after a newer attempt ran is refused
+    BY THE RECEIVER, which is the only place that can stop its payment (docs/GUARANTEES.md G1).
+    The fence alone still accepts attempt N+1 after attempt N already paid. For a payment, the receiver also keeps
+    the key's result and returns it instead of charging again (unique key + status), and it does both checks and
+    the write in one transaction (SQLite BEGIN IMMEDIATE; Postgres INSERT ... ON CONFLICT DO UPDATE ... WHERE the
+    stored epoch is lower). Tests L4 (fence) and L4k (key) in tests/test_lease_pause.py show each on its own."""
+    a = _EFFECT_ATTEMPT.get()
+    if a is None:
+        raise RuntimeError("attempt() is only available inside a function decorated with @c4a.effect")
+    return a
 
 
 def idempotency_headers(header: str = "Idempotency-Key") -> Dict[str, str]:
@@ -691,6 +708,7 @@ def effect(fn: Optional[Callable] = None, *, approval: bool = False, name: Optio
                     if "replay" in plan:
                         return plan["replay"]
                     token = _EFFECT_KEY.set(plan["key"])
+                    token_attempt = _EFFECT_ATTEMPT.set(plan["attempt"])
                     running = intent_key(plan["key"], plan["attempt"])   # marked running by its claim (Fix 19)
                     try:
                         result = await f(*args, **kwargs)
@@ -705,6 +723,7 @@ def effect(fn: Optional[Callable] = None, *, approval: bool = False, name: Optio
                     finally:
                         _owner.finished(running)
                         _EFFECT_KEY.reset(token)
+                        _EFFECT_ATTEMPT.reset(token_attempt)
                     await asyncio.sleep(delay)
                     n += 1
             async_wrapper.c4a_name, async_wrapper.c4a_fn, async_wrapper.c4a_exclude = tool, f, tuple(exclude)
@@ -721,6 +740,7 @@ def effect(fn: Optional[Callable] = None, *, approval: bool = False, name: Optio
                 if "replay" in plan:
                     return plan["replay"]
                 token = _EFFECT_KEY.set(plan["key"])
+                token_attempt = _EFFECT_ATTEMPT.set(plan["attempt"])
                 running = intent_key(plan["key"], plan["attempt"])     # marked running by its claim (Fix 19)
                 try:
                     result = f(*args, **kwargs)
@@ -735,6 +755,7 @@ def effect(fn: Optional[Callable] = None, *, approval: bool = False, name: Optio
                 finally:
                     _owner.finished(running)
                     _EFFECT_KEY.reset(token)
+                    _EFFECT_ATTEMPT.reset(token_attempt)
                 time.sleep(delay)
                 n += 1
         wrapper.c4a_name, wrapper.c4a_fn, wrapper.c4a_exclude = tool, f, tuple(exclude)

@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+**New (experimental): `c4a.attempt()`**
+- Inside an `@effect`: the number of this attempt (1, 2, ...). It only grows, and a number is never reused. Send it
+  to a receiver as a fencing epoch: the receiver keeps the highest number it accepted for the idempotency key and
+  refuses anything not higher. Then an owner that stalled past its lease, and wakes up after a newer attempt ran,
+  is refused by the receiver: the only place that can stop its payment (docs/GUARANTEES.md, G1).
+- `tests/test_lease_pause.py` L4 / L4k: the L3 case (2 payments) against a fake receiver that checks the epoch, or
+  the key, gives 1 payment; the receiver alone applies epoch N once, refuses N again, accepts N+1 and refuses older.
+  Two mutations (the attempt is always 1; the attempt shrinks) are caught, the control is missed. Asked for in the
+  AI Lounge review (8 Dec 2026, Mas Boy and Christian Lamas). This entry adds no other library change.
+- L4a / L4b: an async effect sees its attempt number too, and an async retry sees attempt 2 (suggested by
+  Christian Lamas). The `attempt()` docs now say the fence alone still accepts N+1 after N paid: a payment
+  receiver also keeps the key's stored result, and does both checks and the write in one transaction.
+
 **Run record**
 - A run record that was deleted while its `secret` file stayed was restarted empty without a word. Approvals failed
   closed (measured: 0 runs without a new yes in 300 runs over 15 damage cases, incl. deleted, truncated, edited and

@@ -19,7 +19,7 @@ sys.path.insert(0, str(ROOT))
 
 STABLE = {"init", "run", "effect", "approve", "deny", "current_ledger", "idempotency_key", "idempotency_headers",
           "ApprovalRequired", "EffectInDoubt", "KeyConflict", "UNKNOWN"}
-EXPERIMENTAL = {"pause", "decide", "TicketRefused", "Limit", "LimitReached", "Rules", "RuleRefused", "OrderRefused",
+EXPERIMENTAL = {"pause", "decide", "attempt", "TicketRefused", "Limit", "LimitReached", "Rules", "RuleRefused", "OrderRefused",
                 "RunIsOrdered"}
 TOOLS = {"recorded", "diff", "prove", "undo", "UndoFailed", "ReplayMismatch", "ReplayMissing", "Ledger"}
 GROUPS = [("Stable", STABLE, "Covered by the 1.0 promise (see PLAN_1_0.md)."),
