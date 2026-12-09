@@ -210,6 +210,10 @@ admitted only after the earlier one was closed (given up or resent), and it is n
 receiver that keeps the highest number it accepted for the idempotency key and refuses anything not higher:
 a fencing epoch. Then an owner that stalled past its lease and wakes up after a newer attempt ran is refused
 BY THE RECEIVER, which is the only place that can stop its payment (docs/GUARANTEES.md G1).
+The fence alone still accepts attempt N+1 after attempt N already paid. For a payment, the receiver also keeps
+the key's result and returns it instead of charging again (unique key + status), and it does both checks and
+the write in one transaction (SQLite BEGIN IMMEDIATE; Postgres INSERT ... ON CONFLICT DO UPDATE ... WHERE the
+stored epoch is lower). Tests L4 (fence) and L4k (key) in tests/test_lease_pause.py show each on its own.
 
 ### `pause`
 
