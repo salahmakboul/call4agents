@@ -314,6 +314,9 @@ MUTATIONS = [
     ("L4a async effects do not get the attempt", INIT,
      '\n                    token_attempt = _EFFECT_ATTEMPT.set(plan["attempt"])',
      '\n                    token_attempt = _EFFECT_ATTEMPT.set(0)', "tests.test_lease_pause"),
+    ("L4b async retries are always attempt 1", INIT,
+     '\n                    token_attempt = _EFFECT_ATTEMPT.set(plan["attempt"])',
+     '\n                    token_attempt = _EFFECT_ATTEMPT.set(1)', "tests.test_lease_pause"),
     ("L4 attempt() shrinks instead of growing", INIT, '\n                token_attempt = _EFFECT_ATTEMPT.set(plan["attempt"])',
      '\n                token_attempt = _EFFECT_ATTEMPT.set(3 - plan["attempt"])', "tests.test_lease_pause"),
     # --- AC: the GitHub Action (action.yml), run step by step by tests/test_action.py

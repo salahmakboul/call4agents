@@ -162,6 +162,23 @@ def main() -> int:
         with c4a.run("async-attempt"):
             got = asyncio.run(seen())
         check("L4a an async effect sees its attempt number too (1 on the first attempt)", got == 1, got)
+
+        # L4b (suggested by Christian Lamas, AI Lounge review of PR #20): the async retry path must give attempt 2,
+        # the same as the sync path, so an async receiver can fence on it too.
+        class Busy(Exception):
+            pass
+        seen_b = []
+
+        @c4a.effect(name="async_attempt_retry", retry_on=(Busy,), retries=1, backoff=0.0)
+        async def flaky() -> int:
+            seen_b.append(c4a.attempt())
+            if len(seen_b) == 1:
+                raise Busy("try 1: nothing happened")
+            return c4a.attempt()
+        with c4a.run("async-attempt-retry"):
+            got_b = asyncio.run(flaky())
+        check("L4b an async retry sees attempt 2 (try 1 saw 1, then a retry_on error)",
+              seen_b == [1, 2] and got_b == 2, (seen_b, got_b))
     print("FAILED: " + ", ".join(FAILED) if FAILED else "all lease checks pass")
     return 1 if FAILED else 0
 
