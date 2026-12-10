@@ -252,9 +252,9 @@ from call4agents.adapters import openai_agents as c4a_oa     # run id: c4a.run(.
 @c4a_oa.effect
 def send_email(ctx: RunContextWrapper[dict], to: str, body: str) -> str: ...
 
-from call4agents.adapters import mcp as c4a_mcp              # run id: the Mcp-Session-Id, or run=lambda ctx: ...
+from call4agents.adapters import mcp as c4a_mcp              # run id: the caller, so a resend on a new session runs once
 @server.tool()
-@c4a_mcp.effect
+@c4a_mcp.effect(run=c4a_mcp.header("X-Caller-Id"))          # a header your proxy sets; default: per MCP session only
 def create_ticket(title: str, ctx: Context) -> str: ...
 ```
 

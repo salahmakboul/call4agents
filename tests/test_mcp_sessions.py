@@ -139,7 +139,7 @@ def main() -> int:
         call(server.url, None, "printer on fire")
     finally:
         server.stop()
-    text = Path(log).read_text(encoding="utf-8")
+    text = " ".join(Path(log).read_text(encoding="utf-8").split())   # the server's log handler wraps long lines
     check("default: the server warns that once-only holds per session, and names the fix",
           WARNING_MARK in text and "c4a_mcp.header(" in text, text[-600:])
     check("default: the warning is given once, not per call", text.count(WARNING_MARK) == 1, text.count(WARNING_MARK))
@@ -156,10 +156,14 @@ def main() -> int:
         check("caller id: another caller with identical arguments runs (no collision)",
               count(effects) == 2 and "ticket #2" in bob, (count(effects), bob))
         none = call(server.url, None, "printer on fire")
-        check("caller id: a call without the header is refused and does not run",
-              count(effects) == 2 and none.startswith("ERROR") and "could not find a run id" in none, (count(effects), none))
+        refused = count(effects) == 2 and none.startswith("ERROR")
     finally:
         server.stop()
+    # mcp 1.x returns the reason to the client; mcp 2.x hides it from the client and logs it on the server
+    logged = " ".join(Path(log).read_text(encoding="utf-8").split())
+    check("caller id: a call without the header is refused (no run id) and does not run",
+          refused and ("could not find a run id" in none or "could not find a run id" in logged),
+          (count(effects), none))
     server = Server(ledger, effects, "caller", log)              # restart: new process, same ledger
     try:
         after = call(server.url, "alice", "printer on fire")
@@ -167,7 +171,7 @@ def main() -> int:
               count(effects) == 2 and after == first, (count(effects), after, first))
     finally:
         server.stop()
-    text = Path(log).read_text(encoding="utf-8")
+    text = " ".join(Path(log).read_text(encoding="utf-8").split())
     check("caller id: no session warning", WARNING_MARK not in text, text[-400:])
 
     print(f"\n{len(FAILED)} MCP session check(s) failed" if FAILED else "\nall MCP session checks pass")
