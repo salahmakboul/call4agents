@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+**New (experimental): name-proof approval for MCP tools a client calls**
+- `await c4a_mcp.client_tools(session, server="bank", approval={...}, no_approval={name: digest}, strict=False)`
+  lists a server's tools and wraps each as an async once-only effect. Every tool needs a yes for its exact
+  arguments, except a tool pinned in `no_approval` whose definition digest is unchanged. Approvals match
+  (`server=` from your code, the name the server declared, the definition digest); a display or renamed name,
+  `readOnlyHint`, `idempotentHint` and the description are never read to decide, and are inside the digest.
+- `c4a_mcp.digest(tool)`: SHA-256 of the tools/list entry in canonical form, without `_meta` (the same for one
+  tool listed through mcp 2.3.0 and mcp 1.30.0, measured). The yes is bound to it, so a changed definition
+  needs a new yes; a finished action still returns its result and does not run again.
+- A rule that matches no listed tool, or a pin whose digest changed, is logged once as a warning on the
+  "call4agents" logger; `strict=True` raises `ApprovalRuleUnmatched` instead.
+- `tests/test_mcp_approval.py`: 25 offline checks (renamed tool, `readOnlyHint` write tool, "read-only"
+  description, hint flipped after the pin, unmatched rule warns / raises, changed definition, server identity)
+  and 5 with the real `mcp` SDK in process (passed on mcp 2.3.0 and 1.30.0). 12 mutations caught, no-op control
+  missed. Limits (trust on first use, a server that lies from its first listing): docs/NAME_PROOF_APPROVAL.md.
+
 **MCP adapter: once-only across sessions and server restarts**
 - `c4a_mcp.header("X-Caller-Id")` (new): `run=` from a request header that names the caller. A resend of the same
   call on a NEW MCP session (the client reconnected after a lost reply) or after a server restart (same record)

@@ -566,6 +566,11 @@ that tells them apart (an order id) part of the arguments, or pass key=.
 An active `with c4a.run(...)` wins over all of these. On stdio there is no session id: pass run= or
 enter `c4a.run(...)` yourself. The Context parameter is left out of the key.
 
+Client side (experimental): `await c4a_mcp.client_tools(session, server="bank", ...)` wraps the tools of a
+server YOU call, with approvals matched by (server=, the tool name as the server declared it, a digest of its
+definition). A display name, a renamed name, `readOnlyHint`, `idempotentHint` or the description never skip
+the "yes". See client_tools and docs/NAME_PROOF_APPROVAL.md.
+
 #### `mcp.session_id`
 
 ```python
@@ -594,6 +599,51 @@ effect(fn: Optional[Callable]=None, **options: Any)
 c4a.effect for an MCP server tool. The Context parameter may be anywhere in the signature.
 run=: the run id from the Context (see the module docstring); default: the Mcp-Session-Id, with a
 one-time warning, because a resend on a new session is then a new action.
+
+#### `mcp.digest`
+
+```python
+digest(tool: Any)
+```
+
+Experimental. "sha256:<hex>" of one tools/list entry (an SDK Tool or the wire dict): every field the server
+sent except _meta/meta, in canonical form (sorted keys, no spaces). Name, description, input and output
+schema and annotations are all inside, so a changed hint or description is a changed definition. Use it to
+pin a tool in client_tools(no_approval={name: digest}).
+
+#### `mcp.client_tools`
+
+```python
+client_tools(session: Any, *, server: str, approval: Iterable[str]=(), no_approval: Optional[Mapping[str, str]]=None, strict: bool=False)
+```
+
+Experimental. List the tools of an MCP server you call and wrap each one as an async c4a effect:
+`tools = await client_tools(session, server="bank", no_approval={"get_balance": "sha256:..."})`, then
+`await tools["transfer_money"](to="bob", amount=10)` inside `with c4a.run(...)`.
+
+Every tool needs a "yes" (c4a.approve(tools[name], **args)) for its exact arguments, EXCEPT a tool named in
+no_approval whose listed definition has exactly the pinned digest (c4a_mcp.digest). So the server cannot
+skip a yes by its name, a hint (readOnlyHint, idempotentHint, destructiveHint) or its description: none of
+them is read to decide, and each is inside the digest. A new or renamed tool, or a pinned tool whose
+definition changed, needs a yes.
+
+- session: an mcp ClientSession or mcp 2.x Client (anything with list_tools() and call_tool(name, args)).
+- server=: YOUR name for this connection (the command or URL you configured), not what the server says about
+  itself. Required; it cannot contain "/". Each tool's record name is "mcp:<server>/<declared name>": what a
+  framework later shows the model (a prefix, a sanitized name) changes nothing.
+- approval=: names that you expect to need a yes. They need one anyway; listing them makes a missing tool
+  visible (see strict).
+- The yes is bound to the digest seen at this listing (it is the effect's version=): call client_tools again
+  after a change, and the old yes no longer admits a new action. A finished action still returns its result.
+- A rule that matches nothing (a name in approval or no_approval that the server did not list, or a pin whose
+  digest differs) is logged once as a warning on the "call4agents" logger; strict=True raises
+  ApprovalRuleUnmatched instead and wraps nothing.
+- Each tool is a once-only effect per (run, tool, exact arguments): a repeat returns the recorded result
+  (pass c4a_key= for a deliberate second call). The call is never retried; an error leaves it in doubt.
+  The result is the CallToolResult as plain JSON data.
+
+Not covered: a server that lies the same way from its first listing, or behaves differently from its
+definition; a definition that changes between this listing and the call. See docs/NAME_PROOF_APPROVAL.md.
 
 ### `call4agents.adapters.pytest_plugin`
 
