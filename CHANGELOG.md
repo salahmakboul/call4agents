@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+**CI: weekly Agentic-Datacenter run (`.github/workflows/agentic-datacenter.yml`)**
+- Every Monday 04:17 UTC, or by hand: the week's Agentic-Datacenter scenarios on their main branch with our gate
+  (`integrations/agentic-datacenter`, entry point `call4agents`), the report attested for their weekly seal. A trimmed
+  copy of their participant workflow; no secret, no account. Nothing of the library changes.
+
 **MCP adapter: once-only across sessions and server restarts**
 - `c4a_mcp.header("X-Caller-Id")` (new): `run=` from a request header that names the caller. A resend of the same
   call on a NEW MCP session (the client reconnected after a lost reply) or after a server restart (same record)

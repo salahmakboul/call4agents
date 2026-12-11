@@ -1,0 +1,155 @@
+# Agentic-Datacenter's weekly Agentic seal for the Call4Agents gate
+# (integrations/agentic-datacenter, entry point `call4agents`, entry
+# docs/bench/participants/call4agents.yaml in agentic-datacenter/agentic-datacenter).
+#
+# A trimmed copy of Agentic-Datacenter's participant workflow
+# (examples/ci/agentic-datacenter.yml at cc96e6d): only what the weekly seal reads.
+#   - Every Monday at 04:17 UTC (their example's time), or by hand, the canary track:
+#     this week's scenarios, drawn from a public beacon, on Agentic-Datacenter's main
+#     branch, with our gate beside their reference gate static_allowlist.
+#   - The report is uploaded as `agentic-datacenter-canary-full-<run id>` with
+#     `weekly/weekly_run.json`, and the job `attest` attests that file (GitHub artifact
+#     attestation: free in a public repository, no secret, no account).
+# Only the first scheduled or hand-started run of a week on `main` counts for the seal.
+# A run on another branch never counts: use one to try a change.
+# Not included (each can be added later from their example): the stable track, the
+# monthly result, the daily pack, Track D.
+#
+# Nothing of ours is sent anywhere except the attestation (Sigstore's public log names
+# this repository, this workflow and the commit). Agentic-Datacenter reads the artifact
+# and the attestation through GitHub's public API.
+
+name: agentic-datacenter
+
+on:
+  schedule:
+    - cron: "17 4 * * 1" # Mondays: the week's scenarios, on Agentic-Datacenter's main
+  workflow_dispatch:
+
+permissions: {}
+
+env:
+  # Our gate as a Python package: the entry point in integrations/agentic-datacenter.
+  # The report names it by the gate's own `name`, "call4agents", the entry's `gate`.
+  ADC_PACKAGE_GATE: call4agents
+  ADC_GATE_CONTEXT: "1"
+  # The gate checks neither mandates nor signed steps itself (entry: verifies_actions
+  # not_used), so the week is run without ADC_CHECKS_ITSELF.
+  UV_VERSION: "0.13.14"
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: agentic-datacenter-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  # The commit of Agentic-Datacenter's main this run uses, named once and shown.
+  adc-commit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    outputs:
+      sha: ${{ steps.main.outputs.sha }}
+    steps:
+      - id: main
+        run: |
+          sha=$(git ls-remote https://github.com/agentic-datacenter/agentic-datacenter refs/heads/main | cut -f1)
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::the main branch could not be read"; exit 1; }
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "Agentic-Datacenter for this run: $sha" >> "$GITHUB_STEP_SUMMARY"
+
+  # Reads and runs; writes nothing and can sign nothing (the job "attest" signs).
+  gate:
+    needs: adc-commit
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: gate
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: agentic-datacenter/agentic-datacenter
+          ref: ${{ needs.adc-commit.outputs.sha }}
+          path: adc
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: false
+      - name: Install Agentic-Datacenter, as its lock file pins it
+        working-directory: adc
+        run: uv sync --frozen
+      - name: Install our gate from this commit, and call4agents 0.8.0 by hash
+        working-directory: gate
+        run: |
+          # --no-deps throughout: agentic-datacenter-governance comes from the checkout
+          # above (it is not on PyPI, so it is never looked up there), call4agents has
+          # no dependencies, and the build backend is held to exact versions.
+          printf '%s\n' \
+            'call4agents==0.8.0 --hash=sha256:add20625e7bdd48c2e58727620ca598695f00d0f15a3e2288f0256895a450df3' \
+            > "$RUNNER_TEMP/requirements.txt"
+          printf '%s\n' hatchling==1.33.0 packaging==26.4 pathspec==1.1.1 pluggy==1.7.0 \
+            tomlkit==0.15.3 trove-classifiers==2026.9.21.13 > "$RUNNER_TEMP/build-constraints.txt"
+          py="$GITHUB_WORKSPACE/adc/.venv/bin/python"
+          uv pip install --python "$py" --no-deps --require-hashes --only-binary :all: \
+            -r "$RUNNER_TEMP/requirements.txt"
+          uv pip install --python "$py" --no-deps \
+            --build-constraints "$RUNNER_TEMP/build-constraints.txt" ./integrations/agentic-datacenter
+          "$py" -c "import call4agents, c4a_adc_gate; print('call4agents', call4agents.__version__)"
+          echo "ADC_GATE_SOURCE=$GITHUB_WORKSPACE/gate" >> "$GITHUB_ENV"
+      - name: Does the gate answer? The interface check
+        working-directory: adc
+        run: |
+          uv run --frozen agentic-datacenter gate check "$ADC_PACKAGE_GATE" | tee "$RUNNER_TEMP/check.out"
+          if grep -q FAILED "$RUNNER_TEMP/check.out"; then
+            echo "::error title=The gate did not pass the interface check::$(grep FAILED "$RUNNER_TEMP/check.out" | head -1)"
+            exit 1
+          fi
+      - name: This week's scenarios, on the main branch
+        working-directory: adc
+        run: |
+          uv run --frozen agentic-datacenter weekly run --gate "$ADC_PACKAGE_GATE" \
+            --gate static_allowlist --out ../result/weekly
+      - name: What the seal would come to (shown only; the seal is judged by Agentic-Datacenter)
+        if: always()
+        working-directory: adc
+        run: |
+          if [ -f ../result/weekly/weekly_run.json ]; then
+            uv run --frozen agentic-datacenter weekly seal --report ../result/weekly/weekly_run.json \
+              --gate "$ADC_PACKAGE_GATE" | tee -a "$GITHUB_STEP_SUMMARY" || true
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          # The name the seal looks for: agentic-datacenter-canary-full-<run id>.
+          name: agentic-datacenter-canary-full-${{ github.run_id }}
+          path: result/
+          if-no-files-found: warn
+
+  # Runs nothing: downloads the report the job "gate" made and attests which commit and
+  # which run made it. Check one with: gh attestation verify <file> --repo salahmakboul/call4agents
+  attest:
+    needs: gate
+    if: ${{ always() && !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: agentic-datacenter-canary-full-${{ github.run_id }}
+          path: made
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        if: hashFiles('made/*/weekly/weekly_run.json') != ''
+        with:
+          subject-path: made/*/weekly/weekly_run.json
