@@ -123,7 +123,7 @@ jobs:
         run: |
           if [ -f ../result/weekly/weekly_run.json ]; then
             uv run --frozen agentic-datacenter weekly seal --report ../result/weekly/weekly_run.json \
-              --gate "$ADC_PACKAGE_GATE" | tee -a "$GITHUB_STEP_SUMMARY" || true
+              --gate "$ADC_PACKAGE_GATE" --out "$RUNNER_TEMP/seal" | tee -a "$GITHUB_STEP_SUMMARY" || true
           fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
