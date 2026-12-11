@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+**MCP adapter: once-only across sessions and server restarts**
+- `c4a_mcp.header("X-Caller-Id")` (new): `run=` from a request header that names the caller. A resend of the same
+  call on a NEW MCP session (the client reconnected after a lost reply) or after a server restart (same record)
+  returns the first answer and does not run again; two callers with identical arguments are two actions; a call
+  without the header is refused. The header is client input: use one your authenticating proxy sets, or
+  `run=lambda ctx: <caller id from your auth>`.
+- The default is unchanged (the `Mcp-Session-Id`: once-only on the SAME session only), but the adapter now logs a
+  warning (logger "call4agents") once per tool when it falls back to it, naming the fix. `run=c4a_mcp.session_id`
+  keeps that scope on purpose without the warning. The docs said "the repeat returns the recorded result"
+  without the session limit; they now say which repeats each choice covers.
+- `tests/test_mcp_sessions.py`: a real streamable-HTTP server (mcp 1.x and 2.x) as a subprocess, two client
+  sessions, a restart, an effect counter. Before the fix, a resend on a new session ran twice with no warning.
+  Two mutations (the header run id falls back to the session; no warning) are caught; a no-op control is not.
+  Found by our dry run of the lost-response test contract (10 Dec 2026).
+
 **New (experimental): `c4a.attempt()`**
 - Inside an `@effect`: the number of this attempt (1, 2, ...). It only grows, and a number is never reused. Send it
   to a receiver as a fencing epoch: the receiver keeps the highest number it accepted for the idempotency key and
