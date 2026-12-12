@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+**Docs: who may approve which tool** (`docs/APPROVERS.md`)
+- A per-tool table of approver roles, checked in your code before `c4a.approve`; a tool missing from the table can
+  be approved by nobody. States the limits: the record does not store who approved, the check runs in your
+  process, signed per-person approvals are not built. `tests/test_approvers_doc.py` runs the page's code block
+  as written (3 reinserted bugs caught, no-op control missed).
+
 **MCP adapter: once-only across sessions and server restarts**
 - `c4a_mcp.header("X-Caller-Id")` (new): `run=` from a request header that names the caller. A resend of the same
   call on a NEW MCP session (the client reconnected after a lost reply) or after a server restart (same record)
