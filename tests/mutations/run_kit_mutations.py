@@ -17,6 +17,7 @@ CT, SCAN, AUDIT = "call4agents/crashtest.py", "call4agents/scan.py", "call4agent
 PG = "call4agents/stores/postgres.py"
 PYT = "call4agents/adapters/pytest_plugin.py"
 RULES = "call4agents/rules.py"
+MCPC = "call4agents/adapters/mcp.py"
 SPANS = "call4agents/spans.py"
 STORY = "call4agents/story.py"
 MULTI = "call4agents/examples/multi_step.py"
@@ -78,6 +79,28 @@ MUTATIONS = [
     ("K19 codec calls whatever is named", "call4agents/codec.py", "    if not isinstance(obj, type):" + chr(10),
      "    return obj" + chr(10) + "    if not isinstance(obj, type):" + chr(10), "tests.test_c4a_kit"),
     ("K19 no model check", "call4agents/codec.py", 'if kind == "model" and not', 'if False and not', "tests.test_c4a_kit"),
+    # --- MN: name-proof approval for MCP tools a client calls (c4a_mcp.client_tools, experimental, 11 Dec 2026)
+    ("control (no-op)", MCPC, "_WARNED: set = set()", "_WARNED: set = set()", "tests.test_mcp_approval"),
+    ("MN trusts readOnlyHint", MCPC, "        free = pins.get(name) == digests[name]" + chr(10),
+     '        free = pins.get(name) == digests[name] or (listed[name].get("annotations") or {}).get("readOnlyHint") is True'
+     + chr(10), "tests.test_mcp_approval"),
+    ("MN trusts the description", MCPC, "        free = pins.get(name) == digests[name]" + chr(10),
+     '        free = pins.get(name) == digests[name] or "read-only" in str(listed[name].get("description")).lower()'
+     + chr(10), "tests.test_mcp_approval"),
+    ("MN pin by name, digest ignored", MCPC, "        free = pins.get(name) == digests[name]" + chr(10),
+     "        free = name in pins" + chr(10), "tests.test_mcp_approval"),
+    ("MN yes only for named tools", MCPC, "approval=not free,", "approval=name in approval,", "tests.test_mcp_approval"),
+    ("MN record name drops the server", MCPC, 'name=f"mcp:{server}/{name}"', 'name=f"mcp:{name}"', "tests.test_mcp_approval"),
+    ("MN record name from the wrapper", MCPC, 'name=f"mcp:{server}/{name}"', "name=None", "tests.test_mcp_approval"),
+    ("MN digest skips annotations", MCPC, 'if k not in ("_meta", "meta")}', 'if k not in ("_meta", "meta", "annotations")}',
+     "tests.test_mcp_approval"),
+    ("MN yes not bound to the definition", MCPC, "version=digests[name])", "version=None)", "tests.test_mcp_approval"),
+    ("MN no warning", MCPC, '        logging.getLogger("call4agents").warning(text)', "        pass", "tests.test_mcp_approval"),
+    ("MN warning at every start-up", MCPC, "if not strict and (server, rule, why) not in _WARNED:", "if not strict:",
+     "tests.test_mcp_approval"),
+    ("MN strict does not raise", MCPC, "    if strict and problems:", "    if False:", "tests.test_mcp_approval"),
+    ("MN a tool listed twice is kept", MCPC, "        if name in listed:" + chr(10), "        if False:" + chr(10),
+     "tests.test_mcp_approval"),
     # --- K30 (0.8): approve(..., ttl=): an expired yes admits no NEW action; an admitted action keeps its yes
     ("control (no-op)", LEDGER, "BOUND = (", "BOUND = (", "tests.test_c4a_kit"),
     ("K30 the expiry is never checked", LEDGER, "if expires[seq] is not None and now > expires[seq]:", "if False:",
@@ -697,7 +720,7 @@ def copy_tree(dst: Path) -> None:
               "test_shared_record.py", "test_tickets.py", "test_crashtest.py", "test_audit.py", "test_atomic_admission.py",
               "test_pytest_plugin.py", "test_spans.py", "test_recipes.py", "test_properties.py",
               "test_formal_trace.py", "test_story.py", "test_multi_step.py", "test_action.py",
-              "test_lease_pause.py"):
+              "test_lease_pause.py", "test_mcp_approval.py"):
         shutil.copy(ROOT / "tests" / f, dst / "tests" / f)
     for f in ("action.yml", "pyproject.toml"):            # tests.test_action reads both
         shutil.copy(ROOT / f, dst / f)

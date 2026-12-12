@@ -43,6 +43,7 @@ jobs:
       - run: python -m tests.test_spans
       - run: python -m tests.test_recipes
       - run: python -m tests.test_mcp_retries
+      - run: python -m tests.test_mcp_approval
       - run: python -m tests.test_story
       - run: python -m tests.test_multi_step
       - name: the API reference matches the code (signatures print the same way on one Python)
@@ -82,6 +83,8 @@ jobs:
         run: python -m tests.test_adapters
       - name: MCP once-only across sessions and a server restart (real streamable-HTTP server)
         run: python -m tests.test_mcp_sessions
+      - name: name-proof approval for MCP tools a client calls (real mcp SDK in process)
+        run: python -m tests.test_mcp_approval --require-frameworks
       - name: approval tickets with the real Pydantic AI
         run: python -m tests.test_tickets --require-frameworks
       - name: crashtest on small agents in each real framework
