@@ -42,6 +42,7 @@ jobs:
       - run: python -m tests.test_audit
       - run: python -m tests.test_spans
       - run: python -m tests.test_recipes
+      - run: python -m tests.test_approvers_doc
       - run: python -m tests.test_mcp_retries
       - run: python -m tests.test_mcp_approval
       - run: python -m tests.test_story
