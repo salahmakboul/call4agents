@@ -446,6 +446,8 @@ def make_machine():
                     self.violations.append(f"{label}: not done and denied since, but outcome {outcome}")
             if expected == "runs" and not any(e[0] == "admit" for e in mine):
                 self.violations.append(f"{label}: a call with a live yes did not run (outcome {outcome})")
+            if expected == "result":
+                count("call of a finished call")
             if expected in ("result", "reconciled"):
                 want = before["result"] if expected == "result" else self.provider[k][0]
                 if outcome != "returned" or not same(value, want) or any(e[0] == "admit" for e in mine):
@@ -469,9 +471,13 @@ def make_machine():
 
         @initialize(item=st.sampled_from(ITEMS), behavior=st.sampled_from(BEHAVIORS))
         def start(self, item, behavior):
-            """Every run starts with one approved call of a drawn behavior, so each run has something in play."""
+            """Every run starts with one approved call of a drawn behavior, so each run has something in play,
+            then the same call once more: when the first one finished, the second must return its recorded result
+            without running again. Without this step, whether any run retried a finished call depended on the
+            Hypothesis version (6.173.0's derandomized examples never did, and a replay mutation was missed, 12 Dec)."""
             self.approve(item)
             self._call(item, None, [behavior], "truthful", False)
+            self._call(item, None, ["ok"], "truthful", False)
 
         @rule(item=st.sampled_from(ITEMS), deny_first=st.booleans(), behavior=st.sampled_from(BEHAVIORS),
               mode=st.sampled_from(("truthful", "lagging")))
@@ -1247,6 +1253,7 @@ def run_machine(cfg):
     # A passing run proves little if it never took the paths the bugs live on: each must have run at least once.
     need = [f"event admit {b}" for b in BEHAVIORS] + [
         "event reconcile None", "event reconcile found", "event reconcile UNKNOWN", "rule approve_then_call",
+        "call of a finished call",
         "still_running_and_a_racer: EffectInDoubt", "two_threads: returned", "two_resumes: returned"]
     missing = [n for n in need if not COUNTS.get(n)]
     check(f"machine: the run took every path at least once ({len(need)} paths)", not missing, missing)
