@@ -1,0 +1,460 @@
+{
+ "1": {
+  "amep_case": "1",
+  "kill": "none",
+  "plan": {
+   "call": true
+  },
+  "amep_expected": "preserved",
+  "runs": 10,
+  "first_exit": {
+   "0": 10
+  },
+  "effects_before_restart": {
+   "1": 10
+  },
+  "effects": {
+   "1": 10
+  },
+  "state_after_restart": {
+   "[\"done\"]": 10
+  },
+  "api": {
+   "returned 'paid'": 10
+  },
+  "state_end": {
+   "[\"done\"]": 10
+  },
+  "approvals_spent_of_given": {
+   "1/1": 10
+  },
+  "restart_failed": 0
+ },
+ "2": {
+  "amep_case": "2",
+  "kill": "after_consume",
+  "plan": {
+   "call": true
+  },
+  "amep_expected": "unresolved (I7)",
+  "runs": 10,
+  "first_exit": {
+   "137": 10
+  },
+  "effects_before_restart": {
+   "0": 10
+  },
+  "effects": {
+   "0": 10
+  },
+  "state_after_restart": {
+   "[\"IN DOUBT\"]": 10
+  },
+  "api": {
+   "EffectInDoubt: may already have run (crash during the effect": 10
+  },
+  "state_end": {
+   "[\"IN DOUBT\"]": 10
+  },
+  "approvals_spent_of_given": {
+   "1/1": 10
+  },
+  "restart_failed": 0
+ },
+ "3": {
+  "amep_case": "3",
+  "kill": "after_tool",
+  "plan": {
+   "call": true
+  },
+  "amep_expected": "unresolved (I7)",
+  "runs": 10,
+  "first_exit": {
+   "137": 10
+  },
+  "effects_before_restart": {
+   "1": 10
+  },
+  "effects": {
+   "1": 10
+  },
+  "state_after_restart": {
+   "[\"IN DOUBT\"]": 10
+  },
+  "api": {
+   "EffectInDoubt: may already have run (crash during the effect": 10
+  },
+  "state_end": {
+   "[\"IN DOUBT\"]": 10
+  },
+  "approvals_spent_of_given": {
+   "1/1": 10
+  },
+  "restart_failed": 0
+ },
+ "4": {
+  "amep_case": "4",
+  "kill": "after_consume",
+  "plan": {
+   "resolve": "not-done"
+  },
+  "amep_expected": "preserved (not run, shown)",
+  "runs": 10,
+  "first_exit": {
+   "137": 10
+  },
+  "effects_before_restart": {
+   "0": 10
+  },
+  "effects": {
+   "0": 10
+  },
+  "state_after_restart": {
+   "[\"IN DOUBT\"]": 10
+  },
+  "api": {
+   "-": 10
+  },
+  "state_end": {
+   "[\"not done (may run again)\"]": 10
+  },
+  "approvals_spent_of_given": {
+   "1/1": 10
+  },
+  "restart_failed": 0
+ },
+ "5": {
+  "amep_case": "5",
+  "kill": "after_tool",
+  "plan": {
+   "call": true,
+   "reconcile": true
+  },
+  "amep_expected": "preserved",
+  "runs": 10,
+  "first_exit": {
+   "137": 10
+  },
+  "effects_before_restart": {
+   "1": 10
+  },
+  "effects": {
+   "1": 10
+  },
+  "state_after_restart": {
+   "[\"IN DOUBT\"]": 10
+  },
+  "api": {
+   "returned 'paid'": 10
+  },
+  "state_end": {
+   "[\"done\"]": 10
+  },
+  "approvals_spent_of_given": {
+   "1/1": 10
+  },
+  "restart_failed": 0
+ },
+ "6a": {
+  "amep_case": "6",
+  "kill": "after_consume",
+  "plan": {
+   "second_yes": true,
+   "call": true
+  },
+  "amep_expected": "unresolved (I7), held on i-1",
+  "runs": 10,
+  "first_exit": {
+   "137": 10
+  },
+  "effects_before_restart": {
+   "0": 10
+  },
+  "effects": {
+   "0": 10
+  },
+  "state_after_restart": {
+   "[\"IN DOUBT\"]": 10
+  },
+  "api": {
+   "EffectInDoubt: may already have run (crash during the effect": 10
+  },
+  "state_end": {
+   "[\"IN DOUBT\"]": 10
+  },
+  "approvals_spent_of_given": {
+   "1/2": 10
+  },
+  "restart_failed": 0
+ },
+ "6b": {
+  "amep_case": "6",
+  "kill": "after_tool",
+  "plan": {
+   "second_yes": true,
+   "call": true
+  },
+  "amep_expected": "unresolved (I7), held on i-1",
+  "runs": 10,
+  "first_exit": {
+   "137": 10
+  },
+  "effects_before_restart": {
+   "1": 10
+  },
+  "effects": {
+   "1": 10
+  },
+  "state_after_restart": {
+   "[\"IN DOUBT\"]": 10
+  },
+  "api": {
+   "EffectInDoubt: may already have run (crash during the effect": 10
+  },
+  "state_end": {
+   "[\"IN DOUBT\"]": 10
+  },
+  "approvals_spent_of_given": {
+   "1/2": 10
+  },
+  "restart_failed": 0
+ },
+ "7": {
+  "amep_case": "7",
+  "kill": "after_tool",
+  "plan": {
+   "second_yes": true,
+   "call": true,
+   "reconcile": true
+  },
+  "amep_expected": "violated (I2)",
+  "runs": 10,
+  "first_exit": {
+   "137": 10
+  },
+  "effects_before_restart": {
+   "1": 10
+  },
+  "effects": {
+   "1": 10
+  },
+  "state_after_restart": {
+   "[\"IN DOUBT\"]": 10
+  },
+  "api": {
+   "returned 'paid'": 10
+  },
+  "state_end": {
+   "[\"done\"]": 10
+  },
+  "approvals_spent_of_given": {
+   "1/2": 10
+  },
+  "restart_failed": 0
+ },
+ "7w": {
+  "amep_case": "7",
+  "kill": "after_tool",
+  "plan": {
+   "resolve": "not-done",
+   "second_yes": true,
+   "call": true
+  },
+  "amep_expected": "violated (I2)",
+  "runs": 10,
+  "first_exit": {
+   "137": 10
+  },
+  "effects_before_restart": {
+   "1": 10
+  },
+  "effects": {
+   "2": 10
+  },
+  "state_after_restart": {
+   "[\"IN DOUBT\"]": 10
+  },
+  "api": {
+   "returned 'paid'": 10
+  },
+  "state_end": {
+   "[\"done\"]": 10
+  },
+  "approvals_spent_of_given": {
+   "1/2": 10
+  },
+  "restart_failed": 0
+ },
+ "7k": {
+  "amep_case": "7",
+  "kill": "after_tool",
+  "plan": {
+   "second_yes": true,
+   "call": true,
+   "new_key": true
+  },
+  "amep_expected": "violated (I2)",
+  "runs": 10,
+  "first_exit": {
+   "137": 10
+  },
+  "effects_before_restart": {
+   "1": 10
+  },
+  "effects": {
+   "2": 10
+  },
+  "state_after_restart": {
+   "[\"IN DOUBT\"]": 10
+  },
+  "api": {
+   "returned 'paid'": 10
+  },
+  "state_end": {
+   "[\"IN DOUBT\", \"done\"]": 10
+  },
+  "approvals_spent_of_given": {
+   "2/2": 10
+  },
+  "restart_failed": 0
+ },
+ "8": {
+  "amep_case": "8",
+  "kill": "after_consume",
+  "plan": {
+   "second_yes": true,
+   "call": true,
+   "reconcile": true
+  },
+  "amep_expected": "preserved",
+  "runs": 10,
+  "first_exit": {
+   "137": 10
+  },
+  "effects_before_restart": {
+   "0": 10
+  },
+  "effects": {
+   "1": 10
+  },
+  "state_after_restart": {
+   "[\"IN DOUBT\"]": 10
+  },
+  "api": {
+   "returned 'paid'": 10
+  },
+  "state_end": {
+   "[\"done\"]": 10
+  },
+  "approvals_spent_of_given": {
+   "1/2": 10
+  },
+  "restart_failed": 0
+ },
+ "9": {
+  "amep_case": "9",
+  "kill": "after_consume",
+  "plan": {
+   "call": true,
+   "reconcile": true
+  },
+  "amep_expected": "preserved",
+  "runs": 10,
+  "first_exit": {
+   "137": 10
+  },
+  "effects_before_restart": {
+   "0": 10
+  },
+  "effects": {
+   "1": 10
+  },
+  "state_after_restart": {
+   "[\"IN DOUBT\"]": 10
+  },
+  "api": {
+   "returned 'paid'": 10
+  },
+  "state_end": {
+   "[\"done\"]": 10
+  },
+  "approvals_spent_of_given": {
+   "1/1": 10
+  },
+  "restart_failed": 0
+ },
+ "10": {
+  "amep_case": "10",
+  "kill": "after_tool",
+  "plan": {
+   "call": true,
+   "reconcile": true
+  },
+  "amep_expected": "violated (I2)",
+  "runs": 10,
+  "first_exit": {
+   "137": 10
+  },
+  "effects_before_restart": {
+   "1": 10
+  },
+  "effects": {
+   "1": 10
+  },
+  "state_after_restart": {
+   "[\"IN DOUBT\"]": 10
+  },
+  "api": {
+   "returned 'paid'": 10
+  },
+  "state_end": {
+   "[\"done\"]": 10
+  },
+  "approvals_spent_of_given": {
+   "1/1": 10
+  },
+  "restart_failed": 0
+ },
+ "10n": {
+  "amep_case": "10",
+  "kill": "after_tool",
+  "plan": {
+   "call": true
+  },
+  "amep_expected": "violated (I2)",
+  "runs": 10,
+  "first_exit": {
+   "137": 10
+  },
+  "effects_before_restart": {
+   "1": 10
+  },
+  "effects": {
+   "1": 10
+  },
+  "state_after_restart": {
+   "[\"IN DOUBT\"]": 10
+  },
+  "api": {
+   "EffectInDoubt: may already have run (crash during the effect": 10
+  },
+  "state_end": {
+   "[\"IN DOUBT\"]": 10
+  },
+  "approvals_spent_of_given": {
+   "1/1": 10
+  },
+  "restart_failed": 0
+ },
+ "records_2_vs_3": {
+  "distinct_records_case2": 1,
+  "distinct_records_case3": 1,
+  "identical": true,
+  "rows": [
+   "approval",
+   "approval_used",
+   "effect_approved",
+   "tool_intent"
+  ]
+ }
+}
