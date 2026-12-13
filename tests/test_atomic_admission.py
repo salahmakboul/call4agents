@@ -453,6 +453,18 @@ def worker(role, path, run_id, key, amount, work, gate):
         return limited_admit(*args, **kwargs)
 
     lg.claim_limited = limited_gate
+    if role.startswith("limited"):
+        # Hold every worker for 0.2 s between reading what is held and writing its own hold. With the
+        # admission lock this only serialises them; without it, all 12 read the same total and the limit
+        # is overrun every time. Without the pause the overlap depended on the runner (missed on CI, 13 Dec).
+        held_in = lg._held_in
+
+        def slow_held_in(*args, **kwargs):
+            result = held_in(*args, **kwargs)
+            time.sleep(0.2)
+            return result
+
+        lg._held_in = slow_held_in
     budget = c4a.Limit("atomic.budget-" + run_id, 5) if role.startswith("limited") else None
 
     @c4a.effect(name="atomic.pay", approval=(role != "limited"), wait=10, limit=budget)
