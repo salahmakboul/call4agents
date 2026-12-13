@@ -640,7 +640,8 @@ definition changed, needs a yes.
   ApprovalRuleUnmatched instead and wraps nothing.
 - Each tool is a once-only effect per (run, tool, exact arguments): a repeat returns the recorded result
   (pass c4a_key= for a deliberate second call). The call is never retried; an error leaves it in doubt.
-  The result is the CallToolResult as plain JSON data.
+  A reply with isError: true is an error too: it raises ToolCallFailed and leaves the action in doubt
+  (the server's failure does not prove nothing happened). The result is the CallToolResult as plain JSON data.
 
 Not covered: a server that lies the same way from its first listing, or behaves differently from its
 definition; a definition that changes between this listing and the call. See docs/NAME_PROOF_APPROVAL.md.

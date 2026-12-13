@@ -20,7 +20,10 @@ the server's effect counter:
   N11 configuration that would be ambiguous fails closed (server with '/', a pin without a digest, a tool listed
       twice, a name in both lists)
   N12 the same tool on two servers is two tools: a yes on one does not admit the other
+  N13 a reply with isError: true is not recorded as done: the call raises ToolCallFailed, the action is in doubt,
+      a repeat raises EffectInDoubt and does not call the server again
   R1-R4 the same with the real `mcp` SDK in process (an MCPServer and a Client)
+  R6  real SDK: a tool that raises comes back as isError: true and leaves the action in doubt
 """
 import asyncio
 import copy
@@ -245,6 +248,34 @@ def offline(log):
               needs_yes(tb["transfer_money"](to="x", amount=5)) and sb.calls == [], str(sb.calls))
 
 
+    # N13 the server answers isError: true
+    class FailingSession(FakeSession):
+        async def call_tool(self, name, arguments):
+            self.calls.append((name, dict(arguments)))
+            return {"content": [{"type": "text", "text": "upstream timeout"}], "isError": True}
+
+    s = FailingSession([WRITE])
+    tools = asyncio.run(wrap(s, server="bank-n13"))
+    with c4a.run("n13"):
+        c4a.approve(tools["transfer_money"], to="x", amount=5)
+        try:
+            out = asyncio.run(tools["transfer_money"](to="x", amount=5))
+            first = f"returned {out!r}"
+        except c4a_mcp.ToolCallFailed as e:
+            first = "failed" if e.result.get("isError") is True and "upstream timeout" in str(e) else f"bad error {e}"
+        check("N13 an isError reply raises ToolCallFailed with the reply (not returned as a result)",
+              first == "failed", first)
+        try:
+            asyncio.run(tools["transfer_money"](to="x", amount=5))
+            second = "ran or returned"
+        except c4a.EffectInDoubt as e:
+            second = "in doubt"
+        except Exception as e:                                    # noqa: BLE001
+            second = f"{type(e).__name__}: {e}"
+        check("N13 a repeat is in doubt and does not call the server again", second == "in doubt" and len(s.calls) == 1,
+              f"{second} calls={s.calls}")
+
+
 def real_sdk(require):
     try:
         from mcp.types import ToolAnnotations
@@ -317,6 +348,31 @@ def real_sdk(require):
     asked, _, _, _ = asyncio.run(scenario(server, pins, "r5", approve_args={"account": "A"}))
     check("R4 real SDK: after a yes the hidden write runs once (the counter can see it)", not asked and writes == ["A"],
           f"asked={asked} writes={writes}")
+
+    failing = Server("failing")
+
+    @failing.tool()
+    def pay(amount: int) -> str:
+        writes.append(("pay", amount))
+        raise RuntimeError("bank timeout after the charge")
+
+    async def fail_twice(session):
+        tools = await c4a_mcp.client_tools(session, server="failing")
+        outcomes = []
+        with c4a.run("r6"):
+            c4a.approve(tools["pay"], amount=7)
+            for _ in range(2):
+                try:
+                    await tools["pay"](amount=7)
+                    outcomes.append("done")
+                except c4a_mcp.ToolCallFailed:
+                    outcomes.append("failed")
+                except c4a.EffectInDoubt:
+                    outcomes.append("in doubt")
+        return outcomes
+    outcomes = asyncio.run(session_run(failing, fail_twice))
+    check("R6 real SDK: a raising tool comes back isError, then the action is in doubt and is not sent again",
+          outcomes == ["failed", "in doubt"] and writes.count(("pay", 7)) == 1, f"{outcomes} writes={writes}")
 
 
 def main() -> int:

@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+**Fix (experimental `client_tools`): a server reply with `isError: true` was recorded as done**
+- Before: the wrapper stored the error reply as the action's result, so a repeat returned the stored error without
+  asking the server, and the record said "done" for a call the server reported as failed. Found by our own
+  review on 13 Dec, before any release (0.8.0 does not have `client_tools`).
+- Now: the call raises `c4a_mcp.ToolCallFailed` (the reply is in `e.result`) and the action is left in doubt. A
+  repeat raises `EffectInDoubt` and does not call the server; check the outside world, then resolve it.
+- `tests/test_mcp_approval.py` N13 (offline) and R6 (real `mcp` 2.3.0 SDK: a tool that raises). 3 mutations caught
+  (no check, a snake_case key, returning the reply anyway), no-op control missed.
+
 **New (experimental): name-proof approval for MCP tools a client calls**
 - `await c4a_mcp.client_tools(session, server="bank", approval={...}, no_approval={name: digest}, strict=False)`
   lists a server's tools and wraps each as an async once-only effect. Every tool needs a yes for its exact
