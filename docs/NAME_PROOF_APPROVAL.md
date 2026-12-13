@@ -47,6 +47,11 @@ with c4a.run("thread-42"):
 - **A rule that matches nothing is loud.** A name in `approval` or `no_approval` that the server did not list,
   or a pin whose digest differs from the listing, is logged once as a warning on the `call4agents` logger.
   With `strict=True`, `client_tools` raises `ApprovalRuleUnmatched` and wraps nothing.
+- **A reply with `isError: true` is not a result.** The call raises `c4a_mcp.ToolCallFailed` (with the reply in
+  `e.result`) and the action is left in doubt, not recorded as done: the server said it failed, but that does not
+  prove nothing happened. A repeat raises `EffectInDoubt` and does not call the server again, and the yes is not
+  used up by a stored error. Check the outside world, then resolve the action (`call4agents resolve <record> <key> done|not-done "note"`) or pass
+  `reconcile=`.
 - Fails closed on unclear setups: `server=` with "/", a pin that is a name and not a digest, a tool listed
   twice, a name in both lists.
 

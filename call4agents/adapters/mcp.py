@@ -117,6 +117,17 @@ class ApprovalRuleUnmatched(ValueError):
     matches the listed definition. Nothing was wrapped."""
 
 
+class ToolCallFailed(RuntimeError):
+    """client_tools: the server answered the call with isError: true. The server said it failed, but that does not
+    prove nothing happened (it may have failed after the change), so the action is left IN DOUBT, not recorded as
+    done: the next call raises EffectInDoubt and does not call the server again. e.result is the server's reply as
+    plain JSON data. Check the outside world, then `call4agents resolve` the action (or pass reconcile=)."""
+
+    def __init__(self, tool: str, result: Any) -> None:
+        super().__init__(f"MCP tool {tool!r} answered isError: true: {json.dumps(result.get('content'))[:500]}")
+        self.tool, self.result = tool, result
+
+
 _WARNED: set = set()        # one warning per (server, rule, problem) in this process
 
 
@@ -190,7 +201,8 @@ async def client_tools(session: Any, *, server: str, approval: Iterable[str] = (
       ApprovalRuleUnmatched instead and wraps nothing.
     - Each tool is a once-only effect per (run, tool, exact arguments): a repeat returns the recorded result
       (pass c4a_key= for a deliberate second call). The call is never retried; an error leaves it in doubt.
-      The result is the CallToolResult as plain JSON data.
+      A reply with isError: true is an error too: it raises ToolCallFailed and leaves the action in doubt
+      (the server's failure does not prove nothing happened). The result is the CallToolResult as plain JSON data.
 
     Not covered: a server that lies the same way from its first listing, or behaves differently from its
     definition; a definition that changes between this listing and the call. See docs/NAME_PROOF_APPROVAL.md."""
@@ -244,9 +256,12 @@ async def client_tools(session: Any, *, server: str, approval: Iterable[str] = (
 
 def _caller(session: Any, name: str) -> Callable:
     async def call(**arguments: Any) -> Any:
-        return _plain(await session.call_tool(name, arguments))
+        result = _plain(await session.call_tool(name, arguments))
+        if isinstance(result, dict) and result.get("isError") is True:
+            raise ToolCallFailed(name, result)      # never recorded as done: the action is left in doubt
+        return result
     call.__name__ = call.__qualname__ = "mcp_call"
     return call
 
 
-__all__ = ["effect", "header", "session_id", "context_param", "client_tools", "digest", "ApprovalRuleUnmatched"]
+__all__ = ["effect", "header", "session_id", "context_param", "client_tools", "digest", "ApprovalRuleUnmatched", "ToolCallFailed"]
