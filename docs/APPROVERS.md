@@ -47,6 +47,10 @@ When the check fails, no yes is recorded, so the tool still raises `c4a.Approval
 - **The check runs in your process.** Code that calls `c4a.approve` directly, or anyone who can write to the
   record, skips it. Keep `c4a.approve` calls in one place (like `approve_as` above) and keep the record's
   database writable only by your application.
+- **A yes outlives the role.** The role is checked when the yes is given, not when it is spent. A yes recorded by
+  someone who later loses the role is still spent later, and by default it has no expiry. Give approvals an expiry
+  (`c4a.approve(tool, ttl=3600, **args)`), and when you remove someone, deny their open yeses
+  (`c4a.deny(tool, **args)` in the same run). Since the record does not name the person, find those yeses in your own log.
 - **Roles come from your login system.** If that system is wrong about a person's roles, this check is wrong too.
 - **Signed approvals are not built.** A design where each person signs their yes with their own key, and the
   record checks the key against a per-tool list when the yes is spent, has been discussed. It is not in the
