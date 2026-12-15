@@ -2,6 +2,40 @@
 
 ## Unreleased
 
+**New (experimental): `c4a.stop()` makes Stop final (K43)**
+- `c4a.stop(run_id=None, by=, reason=)` records the stop and closes the run's open tickets in one transaction. Until
+  `c4a.reopen(run_id)`:
+  - a new action of the run raises `RunStopped`, with or without approval, and under a limit too;
+  - `c4a.approve` and `c4a.pause` raise `RunStopped`, and nothing is recorded;
+  - `c4a.decide` on a closed ticket raises `TicketRefused` ("the run was stopped").
+- A yes or a ticket from before the stop never admits anything, also after a reopen.
+- Not stopped by it: a finished action, which returns its recorded result; an action in doubt, which can still be
+  resolved; and `c4a.deny`.
+- Why: measured with Google ADK 2.14.0 and 2.15.1, a late `confirm(call, True)` after Stop ran the cancelled
+  transfer 3 of 3 times, because with approve/deny the latest answer wins.
+- Checks:
+  - kit: K43a-c (stop and reopen), K43d (`by=`), K43e (default expiry);
+  - 13 mutations, each caught;
+  - TLA+: 3 new pass configs and 3 seeded bugs (docs/FORMAL_MODEL.md);
+  - docs: GUARANTEES.md G3a.
+- Limits: it cannot interrupt code already running; the stop row is not signed; the adapters do not call it for
+  you.
+
+**New: `approve(by=)` and `deny(by=)`**
+- They record who answered, like `decide(by=)`. The name is not signed: it is what the host says.
+- `by` can no longer be a tool argument passed through `approve`/`deny` (the same as `ttl`).
+
+**Changed: every yes expires after 24 hours by default**
+- `c4a.approve(..., ttl=None)` gives the 0.8 behaviour (no expiry).
+- A yes from a ticket now also expires, 24 hours after the decision.
+- Compatibility:
+  - a yes with an expiry is signed with it, so a 0.7 process sharing the record does not accept new default yeses;
+  - the legacy test-only `Ledger.use_approval` never spends a yes with an expiry (as in 0.8).
+- tests/test_formal_trace.py: the trace checker now signs each yes with the fields it carries (expiry, version),
+  as the ledger does. Before this, every default yes looked unsigned to it and all approval scenarios failed.
+  2 new controls (a yes with a signed expiry counts for its own arguments and not for others); 2 mutations of
+  the check, each caught.
+
 **Docs: a yes after Stop still counts (docs/APPROVERS.md, Google ADK adapter)**
 - Measured with Google ADK 2.14.0 and 2.15.1: when the person presses Stop and a late `confirm(call, True)`
   arrives afterwards, it runs the call. With `approve`/`deny` the latest answer wins, and there is no "run

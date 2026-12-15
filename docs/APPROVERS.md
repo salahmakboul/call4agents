@@ -51,13 +51,27 @@ When the check fails, no yes is recorded, so the tool still raises `c4a.Approval
   someone who later loses the role is still spent later, and by default it has no expiry. Give approvals an expiry
   (`c4a.approve(tool, ttl=3600, **args)`), and when you remove someone, deny their open yeses
   (`c4a.deny(tool, **args)` in the same run). Since the record does not name the person, find those yeses in your own log.
-- **A yes after Stop still counts.** The record has no "run stopped" state. If a person presses Stop while a
-  question is open and a "yes" for that call arrives later (an old dialog, a late click), the call runs. With
-  `c4a.approve` and `c4a.deny` the latest answer wins, so a "no" you record at Stop is cancelled by a later "yes" for
-  the same arguments. A ticket is decided only once: ask with `c4a.pause(tool, **args)`, and at Stop deny its
-  open tickets with `c4a.decide(ticket, "deny")`. A late `decide(ticket, "approve")` is then refused
-  (`TicketRefused`) and the call does not run. Close the question in your own app too. Measured with Google ADK
-  2.14.0 and 2.15.1 (their issue #8614): the adapter's `confirm()` uses `approve`/`deny`, so this applies to it.
+- **Call `c4a.stop()` when the person presses Stop (0.9).** Without it, a "yes" that arrives after Stop (an old
+  dialog, a late click) still counts: with `c4a.approve` and `c4a.deny` the latest answer wins, so a "no" recorded
+  at Stop is cancelled by a later "yes" (K37a). Measured with Google ADK 2.14.0 and 2.15.1 (their issue #8614):
+  the adapter's `confirm()` uses `approve`/`deny`, so a late `confirm(call, True)` ran the cancelled transfer.
+  `c4a.stop(run_id, by="alice", reason="Stop pressed")` records the stop and closes the run's open tickets in one
+  transaction. From then on, in that run:
+  - a late `c4a.approve` and a new `c4a.pause` raise `RunStopped`, and nothing is recorded;
+  - a late `c4a.decide` raises `TicketRefused` ("the run was stopped");
+  - every new action raises `RunStopped`, with or without approval (K43a-b).
+
+  A finished action still returns its result, an action in doubt can still be resolved, and `c4a.deny` always
+  works. If your run id outlives one task (a chat session), `c4a.reopen(run_id)` lets the run go on. Every yes and
+  ticket from before the stop stays void (K43c). Limits: the stop cannot interrupt code that is already running.
+  The stop row is not signed, so code running as the agent could delete it (as with any "no",
+  [THREAT_MODEL.md](THREAT_MODEL.md)). The ADK and LangGraph adapters do not call `c4a.stop` for you: call it
+  from your Stop handler.
+- **`by=` names who answered (0.9).** `c4a.approve(tool, by="alice", **args)` and `c4a.deny(..., by=)` record
+  the name with the answer, like `c4a.decide(ticket, ..., by=)`. It is what your host says, not a proof: it is
+  not signed (K43d). Because of this, `by` (like `ttl`) cannot be a tool argument passed through `approve`.
+- **Every yes expires after 24 hours by default (0.9).** `c4a.approve(..., ttl=None)` gives a yes with no expiry,
+  as in 0.8. A yes from a ticket expires 24 hours after the decision (K43e). Set `ttl=` to the life of your dialog.
 - **Roles come from your login system.** If that system is wrong about a person's roles, this check is wrong too.
 - **Signed approvals are not built.** A design where each person signs their yes with their own key, and the
   record checks the key against a per-tool list when the yes is spent, has been discussed. It is not in the

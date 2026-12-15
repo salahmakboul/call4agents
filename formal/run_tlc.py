@@ -34,7 +34,7 @@ BASE = {
     "NW": 2, "ARG3": '"b"', "MAX_CALLS": 2, "MAX_CALLS3": 1, "MAX_YES": 1, "MAX_NO": 1,
     "APPROVAL": "TRUE", "MODE": '"plain"', "RETRY_ON": "TRUE", "CRASHES": "TRUE", "EFFECT_FAILS": "TRUE",
     "OWNER": '"processes"', "START_EARLY": "FALSE",
-    "TTL": 0, "MAX_TIME": 0, "RESUME": '"reuse"', "ORDERED": "FALSE", "FORGET": "{}", "VERSIONS": 1, "BUGS": "{}",
+    "TTL": 0, "MAX_TIME": 0, "RESUME": '"reuse"', "ORDERED": "FALSE", "FORGET": "{}", "VERSIONS": 1, "STOP": "FALSE", "BUGS": "{}",
 }
 # 0.8 (approve ttl=, effect version=, run ordered=): a ttl of 1 tick and a clock that goes 0..2
 EXPIRY = {"TTL": 1, "MAX_TIME": 2}
@@ -105,6 +105,14 @@ CONFIGS = [
     cfg("all_0_8", "pass", dict(EXPIRY, NW=3, ORDERED="TRUE", VERSIONS=2, MAX_CALLS=1),
         SAFETY + ["ExpiredNotSpent", "NoSecondEffect", "DoneOnce"], ["AppendOnly", "OrderedNoLaterWhileDoubt"],
         note="ttl, version and ordered together (1 call per worker)"),
+    # ---- 0.9 (K43, c4a.stop / c4a.reopen): must PASS
+    cfg("stop_approval", "pass", {"STOP": "TRUE", "MAX_YES": 2}, SAFETY + ["DoneOnce", "NoIntentWhileStopped", "NoYesWhileStopped", "PreStopYesVoid"], ["AppendOnly"],
+        note="the person may press Stop at any step and the host may reopen; yeses before and after"),
+    cfg("stop_no_approval", "pass", {"STOP": "TRUE", "APPROVAL": "FALSE", "MAX_CALLS": 3},
+        SAFETY + ["DoneOnce", "NoIntentWhileStopped"], ["AppendOnly"], note="Stop with plain claims (no approval)"),
+    cfg("stop_expiry_ordered", "pass", dict(EXPIRY, STOP="TRUE", ORDERED="TRUE", MAX_YES=2, MAX_CALLS=1),
+        SAFETY + ["DoneOnce", "NoIntentWhileStopped", "NoYesWhileStopped", "PreStopYesVoid"] + ["ExpiredNotSpent"], ["AppendOnly", "OrderedNoLaterWhileDoubt"],
+        note="Stop together with ttl and ordered runs"),
     # ---- findings in the current code: must FAIL with `expect`
     cfg("finding_done_twice_idem", "finding", {"MODE": '"idem"', "APPROVAL": "FALSE"}, ["DoneOnce"],
         expect="DoneOnce", note="idempotent_for= without approval: the claim of the next attempt does not check "
@@ -119,6 +127,12 @@ CONFIGS = [
     cfg("finding_done_twice", "finding", {"MODE": '"reconcile"', "APPROVAL": "FALSE"}, ["DoneOnce"],
         expect="DoneOnce", note="two callers reconcile the same crashed attempt and both record the result"),
     # ---- seeded bugs: TLC MUST find a counterexample for `expect`
+    cfg("bug_stop_ignored", "seeded", {"STOP": "TRUE", "APPROVAL": "FALSE", "BUGS": bugs("stop_ignored")},
+        ["NoIntentWhileStopped"], expect="NoIntentWhileStopped"),
+    cfg("bug_approve_after_stop", "seeded", {"STOP": "TRUE", "BUGS": bugs("approve_after_stop")}, ["NoYesWhileStopped"],
+        expect="NoYesWhileStopped"),
+    cfg("bug_stop_keeps_yes", "seeded", {"STOP": "TRUE", "MAX_YES": 2, "BUGS": bugs("stop_keeps_yes")},
+        ["PreStopYesVoid"], expect="PreStopYesVoid"),
     cfg("bug_split_admission", "seeded", {"BUGS": bugs("split_admission")}, ["NoUnapprovedEffect"],
         expect="NoUnapprovedEffect"),
     cfg("bug_no_spend", "seeded", {"NW": 3, "ARG3": '"a"', "BUGS": bugs("no_spend")}, ["OneYesOneAction"],

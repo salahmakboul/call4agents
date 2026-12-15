@@ -108,12 +108,16 @@ Mark a function that changes the outside world.
 ### `approve`
 
 ```python
-approve(tool: Any, *, ttl: Optional[float] = None, **args: Any) -> str
+approve(tool: Any, *, ttl: Optional[float] = 86400.0, by: str = '', **args: Any) -> str
 ```
 
 Record a "yes" for this tool with exactly these arguments (in the current run).
 
-ttl=SECONDS: after that long the yes no longer admits a NEW action (ApprovalRequired, nothing runs). ttl limits
+by="alice": who said yes, as your login system names them. Recorded with the yes (and shown by `call4agents
+story`), NOT signed: it is what the host says, not a proof. `by` and `ttl` are therefore not tool arguments here.
+A stopped run (c4a.stop) refuses a new yes: RunStopped, nothing recorded.
+
+ttl=SECONDS (default 24 hours since 0.9; ttl=None for a yes that never expires): after that long the yes no longer admits a NEW action (ApprovalRequired, nothing runs). ttl limits
 when the yes is SPENT, not when the action happens: an action it already admitted keeps it, so it can still run
 or resume after the expiry (a resume returns the recorded result, stays in doubt, or reconciles, as without ttl),
 and the expiry never makes it run twice. The expiry time is signed with the yes and read in the transaction that
@@ -128,10 +132,11 @@ within ttl (docs/GUARANTEES.md, G2a).
 ### `deny`
 
 ```python
-deny(tool: Any, **args: Any) -> str
+deny(tool: Any, *, by: str = '', **args: Any) -> str
 ```
 
 Record a "no" for this tool with exactly these arguments: earlier "yes" answers no longer count.
+Always allowed, also in a stopped run. by=: who said no (recorded, not signed), as for approve().
 
 ### `current_ledger`
 
@@ -305,6 +310,42 @@ class RunIsOrdered(run_id: str, seq: Optional[int]) -> None
 Ordered runs (0.8): a caller passed ordered=False for a run that the record says is ordered (an earlier
 caller opened it with ordered=True). Nothing ran and nothing was recorded: an ordered run cannot be made
 unordered. Remove ordered=False (leaving the flag out follows the record).
+
+### `stop`
+
+```python
+stop(run_id: Optional[str] = None, *, by: str = '', reason: str = '') -> Dict[str, Any]
+```
+
+The person pressed Stop: from now on nothing NEW starts in this run (default: the current run).
+
+In one transaction it records the stop and closes every open ticket of the run. Until c4a.reopen(run_id):
+a new action raises RunStopped (nothing runs, nothing is recorded), and so do c4a.approve() and c4a.pause();
+c4a.decide() on a ticket of the run raises TicketRefused ("the run was stopped"). Every yes given before the
+stop stays void, also after a reopen, so a late answer from an old dialog never runs the call.
+Not stopped: an action already running (the kit cannot interrupt your code); a finished action, which still
+returns its recorded result; an action in doubt, which can still be resolved; c4a.deny(), always allowed.
+Returns {"seq": the stop row, "tickets_closed": [ticket ids]}. Calling it again records another stop.
+
+### `reopen`
+
+```python
+reopen(run_id: Optional[str] = None, *, by: str = '') -> Optional[int]
+```
+
+Let a stopped run go on (default: the current run), for hosts whose run id outlives one task (a chat
+session). New actions, yeses and tickets count again; every yes and ticket from before the stop stays void.
+Returns the reopen row, or None if the run was not stopped (nothing recorded).
+
+### `RunStopped`
+
+```python
+class RunStopped(run_id: str, what: str, stop: Dict[str, Any]) -> None
+```
+
+The run was stopped (c4a.stop) and not reopened: nothing new may start in it. Nothing ran and nothing was
+recorded. A finished action still returns its recorded result; an action in doubt can still be resolved.
+To go on in the same run, c4a.reopen(run_id); every "yes" given before the stop stays void.
 
 ## Testing and inspection tools
 
