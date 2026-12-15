@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+**Docs: a yes after Stop still counts (docs/APPROVERS.md, Google ADK adapter)**
+- Measured with Google ADK 2.14.0 and 2.15.1: when the person presses Stop and a late `confirm(call, True)`
+  arrives afterwards, it runs the call. With `approve`/`deny` the latest answer wins, and there is no "run
+  stopped" state. The call still runs at most once.
+- Documented way to make Stop final today: ask with `c4a.pause()` and deny the open tickets at Stop
+  (`c4a.decide(ticket, "deny")`); a late `decide(ticket, "approve")` then raises `TicketRefused`.
+- Kit checks K37a (records today's limit) and K37b (a ticket denied at Stop refuses a late approve);
+  1 mutation for K37b.
+
+**Docs: recipe for a tool that starts a paid job and then waits (docs/recipes/queued_runs.md)**
+- Record the job when it is created, not when its result arrives (lesson from AutoGPT PR #18018, ntindle's fix).
+  `python -m call4agents.examples.queued_runs`, offline: a lost reply during the wait, then a repeat: unguarded
+  2 jobs; start and wait in one effect 1 job and in doubt; start recorded on its own 1 job and the answer.
+  `tests/test_queued_runs.py` in CI; 1 mutation caught.
+
 **Fix (experimental `client_tools`): a server reply with `isError: true` was recorded as done**
 - Before: the wrapper stored the error reply as the action's result, so a repeat returned the stored error without
   asking the server, and the record said "done" for a call the server reported as failed. Found by our own

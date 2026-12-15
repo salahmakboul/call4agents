@@ -198,6 +198,11 @@ MUTATIONS = [
      "tests.test_c4a_kit"),
     ("K35x the lease is not read", "call4agents/owner.py", "age = time.time() - float(intent.get(\"t\") or 0)",
      "age = float(\"inf\")", "tests.test_c4a_kit"),
+    # --- K37 (ADK Stop test, 15 Dec): a ticket denied at Stop must refuse a late approve
+    ("K37 a decided ticket can be decided again", LEDGER, 'raise TicketRefused("this ticket was already decided") from None',
+     "pass", "tests.test_c4a_kit"),
+    ("QR the start of a queued job is not recorded", "call4agents/examples/queued_runs.py",
+     'start = c4a.effect(name="start_job")(start_job)', "start = start_job", "tests.test_queued_runs"),
     ("MS5 the ordered loop is not ordered", MULTI, 'ordered=mode == "guard_ordered"', "ordered=False", "tests.test_multi_step"),
     ("ST9 an expired yes is not shown", STORY, 'elif kind == "approval" and p.get("exp")', 'elif False and p.get("exp")',
      "tests.test_story"),
@@ -720,7 +725,7 @@ def copy_tree(dst: Path) -> None:
               "test_shared_record.py", "test_tickets.py", "test_crashtest.py", "test_audit.py", "test_atomic_admission.py",
               "test_pytest_plugin.py", "test_spans.py", "test_recipes.py", "test_properties.py",
               "test_formal_trace.py", "test_story.py", "test_multi_step.py", "test_action.py",
-              "test_lease_pause.py", "test_mcp_approval.py"):
+              "test_lease_pause.py", "test_mcp_approval.py", "test_queued_runs.py"):
         shutil.copy(ROOT / "tests" / f, dst / "tests" / f)
     for f in ("action.yml", "pyproject.toml"):            # tests.test_action reads both
         shutil.copy(ROOT / f, dst / f)

@@ -1044,6 +1044,45 @@ def k34():
           (out, tries))
 
 
+def k37():
+    """K37 (docs/APPROVERS.md "A yes after Stop", 15 Dec; the shape of google/adk-python #8614): the record has no
+    "run stopped" state. K37a: with approve/deny the latest answer wins, so a "no" recorded at Stop is cancelled by
+    a later "yes" and the call runs. K37b: a ticket denied at Stop refuses a late approve (TicketRefused) and the
+    call does not run. The page states both; this check keeps it true."""
+    from call4agents.ledger import TicketRefused
+    fresh()
+    ran = []
+
+    @c4a.effect(approval=True, name="k37.transfer")
+    def transfer(amount):
+        ran.append(amount)
+        return "sent"
+
+    with c4a.run("k37a"):
+        c4a.approve(transfer, amount=5)      # the dialog's yes is not sent yet ... Stop:
+        c4a.deny(transfer, amount=5)         # the host records "no" at Stop
+        c4a.approve(transfer, amount=5)      # the late yes
+        a = transfer(5)
+    check("K37a approve/deny: the latest answer wins, so a late yes after a no at Stop runs the call",
+          a == "sent" and ran == [5], (a, ran))
+
+    with c4a.run("k37b"):
+        ticket = c4a.pause(transfer, amount=7)
+        c4a.decide(ticket, "deny", by="host at Stop")
+        try:
+            c4a.decide(ticket, "approve", by="late click")
+            late = "accepted"
+        except TicketRefused:
+            late = "TicketRefused"
+        try:
+            transfer(7)
+            call = "ran"
+        except c4a.ApprovalRequired:
+            call = "ApprovalRequired"
+    check("K37b a ticket denied at Stop refuses a late approve, and the call does not run",
+          late == "TicketRefused" and call == "ApprovalRequired" and ran == [5], (late, call, ran))
+
+
 def k35():
     """K35 (0.8 review by @jabrailkhalil): an async caller cancelled while its admission runs in the worker thread.
     The thread goes on and may win the claim; the function is then never called. Before the fix the attempt kept
@@ -2390,6 +2429,7 @@ def main():
     k33()
     k34()
     k35()
+    k37()
 
     # K7 the core imports only the standard library
     import ast

@@ -51,6 +51,13 @@ When the check fails, no yes is recorded, so the tool still raises `c4a.Approval
   someone who later loses the role is still spent later, and by default it has no expiry. Give approvals an expiry
   (`c4a.approve(tool, ttl=3600, **args)`), and when you remove someone, deny their open yeses
   (`c4a.deny(tool, **args)` in the same run). Since the record does not name the person, find those yeses in your own log.
+- **A yes after Stop still counts.** The record has no "run stopped" state. If a person presses Stop while a
+  question is open and a "yes" for that call arrives later (an old dialog, a late click), the call runs. With
+  `c4a.approve` and `c4a.deny` the latest answer wins, so a "no" you record at Stop is cancelled by a later "yes" for
+  the same arguments. A ticket is decided only once: ask with `c4a.pause(tool, **args)`, and at Stop deny its
+  open tickets with `c4a.decide(ticket, "deny")`. A late `decide(ticket, "approve")` is then refused
+  (`TicketRefused`) and the call does not run. Close the question in your own app too. Measured with Google ADK
+  2.14.0 and 2.15.1 (their issue #8614): the adapter's `confirm()` uses `approve`/`deny`, so this applies to it.
 - **Roles come from your login system.** If that system is wrong about a person's roles, this check is wrong too.
 - **Signed approvals are not built.** A design where each person signs their yes with their own key, and the
   record checks the key against a per-tool list when the yes is spent, has been discussed. It is not in the
