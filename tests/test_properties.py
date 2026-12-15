@@ -1302,7 +1302,10 @@ def main(argv=None):
         SEED["n"] = a.seed if a.seed is not None else random.randrange(2 ** 32)
         cfg = {"machine_examples": 500, "steps": 50, "examples": 3000, "derandomize": False}
     else:
-        cfg = {"machine_examples": 40, "steps": 20, "examples": 200, "derandomize": True}
+        # 200 machine examples (was 40): with the fixed-range PICK draw (15 Dec) the derandomized examples changed and
+        # 40, 60, 80, 100, 120 and 150 each missed one of the 16 required paths; 200 hit every path at least 8 times
+        # (twice, same counts; hypothesis 6.170.15, Windows). About 47 s instead of 10.
+        cfg = {"machine_examples": 200, "steps": 20, "examples": 200, "derandomize": True}
     print(f"hypothesis {hypothesis.__version__}, {'long' if a.long else 'default'} run, "
           + (f"seed {SEED['n']} (rerun: --long --seed {SEED['n']})" if SEED["n"] is not None
              else "derandomized (the same examples every run)"), flush=True)
