@@ -150,6 +150,8 @@ jobs:
           pattern: agentic-datacenter-canary-full-${{ github.run_id }}
           path: made
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
-        if: hashFiles('made/*/weekly/weekly_run.json') != ''
+        # One artifact matches the pattern, so download-artifact unpacks it straight into made/
+        # (made/weekly/...), not made/<name>/: '*' matched nothing and this step was skipped (W50).
+        if: hashFiles('made/**/weekly/weekly_run.json') != ''
         with:
-          subject-path: made/*/weekly/weekly_run.json
+          subject-path: made/**/weekly/weekly_run.json
