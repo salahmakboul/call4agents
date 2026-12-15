@@ -20,7 +20,7 @@ import { Ledger, type LedgerOptions } from "./ledger.js";
 import * as owner from "./owner.js";
 
 export { canonical, effectKey, intentKey, sameArgs } from "./canonical.js";
-export { Ledger, LedgerError, type Entry, type LedgerOptions } from "./ledger.js";
+export { Ledger, LedgerError, RunStopped, type Entry, type LedgerOptions } from "./ledger.js";
 export { NotRecordable } from "./codec.js";
 export * as owner from "./owner.js";
 

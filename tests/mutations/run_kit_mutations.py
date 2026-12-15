@@ -118,12 +118,13 @@ MUTATIONS = [
     # --- K31 (0.8): @c4a.effect(version=): a yes is bound to the tool version
     ("control (no-op)", INIT, "bound_version = {} if version is None", "bound_version = {} if version is None", "tests.test_c4a_kit"),
     ("K31 the version is not compared", LEDGER, 'if p.get("version") == version}', "}", "tests.test_c4a_kit"),
-    ("K31 approve ignores the tool version", INIT, 'version=getattr(tool, "c4a_version", None))', "version=None)",
+    ("K31 approve ignores the tool version", INIT, 'version=getattr(tool, "c4a_version", None), by=_by(by))',
+     "version=None, by=_by(by))",
      "tests.test_c4a_kit"),
     ("K31 the admission ignores the version", INIT, 'bound_version = {} if version is None else {"version": version}',
      "bound_version = {}", "tests.test_c4a_kit"),
-    ("K31 a ticket drops the version", LEDGER, 'vb = {"version": p["version"]} if kind == "approval" and "version" in p else {}',
-     "vb = {}", "tests.test_c4a_kit"),
+    ("K31 a ticket drops the version", LEDGER, 'bound = dict({"version": p["version"]} if "version" in p else {},',
+     "bound = dict({},", "tests.test_c4a_kit"),
     # --- K32 (0.8): ordered runs
     ("control (no-op)", LEDGER, "_OUTCOMES = (", "_OUTCOMES = (", "tests.test_c4a_kit"),
     ("K32 ordered not checked (with a yes)", LEDGER,
@@ -132,9 +133,9 @@ MUTATIONS = [
      "tests.test_c4a_kit"),
     ("K32 ordered not checked (limit)", LEDGER,
      "                if order:" + chr(10) + "                    blocked = self._unsettled_new_in(conn, run_id, effect)" + chr(10)
-     + "                if blocked is None:" + chr(10) + "                    self._reserve_in",
+     + "                if blocked is None:" + chr(10) + "                    blocked = self._stop_refusal_in",
      "                if False:" + chr(10) + "                    blocked = self._unsettled_new_in(conn, run_id, effect)" + chr(10)
-     + "                if blocked is None:" + chr(10) + "                    self._reserve_in",
+     + "                if blocked is None:" + chr(10) + "                    blocked = self._stop_refusal_in",
      "tests.test_c4a_kit"),
     ("K32 ordered not checked (plain claim)", LEDGER,
      "                    if self._ordered_in(conn, run_id, ordered, effect):" + chr(10) + "                        if (",

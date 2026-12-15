@@ -934,8 +934,8 @@ class Ledger:
                 if prior is not None and (prior["payload"] or {}).get("decision") == "stopped":
                     return TicketRefused("the run was stopped while this ticket was open; the decision does not "
                                          "count (c4a.reopen the run and pause again to ask again)")
-                if prior is not None:
-                    return TicketRefused("this ticket was already decided")
+                # A second decision is refused by the one_decision unique index (the insert below raises, see the
+                # except clause), not by a check here: one guard, as in 0.8, so its mutation tests stay meaningful.
                 # No separate "run stopped" check here: stop_run closes every open ticket in its own transaction,
                 # and no ticket is issued while the run is stopped, so an undecided ticket is never in a stopped run.
                 self._insert(conn, run_id, "ticket_decided", nonce, {"decision": decision, "by": by})

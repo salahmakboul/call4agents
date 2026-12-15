@@ -21,6 +21,21 @@
 - Limits: it cannot interrupt code already running; the stop row is not signed; the adapters do not call it for
   you.
 
+**JavaScript port (js/): reads 0.9 records (this change is not on npm yet)**
+- Before this, the JS port signed a "yes" over (tool, arguments) only, so it accepted no Python yes with an
+  expiry. With the new 24 h default that is every Python yes: the cross-language test X2 failed. It also did not
+  read the stop row, so a JS process sharing a record would have started new actions in a stopped run.
+- Now it checks a yes with the fields it carries (expiry, version), refuses an expired yes and any yes bound to
+  a tool version, and honours `run_stopped` / `run_reopened` (`RunStopped`; a yes from before the latest stop is
+  void). It cannot write a stop, and its own yes still has no expiry.
+- Checks: X2 passes again; new X5 (a Python stop) and X6 (expired and version-bound yes); 8 new JS mutations,
+  each caught; 2 moved targets updated.
+
+**Fix (tests): 5 Python mutation entries updated to the K43 code**
+- 3 targets had moved. 2 ("a ticket decided twice") were missed because `decide_ticket` checked for an earlier
+  decision AND the unique index refused it, so neither guard was tested alone. The extra check is removed: the
+  `one_decision` unique index is again the one guard, as in 0.8.
+
 **New: `approve(by=)` and `deny(by=)`**
 - They record who answered, like `decide(by=)`. The name is not signed: it is what the host says.
 - `by` can no longer be a tool argument passed through `approve`/`deny` (the same as `ttl`).
