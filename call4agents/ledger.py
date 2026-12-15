@@ -93,13 +93,27 @@ def canonical(value: Any) -> str:
     if _too_deep(value):
         raise TypeError(f"arguments are nested deeper than {MAX_DEPTH} levels; pass c4a_key=... instead")
     try:
-        return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False, default=_stable)
+        text = json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False, default=_stable)
     except RecursionError:
         raise TypeError("arguments are nested too deeply to make a key; pass c4a_key=... instead") from None
+    try:
+        text.encode("utf-8")
+    except UnicodeEncodeError as e:
+        # A lone surrogate ("\\ud800" is valid JSON, and json.loads gives one) cannot be written to the record or
+        # hashed. Refuse before anything is written, as for any other value with no stable text form.
+        raise TypeError(f"arguments contain text that is not valid Unicode ({text[e.start:e.end]!a}, a lone "
+                        "surrogate), so they cannot be recorded; clean the text first, for example "
+                        "text.encode('utf-8', 'replace').decode()") from None
+    return text
 
 
 def effect_key(run_id: str, tool: str, args: Dict[str, Any]) -> str:
-    return hashlib.sha256(f"{run_id}\x00{tool}\x00{canonical(args)}".encode()).hexdigest()
+    text = canonical(args)
+    try:
+        return hashlib.sha256(f"{run_id}\x00{tool}\x00{text}".encode()).hexdigest()
+    except UnicodeEncodeError:
+        raise TypeError(f"the run id {run_id!a} or the tool name {tool!a} is not valid Unicode (a lone surrogate), "
+                        "so the action cannot be recorded") from None
 
 
 def intent_key(base: str, attempt: int = 1) -> str:
@@ -620,6 +634,11 @@ class Ledger:
 
     def _payload(self, seq: int, text: Optional[str], kind: Optional[str] = None) -> Any:
         if text is None:
+            if kind in self._NEEDS:
+                # The kit always writes these rows with a payload. NULL here means damage, and returning None made
+                # the caller fail with "'NoneType' object is not subscriptable" (weekly property run, 14 Dec).
+                raise LedgerError(f"row {seq} of {self.path} is damaged (a {kind} row with no payload). The record "
+                                  "was edited by hand or corrupted; run `call4agents verify` on it.")
             return None
         if not isinstance(text, str):
             # The kit writes payloads as JSON text only. A damaged record header can make SQLite hand back a number

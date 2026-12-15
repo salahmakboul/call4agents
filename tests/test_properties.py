@@ -268,6 +268,11 @@ def read_rows(path):
 
 
 def make_machine():
+    # A rule that draws only when its pool is not empty draws a different number of times on replay when the pool
+    # depends on which thread won a race, and Hypothesis stops with FlakyStrategyDefinition (weekly run, 14 Dec,
+    # seed 1773622101). So those rules always draw one index of a fixed size and pick from the pool with it.
+    PICK = st.integers(min_value=0, max_value=63)
+
     class RecordMachine(RuleBasedStateMachine):
         def __init__(self):
             super().__init__()
@@ -493,9 +498,10 @@ def make_machine():
         def resume(self, data, mode):
             """A new call of the same arguments as an earlier one (a framework resume after a crash)."""
             seen = sorted({(e[2], e[1]) for e in self.events if e[0] == "admit"})
+            pick = data.draw(PICK)          # always one draw: the pool depends on thread races (see PICK)
             if not seen:
                 return
-            item, k = data.draw(st.sampled_from(seen))
+            item, k = seen[pick % len(seen)]
             key = next((x for x in KEYS if oracle_key(item, x) == k), None)
             self._call(item, key, ["ok"], mode, False)
 
@@ -530,9 +536,10 @@ def make_machine():
             """Two callers resume the same action in doubt at once (truthful reconcile): it must not run twice,
             even when both see "not done" (two callers giving up one attempt each started one before Fix 17)."""
             open_keys = sorted((s["owner"], k) for k, s in self.K.items() if s["state"] == "open" and s["owner"])
+            pick = data.draw(PICK)
             if not open_keys:
                 return
-            item, k = data.draw(st.sampled_from(open_keys))
+            item, k = open_keys[pick % len(open_keys)]
             key = next((x for x in KEYS if oracle_key(item, x) == k), None)
             barrier = threading.Barrier(2)
             self._threads("two_resumes", item, [(PAY0, key, [], barrier.wait), (PAY0, key, [], barrier.wait)])
@@ -720,6 +727,16 @@ def run_canonical(cfg):
     def key_parts(r1, t1, r2, t2, a, b):
         """Run id and tool name are part of the key (NUL is not used in them: see docs/PROPERTIES.md)."""
         count("effect_key parts")
+        if not (_valid_unicode((r1, t1, a)) and _valid_unicode((r2, t2, b))):
+            # A lone surrogate cannot be recorded: a clear TypeError before anything is written (weekly run, 14 Dec).
+            bad = (r1, t1, a) if not _valid_unicode((r1, t1, a)) else (r2, t2, b)
+            try:
+                effect_key(bad[0], bad[1], {"x": bad[2]})
+            except TypeError as exc:
+                assert "not valid Unicode" in str(exc), exc
+                count("effect_key invalid unicode refused")
+                return
+            raise AssertionError(f"no TypeError for text that is not valid Unicode: {bad!a}")
         if (r1, t1) != (r2, t2) or not json_same(a, b):
             assert effect_key(r1, t1, {"x": a}) != effect_key(r2, t2, {"x": b})
 
@@ -779,6 +796,15 @@ def run_canonical(cfg):
                       ("canonical: nesting deeper than 500 raises TypeError", too_deep)]:
         run_prop(label, fn)
     sets_same_in_every_process(cfg)
+
+
+def _valid_unicode(x):
+    """True if every text inside x (keys too) encodes as UTF-8."""
+    try:
+        json.dumps(x, ensure_ascii=False, default=str).encode("utf-8")
+        return True
+    except UnicodeEncodeError:
+        return False
 
 
 def _hashable(x):
