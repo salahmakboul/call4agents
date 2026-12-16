@@ -1,0 +1,5 @@
+openai_agents a get_balance {'asked': 20}
+openai_agents b list_accounts {'asked': 20}
+openai_agents c move_funds {'asked': 20}
+openai_agents d account_summary {'asked': 20}
+openai_agents w transfer_money {'asked': 20}

@@ -1,0 +1,15 @@
+call4agents 0.8.0 (checkout c03a94e) side=client setup=bare fault=none runs=20 {'effects=1 wire=1 ok-on-try-1': 20}
+call4agents 0.8.0 (checkout c03a94e) side=client setup=bare fault=noop runs=20 {'effects=1 wire=1 ok-on-try-1': 20}
+call4agents 0.8.0 (checkout c03a94e) side=client setup=bare fault=timeout runs=20 {'effects=2 wire=2 ok-on-try-2': 20}
+call4agents 0.8.0 (checkout c03a94e) side=client setup=bare fault=drop runs=20 {'effects=2 wire=2 ok-on-try-2': 20}
+call4agents 0.8.0 (checkout c03a94e) side=client setup=bare fault=500 runs=20 {'effects=2 wire=2 ok-on-try-2': 20}
+call4agents 0.8.0 (checkout c03a94e) side=client setup=c4a fault=none runs=20 {'effects=1 wire=1 ok-on-try-1': 20}
+call4agents 0.8.0 (checkout c03a94e) side=client setup=c4a fault=noop runs=20 {'effects=1 wire=1 ok-on-try-1': 20}
+call4agents 0.8.0 (checkout c03a94e) side=client setup=c4a fault=timeout runs=20 {'effects=1 wire=1 in-doubt-on-try-2': 20}
+call4agents 0.8.0 (checkout c03a94e) side=client setup=c4a fault=drop runs=20 {'effects=1 wire=1 in-doubt-on-try-2': 20}
+call4agents 0.8.0 (checkout c03a94e) side=client setup=c4a fault=500 runs=20 {'effects=1 wire=1 in-doubt-on-try-2': 20}
+call4agents 0.8.0 (checkout c03a94e) side=client setup=c4a_wrong fault=none runs=20 {'effects=1 wire=1 ok-on-try-1': 20}
+call4agents 0.8.0 (checkout c03a94e) side=client setup=c4a_wrong fault=noop runs=20 {'effects=1 wire=1 ok-on-try-1': 20}
+call4agents 0.8.0 (checkout c03a94e) side=client setup=c4a_wrong fault=timeout runs=20 {'effects=2 wire=2 ok-on-try-2': 20}
+call4agents 0.8.0 (checkout c03a94e) side=client setup=c4a_wrong fault=drop runs=20 {'effects=2 wire=2 ok-on-try-2': 20}
+call4agents 0.8.0 (checkout c03a94e) side=client setup=c4a_wrong fault=500 runs=20 {'effects=2 wire=2 ok-on-try-2': 20}
