@@ -29,6 +29,7 @@ const MUTATIONS = [
   ["K43 a yes bound to a tool version is accepted", "ledger.js", [["if (p.version !== undefined && p.version !== null)\n                continue;", "void 0;"]], ["crosslang"]],
   ["K43 a plain claim ignores the stop", "ledger.js", [["this.refuseIfStopped(runId, effectOf(key), key);", "void 0;"]], ["crosslang"]],
   ["K43 an approved claim ignores the stop", "ledger.js", [["this.refuseIfStopped(runId, effect, key); // K43: a stopped run", "void 0; // K43: a stopped run"]], ["crosslang"]],
+  ["K43 an old Python yes with a whole-second expiry no longer matches", "ledger.js", [['if (typeof bound.exp === "number" && Number.isInteger(bound.exp)) {', "if (false) {"]], ["crosslang"]],
   ["K43 a yes from before a stop counts", "ledger.js", [["Math.max(denied, this.cutoff(runId))", "denied"]], ["crosslang"]],
   ["K43 a yes is recorded in a stopped run", "ledger.js", [["if (stop !== null)\n                throw new RunStopped(runId, \"a yes\", stop);", "void 0;"]], ["crosslang"]],
   ["K43 a reopen is ignored", "ledger.js", [["return again === null || again.seq < stop.seq ? stop : null;", "return stop;"]], ["crosslang"]],

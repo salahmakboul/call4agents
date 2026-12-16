@@ -476,7 +476,17 @@ export class Ledger {
       const bound: Record<string, unknown> = {};
       for (const f of BOUND) if (p && f in p) bound[f] = p[f];
       const mac = Buffer.from(String(p?.mac ?? ""), "utf8");
-      const wants = [this.secret, ...this.oldSecrets].map((k) => Buffer.from(this.sign(tool, args, k, bound), "utf8"));
+      const keys = [this.secret, ...this.oldSecrets];
+      const wants = keys.map((k) => Buffer.from(this.sign(tool, args, k, bound), "utf8"));
+      // Python signs a whole-second expiry as 1765912345.0; JSON.parse makes it 1765912345, which canonical() writes
+      // without ".0". Rows written before Python stopped making whole-second expiries (0.9) still match this way.
+      if (typeof bound.exp === "number" && Number.isInteger(bound.exp)) {
+        const extra = canonical(bound).replace(/"exp":(-?\d+)(?=[,}])/, '"exp":$1.0');
+        for (const k of keys) {
+          wants.push(Buffer.from(createHmac("sha256", k).update(`${tool}\x00${canonical(args)}\x00${extra}`, "utf8")
+            .digest("hex"), "utf8"));
+        }
+      }
       if (wants.some((w) => w.length === mac.length && timingSafeEqual(w, mac))) out.push([Number(r.seq), p]);
     }
     return out;
