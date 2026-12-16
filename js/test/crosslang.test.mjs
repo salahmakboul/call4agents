@@ -29,6 +29,16 @@ with c4a.run("run-\\u00fc"):
         print(json.dumps({"ok": True}))
     elif step == "host":
         print(json.dumps({"host": owner.me()["host"]}))
+    elif step == "approve_short":
+        c4a.approve("xlang.pay", ttl=0.2, to="bob", amount=10.5)
+        print(json.dumps({"ok": True}))
+    elif step == "approve_version":
+        c4a.Ledger(path, b"${SECRET}").record_approval("run-\u00fc", "xlang.pay", {"to": "bob", "amount": 10.5}, version="2")
+        print(json.dumps({"ok": True}))
+    elif step == "stop":
+        print(json.dumps({"stop": c4a.stop(by="alice", reason="Stop pressed")["seq"]}))
+    elif step == "reopen":
+        print(json.dumps({"reopen": c4a.reopen()}))
     else:
         try:
             print(json.dumps({"result": pay(to="bob", amount=10.5), "ran": len(ran)}))
@@ -92,6 +102,75 @@ test("X3 a yes and a finished call recorded by JavaScript are read by Python; Py
   c4a.run("run-ü", () => c4a.deny("xlang.pay", { to: "bob", amount: 10.5 }));
   c4a.close();
   assert.deepEqual(JSON.parse(runPython(exe, PY, [path3, "call"])), { error: "ApprovalRequired", ran: 0 });
+});
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function outcome(fn) {
+  try {
+    return { result: await fn() };
+  } catch (exc) {
+    return { error: exc.name, message: exc.message };
+  }
+}
+
+test("X5 a stop written by Python is honoured by JavaScript: nothing new starts, a finished call replays, a yes from before the stop stays void after a reopen", async (t) => {
+  const exe = needPython(t);
+  if (!exe) return;
+  const path = join(tempDir(), "rec.sqlite");
+  runPython(exe, PY, [path, "approve"]);
+  runPython(exe, PY, [path, "stop"]);
+  c4a.init({ path, secret: SECRET });
+  const ran = [];
+  const pay = jsPay(ran);
+  const notes = [];
+  const note = c4a.effect(async ({ text }) => { notes.push(text); return "noted"; }, { name: "xlang.note" });
+  const paid = await outcome(() => c4a.run("run-ü", () => pay({ to: "bob", amount: 10.5 })));
+  assert.equal(paid.error, "RunStopped");
+  assert.match(paid.message, /stopped by "alice" \(Stop pressed\)/);
+  assert.equal((await outcome(() => c4a.run("run-ü", () => note({ text: "hi" })))).error, "RunStopped");
+  assert.equal((await outcome(() => c4a.run("run-ü", () => c4a.approve("xlang.pay", { to: "bob", amount: 10.5 })))).error,
+    "RunStopped");
+  assert.deepEqual([ran, notes], [[], []]);
+  c4a.close();
+  assert.equal(JSON.parse(runPython(exe, PY, [path, "reopen"])).reopen !== null, true);
+  c4a.init({ path, secret: SECRET });
+  assert.equal((await outcome(() => c4a.run("run-ü", () => pay({ to: "bob", amount: 10.5 })))).error, "ApprovalRequired");
+  c4a.close();
+  runPython(exe, PY, [path, "approve"]);                 // a new yes after the reopen
+  c4a.init({ path, secret: SECRET });
+  assert.deepEqual(await c4a.run("run-ü", () => pay({ to: "bob", amount: 10.5 })), { paid: 10.5, by: "javascript" });
+  assert.deepEqual(ran, ["bob"]);
+  c4a.close();
+
+  // a call that finished before the stop returns its recorded result, and runs nothing
+  const path2 = join(tempDir(), "rec.sqlite");
+  runPython(exe, PY, [path2, "approve"]);
+  c4a.init({ path: path2, secret: SECRET });
+  const ran2 = [];
+  await c4a.run("run-ü", () => jsPay(ran2)({ to: "bob", amount: 10.5 }));
+  c4a.close();
+  runPython(exe, PY, [path2, "stop"]);
+  c4a.init({ path: path2, secret: SECRET });
+  assert.deepEqual(await c4a.run("run-ü", () => jsPay(ran2)({ to: "bob", amount: 10.5 })), { paid: 10.5, by: "javascript" });
+  assert.deepEqual(ran2, ["bob"]);
+  c4a.close();
+});
+
+test("X6 a Python yes that expired, or one bound to a tool version, admits nothing in JavaScript", async (t) => {
+  const exe = needPython(t);
+  if (!exe) return;
+  for (const step of ["approve_short", "approve_version"]) {
+    const path = join(tempDir(), "rec.sqlite");
+    runPython(exe, PY, [path, step]);
+    await sleep(400);                                    // the short yes lives 0.2 s
+    c4a.init({ path, secret: SECRET });
+    const ran = [];
+    const got = await outcome(() => c4a.run("run-ü", () => jsPay(ran)({ to: "bob", amount: 10.5 })));
+    assert.equal(got.error, "ApprovalRequired", step);
+    assert.deepEqual(ran, [], step);
+    c4a.close();
+  }
 });
 
 test("X4 both kits name this machine the same way (an owner on 'another host' would wait for the lease)", (t) => {

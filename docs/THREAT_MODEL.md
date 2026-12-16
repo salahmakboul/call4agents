@@ -45,7 +45,7 @@ An approval is stored as `HMAC-SHA256(secret, tool + canonical arguments)`. At e
 
 - **Anyone who can read the secret** (same user, same machine, a leaked env var). They can sign any approval. Keep the secret out of shared folders and repositories, and rotate it by deleting `.c4a/secret`.
 - **A bad "yes":** if the person approves the wrong thing, or is shown misleading text, the signature binds exactly that wrong thing.
-- **Code that calls the effect undecorated,** or deletes the run record.
+- **Code that calls the effect undecorated,** or deletes the run record. The same goes for "no" answers and `c4a.stop` rows (0.9): they are not signed, so code running as the agent can delete them.
 - **Effects outside the decorated function:** a tool that also writes somewhere else, or sub-processes.
 - **Lying about the effect:** we record what the function returned, not what really happened in the outside world.
 - **A crash during the effect:** we flag it as in doubt; we cannot resolve it without your `reconcile`.

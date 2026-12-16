@@ -116,6 +116,12 @@ live mode (`PAYPAL_MODE=live` and others). The message names the variable, never
 - `canonical()` and the effect key: the same bytes and the same sha256 for JSON values (tested, see below).
 - Approvals: the same HMAC over (tool, canonical arguments) and the same secret file; one "yes" is spent by
   one action; a "no" cancels earlier "yes" answers, also for an action in doubt.
+- A Python "yes" with a signed expiry (every yes from Python 0.9, by default 24 hours) is accepted until it
+  expires, and then admits nothing new. A Python "yes" bound to a tool version is never accepted here
+  (JavaScript tools have no version), so it fails closed.
+- A stop written by Python's `c4a.stop(run_id)` is honoured: until `c4a.reopen(run_id)`, nothing new starts in
+  that run (`RunStopped`) and `approve` records nothing; a finished call still returns its result. A "yes" from
+  before the latest stop never admits anything, also after a reopen.
 - Crash between intent and result: `EffectInDoubt`, unless `reconcile` says what happened (`UNKNOWN` keeps it
   in doubt). An error: in doubt at once, unless `retryOn` says nothing happened.
 - The owner rules of the Python kit's Fix 17 and Fix 19: each intent names its owner (host, pid, token);
@@ -126,7 +132,8 @@ live mode (`PAYPAL_MODE=live` and others). The message names the variable, never
 
 ## Not ported yet
 
-Approval tickets (`pause` / `decide`), `Limit`, `Rules`, `retries` / `backoff`, `undo`, the audit export,
+`stop` and `reopen` themselves (a JavaScript process honours a stop but cannot write one), an expiry on a
+JavaScript "yes" (it has none), approval tickets (`pause` / `decide`), `Limit`, `Rules`, `retries` / `backoff`, `undo`, the audit export,
 spans, replay of model calls (`recorded`, `diff`, `prove`), the PostgreSQL store, the `scan`, `doubt` and
 `resolve` commands, the pytest fixture and the GitHub Action. A tool's default argument values are not
 filled in (JavaScript cannot read them): approve with the same object the tool receives.
@@ -149,7 +156,8 @@ filled in (JavaScript cannot read them): approve with the same object the tool r
 big whole numbers). `test/fixtures/python_keys.py` prints the Python kit's canonical text and key for each;
 `test/canonical.test.mjs` checks that JavaScript gives the same bytes. `test/crosslang.test.mjs` checks one
 record used by both kits: a "yes" signed by Python is spent by JavaScript, a finished call recorded by one
-kit is replayed by the other, and a JavaScript "no" cancels a Python "yes". Set `C4A_PYTHON` to a Python
+kit is replayed by the other, a JavaScript "no" cancels a Python "yes", a Python stop is honoured (X5), and an
+expired or version-bound Python "yes" admits nothing (X6). Set `C4A_PYTHON` to a Python
 that can import `call4agents`; without one these tests are skipped (`C4A_REQUIRE_PYTHON=1` makes that a failure).
 
 ## Tests and mutation check

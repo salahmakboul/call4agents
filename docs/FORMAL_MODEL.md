@@ -158,6 +158,30 @@ Not proven by these configs (in addition to the list at the end of this page):
 - Ordered runs with `Limit` or `Rules`, tickets with a version, `late_checked`, more than 2 actions per run,
   more than 2 versions, a ttl longer than 1 tick or a clock longer than 2 ticks.
 
+## 0.9: c4a.stop and c4a.reopen (K43, 15 Dec 2026)
+
+Constant `STOP`: the person may press Stop once (action `Stop`, which writes `run_stopped`), and the host may
+reopen the run once (action `Reopen`, which writes `run_reopened`). Both can happen at any step, between any two
+steps of any worker.
+
+The code's rules, as modelled:
+- While the run is stopped, an admission that would write a new intent is refused, with or without approval.
+  This covers a new action and a new attempt of an admitted one.
+- `Approve` is disabled while the run is stopped.
+- A yes at or before the latest stop is never spent.
+
+Tickets are not in the model (they are not in it for 0.8 either), so closing tickets at Stop is checked only by
+the kit (K43b).
+
+| config | what | result (TLC 1.7.4, Windows, 15 Dec) |
+|---|---|---|
+| `stop_approval` | approval, crashes, errors; Stop and reopen at any step; 2 yeses | no error, 572,862 distinct states, depth 35, 25 s |
+| `stop_no_approval` | plain claims, 3 calls per worker | no error, 124,293 distinct states, depth 46, 6 s |
+| `stop_expiry_ordered` | Stop with ttl and an ordered run | no error, 1,072,696 distinct states, depth 23, 38 s |
+| `bug_stop_ignored` (seeded) | the admission does not read the stop | `NoIntentWhileStopped` violated, 6-state trace |
+| `bug_approve_after_stop` (seeded) | a yes is recorded in a stopped run | `NoYesWhileStopped` violated, 4- or 5-state trace (two runs) |
+| `bug_stop_keeps_yes` (seeded) | a yes from before the stop is spent after a reopen | `PreStopYesVoid` violated, 8-state trace |
+
 ## What is modelled
 
 - **Workers**: 2 or 3. Workers 1 and 2 make the same call (same run, tool and arguments, so the same key).

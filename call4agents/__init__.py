@@ -26,8 +26,8 @@ from typing import Any, Callable, Dict, Optional, Tuple
 from call4agents import codec as _codec
 from call4agents import owner as _owner
 from call4agents import replay as _replay
-from call4agents.ledger import (Ledger, LimitReached, RunIsOrdered, TicketRefused, Unsettled, canonical, effect_key,
-                                 intent_key)
+from call4agents.ledger import (DEFAULT_YES_TTL, Ledger, LimitReached, RunIsOrdered, RunStopped, TicketRefused, Unsettled,
+                                 canonical, effect_key, intent_key)
 from call4agents.rules import RuleRefused, Rules, gate_for
 from call4agents.replay import ReplayMismatch, ReplayMissing, diff, recorded  # noqa: F401
 from call4agents.proof import prove  # noqa: F401  (module named proof: a 'prove' module would be hidden)
@@ -35,7 +35,7 @@ from call4agents.proof import prove  # noqa: F401  (module named proof: a 'prove
 __all__ = ["init", "run", "effect", "approve", "deny", "current_ledger", "idempotency_key", "idempotency_headers", "attempt", "recorded", "diff", "prove",
            "undo", "UndoFailed", "ReplayMismatch", "ReplayMissing", "ApprovalRequired", "EffectInDoubt", "Ledger",
            "pause", "decide", "TicketRefused", "KeyConflict", "UNKNOWN", "Limit", "LimitReached",
-           "Rules", "RuleRefused", "OrderRefused", "RunIsOrdered"]
+           "Rules", "RuleRefused", "OrderRefused", "RunIsOrdered", "stop", "reopen", "RunStopped"]
 __version__ = "0.8.0"
 
 _LEDGER: Optional[Ledger] = None
@@ -244,10 +244,14 @@ def _ttl(ttl: Any) -> Optional[float]:
     return float(ttl)
 
 
-def approve(tool: Any, *, ttl: Optional[float] = None, **args: Any) -> str:
+def approve(tool: Any, *, ttl: Optional[float] = DEFAULT_YES_TTL, by: str = "", **args: Any) -> str:
     """Record a "yes" for this tool with exactly these arguments (in the current run).
 
-    ttl=SECONDS: after that long the yes no longer admits a NEW action (ApprovalRequired, nothing runs). ttl limits
+    by="alice": who said yes, as your login system names them. Recorded with the yes (and shown by `call4agents
+    story`), NOT signed: it is what the host says, not a proof. `by` and `ttl` are therefore not tool arguments here.
+    A stopped run (c4a.stop) refuses a new yes: RunStopped, nothing recorded.
+
+    ttl=SECONDS (default 24 hours since 0.9; ttl=None for a yes that never expires): after that long the yes no longer admits a NEW action (ApprovalRequired, nothing runs). ttl limits
     when the yes is SPENT, not when the action happens: an action it already admitted keeps it, so it can still run
     or resume after the expiry (a resume returns the recorded result, stays in doubt, or reconciles, as without ttl),
     and the expiry never makes it run twice. The expiry time is signed with the yes and read in the transaction that
@@ -260,13 +264,42 @@ def approve(tool: Any, *, ttl: Optional[float] = None, **args: Any) -> str:
     within ttl (docs/GUARANTEES.md, G2a)."""
     name, args = _tool_and_args(tool, args)
     return current_ledger().record_approval(current_run(), name, args, ttl=_ttl(ttl),
-                                            version=getattr(tool, "c4a_version", None))
+                                            version=getattr(tool, "c4a_version", None), by=_by(by))
 
 
-def deny(tool: Any, **args: Any) -> str:
-    """Record a "no" for this tool with exactly these arguments: earlier "yes" answers no longer count."""
+def deny(tool: Any, *, by: str = "", **args: Any) -> str:
+    """Record a "no" for this tool with exactly these arguments: earlier "yes" answers no longer count.
+    Always allowed, also in a stopped run. by=: who said no (recorded, not signed), as for approve()."""
     name, args = _tool_and_args(tool, args)
-    return current_ledger().record_denial(current_run(), name, args)
+    return current_ledger().record_denial(current_run(), name, args, by=_by(by))
+
+
+def _by(by: Any) -> str:
+    if not isinstance(by, str):
+        raise TypeError("by= must be a string: the name your login system gives the person")
+    return by
+
+
+def stop(run_id: Optional[str] = None, *, by: str = "", reason: str = "") -> Dict[str, Any]:
+    """The person pressed Stop: from now on nothing NEW starts in this run (default: the current run).
+
+    In one transaction it records the stop and closes every open ticket of the run. Until c4a.reopen(run_id):
+    a new action raises RunStopped (nothing runs, nothing is recorded), and so do c4a.approve() and c4a.pause();
+    c4a.decide() on a ticket of the run raises TicketRefused ("the run was stopped"). Every yes given before the
+    stop stays void, also after a reopen, so a late answer from an old dialog never runs the call.
+    Not stopped: an action already running (the kit cannot interrupt your code); a finished action, which still
+    returns its recorded result; an action in doubt, which can still be resolved; c4a.deny(), always allowed.
+    Returns {"seq": the stop row, "tickets_closed": [ticket ids]}. Calling it again records another stop."""
+    rid = current_run() if run_id is None else run_id
+    return current_ledger().stop_run(rid, by=_by(by), reason=str(reason))
+
+
+def reopen(run_id: Optional[str] = None, *, by: str = "") -> Optional[int]:
+    """Let a stopped run go on (default: the current run), for hosts whose run id outlives one task (a chat
+    session). New actions, yeses and tickets count again; every yes and ticket from before the stop stays void.
+    Returns the reopen row, or None if the run was not stopped (nothing recorded)."""
+    rid = current_run() if run_id is None else run_id
+    return current_ledger().reopen_run(rid, by=_by(by))
 
 
 def pause(tool: Any, *, ttl: float = 86400.0, **args: Any) -> str:

@@ -339,12 +339,12 @@ def k30():
     paid.clear()
     pay = make()
     with c4a.run("k30c"):
-        c4a.approve(pay, amount=10)
+        c4a.approve(pay, amount=10, ttl=None)        # 0.9: the default is 24 h; ttl=None is the 0.7 shape
         seq, text = _raw_rows(lg, "approval")[0]
         row = json.loads(text)
         old_mac = _hmac.new(b"test-secret", f"{pay.c4a_name}\x00{canonical({'amount': 10})}".encode(),
                             hashlib.sha256).hexdigest()
-    check("K30c without ttl the yes is stored exactly as in 0.7 (fields and MAC)",
+    check("K30c with ttl=None the yes is stored exactly as in 0.7 (fields and MAC)",
           set(row) == {"mac", "args"} and row["mac"] == old_mac, row)
 
     # d: the expiry is inside the MAC: pushing it later, or removing it, makes the yes count for nothing
@@ -1101,6 +1101,177 @@ def k36():
         got = repr(exc)[:80]
     check("K36b a done row with no payload is LedgerError naming the row, and the done call does not run again",
           got == "LedgerError" and len(ran) == before, (got, len(ran) - before))
+def k37():
+    """K37 (docs/APPROVERS.md "A yes after Stop", 15 Dec; the shape of google/adk-python #8614): the record has no
+    "run stopped" state. K37a: with approve/deny the latest answer wins, so a "no" recorded at Stop is cancelled by
+    a later "yes" and the call runs. K37b: a ticket denied at Stop refuses a late approve (TicketRefused) and the
+    call does not run. The page states both; this check keeps it true. Since 0.9 c4a.stop(run) closes the gap
+    (K43); K37a stays: WITHOUT a stop, the latest answer still wins."""
+    from call4agents.ledger import TicketRefused
+    fresh()
+    ran = []
+
+    @c4a.effect(approval=True, name="k37.transfer")
+    def transfer(amount):
+        ran.append(amount)
+        return "sent"
+
+    with c4a.run("k37a"):
+        c4a.approve(transfer, amount=5)      # the dialog's yes is not sent yet ... Stop:
+        c4a.deny(transfer, amount=5)         # the host records "no" at Stop
+        c4a.approve(transfer, amount=5)      # the late yes
+        a = transfer(5)
+    check("K37a approve/deny: the latest answer wins, so a late yes after a no at Stop runs the call",
+          a == "sent" and ran == [5], (a, ran))
+
+    with c4a.run("k37b"):
+        ticket = c4a.pause(transfer, amount=7)
+        c4a.decide(ticket, "deny", by="host at Stop")
+        try:
+            c4a.decide(ticket, "approve", by="late click")
+            late = "accepted"
+        except TicketRefused:
+            late = "TicketRefused"
+        try:
+            transfer(7)
+            call = "ran"
+        except c4a.ApprovalRequired:
+            call = "ApprovalRequired"
+    check("K37b a ticket denied at Stop refuses a late approve, and the call does not run",
+          late == "TicketRefused" and call == "ApprovalRequired" and ran == [5], (late, call, ran))
+
+
+def k43():
+    """K43 (owner order 15 Dec; skeptic pass 10 K43a'): c4a.stop(run) makes Stop final. The shape measured with
+    Google ADK 2.14.0/2.15.1 (#8614): a late "yes" from the stopped dialog ran the cancelled transfer (K37a shows the
+    approve/deny part without a stop). With c4a.stop: a late yes, a late ticket decision and any NEW action of the run
+    are refused, a yes from before the stop never counts again (also after c4a.reopen), a finished action still
+    returns its result, a "no" is always allowed. Also approve(by=) / deny(by=) and the 24 h default expiry."""
+    from call4agents.ledger import TicketRefused
+    lg = fresh()
+    ran = []
+
+    @c4a.effect(approval=True, name="k43.transfer")
+    def transfer(amount):
+        ran.append(("transfer", amount))
+        return f"sent {amount}"
+
+    @c4a.effect(name="k43.note")
+    def note(text):
+        ran.append(("note", text))
+        return "noted"
+
+    @c4a.effect(name="k43.refund", limit=c4a.Limit("k43-refunds", 100))
+    def refund(amount):
+        ran.append(("refund", amount))
+        return "refunded"
+
+    def attempt(fn, *a):
+        try:
+            return fn(*a)
+        except c4a.RunStopped:
+            return "RunStopped"
+        except c4a.ApprovalRequired:
+            return "ApprovalRequired"
+
+    # K43a the ADK shape: a yes is pending in a dialog, the person presses Stop, the late yes arrives
+    with c4a.run("k43a"):
+        first = note("before stop")                         # finished before the stop
+        out = c4a.stop(by="alice", reason="Stop pressed")
+        try:
+            c4a.approve(transfer, amount=5)                 # the stale dialog's late yes
+            late = "accepted"
+        except c4a.RunStopped as e:
+            late = "RunStopped" if "alice" in str(e) and "Stop pressed" in str(e) else f"bad message: {e}"
+        call = attempt(transfer, 5)
+        again = attempt(note, "before stop")                # finished: returns its recorded result
+        new = attempt(note, "after stop")                   # a new action without approval
+        limited = attempt(refund, 10)                       # a new action under a shared limit
+        c4a.deny(transfer, amount=5)                        # a "no" is always allowed
+    yes_rows = [r for r in lg.entries("k43a") if r["kind"] == "approval"]
+    check("K43a after c4a.stop a late yes raises RunStopped (naming who and why) and records nothing; the call does "
+          "not run", late == "RunStopped" and call == "RunStopped" and yes_rows == [] and ("transfer", 5) not in ran,
+          (late, call, yes_rows, ran))
+    check("K43a a finished action still returns its result after the stop; a NEW action of any tool is refused; "
+          "a no is still recorded",
+          first == "noted" and again == "noted" and new == "RunStopped" and ("note", "after stop") not in ran
+          and limited == "RunStopped" and ("refund", 10) not in ran
+          and ran.count(("note", "before stop")) == 1 and out["seq"] > 0
+          and any(r["kind"] == "denial" for r in lg.entries("k43a")), (first, again, new, limited, ran, out))
+
+    # K43b an open ticket is closed by the stop; a late decision is refused with the reason "stopped"
+    with c4a.run("k43b"):
+        ticket = c4a.pause(transfer, amount=7)
+        out = c4a.stop(by="alice")
+        try:
+            c4a.decide(ticket, "approve", by="late click")
+            late = "accepted"
+        except TicketRefused as e:
+            late = "stopped" if "stopped" in str(e) else f"other: {e}"
+        try:
+            c4a.pause(transfer, amount=7)
+            paused = "ticket"
+        except c4a.RunStopped:
+            paused = "RunStopped"
+        call = attempt(transfer, 7)
+    closed = [r for r in lg.entries("k43b") if r["kind"] == "ticket_decided"]
+    check("K43b c4a.stop closes the open ticket (recorded as 'stopped'); a late decide is refused naming the stop; "
+          "a new pause is refused; the call does not run",
+          late == "stopped" and paused == "RunStopped" and call == "RunStopped" and ("transfer", 7) not in ran
+          and len(out["tickets_closed"]) == 1 and [r["payload"]["decision"] for r in closed] == ["stopped"],
+          (late, paused, call, out, closed))
+
+    # K43c a yes from before the stop stays void after c4a.reopen; a new yes after the reopen counts, once
+    with c4a.run("k43c"):
+        c4a.approve(transfer, amount=9)                     # unspent when Stop is pressed
+        ticket = c4a.pause(transfer, amount=11)
+        c4a.decide(ticket, "approve")                       # approved, unspent when Stop is pressed
+        c4a.stop()
+        reopened = c4a.reopen(by="alice")
+        old_yes = attempt(transfer, 9)
+        old_ticket = attempt(transfer, 11)
+        new_ticket = c4a.pause(transfer, amount=11)
+        c4a.approve(transfer, amount=9, by="alice")
+        new_yes = attempt(transfer, 9)
+        twice = attempt(transfer, 9)
+    check("K43c after c4a.reopen a yes and an approved ticket from before the stop stay void; pause gives a NEW "
+          "ticket; a new yes runs the call once",
+          reopened and old_yes == "ApprovalRequired" and old_ticket == "ApprovalRequired" and new_ticket != ticket
+          and new_yes == "sent 9" and twice == "sent 9" and ran.count(("transfer", 9)) == 1
+          and ("transfer", 11) not in ran, (reopened, old_yes, old_ticket, new_yes, twice, ran))
+    with c4a.run("k43c-other"):
+        not_stopped = c4a.reopen()
+    check("K43c reopen of a run that is not stopped records nothing and returns None",
+          not_stopped is None and lg.entries("k43c-other") == [], not_stopped)
+
+    # K43d approve(by=) / deny(by=) are recorded (not signed); by= must be text
+    with c4a.run("k43d"):
+        c4a.approve(transfer, amount=3, by="alice@example.com")
+        c4a.deny(transfer, amount=4, by="bob")
+        try:
+            c4a.approve(transfer, amount=3, by=42)
+            bad_by = "accepted"
+        except TypeError:
+            bad_by = "TypeError"
+    rows = {r["kind"]: r["payload"] for r in lg.entries("k43d")}
+    check("K43d approve(by=) and deny(by=) record who answered; by= that is not text is refused",
+          rows["approval"].get("by") == "alice@example.com" and rows["denial"].get("by") == "bob"
+          and bad_by == "TypeError", (rows, bad_by))
+
+    # K43e every yes expires by default (24 h): c4a.approve and a yes from a ticket
+    with c4a.run("k43e"):
+        t0 = time.time()
+        c4a.approve(transfer, amount=1)
+        c4a.decide(c4a.pause(transfer, amount=2), "approve")
+        c4a.approve(transfer, amount=3, ttl=None)
+    e1, e2, e3 = [r["payload"].get("exp") for r in lg.entries("k43e") if r["kind"] == "approval"]
+    check("K43e c4a.approve and a ticket's yes expire 24 h after they are given by default; ttl=None keeps no expiry",
+          e1 is not None and abs(e1 - (t0 + 86400)) < 60 and e2 is not None and abs(e2 - (t0 + 86400)) < 60
+          and e3 is None, (e1, e2, e3, t0))
+    with c4a.run("k43e"):
+        signed = transfer(2)
+    check("K43e a ticket's yes with its expiry still admits the call (the expiry is signed with it)",
+          signed == "sent 2", signed)
 
 
 def k35():
@@ -2012,7 +2183,7 @@ def main():
         paid.clear()
         rid = "k17c-no" if say_no else "k17c-ctrl"
         with c4a.run(rid):                              # the process died DURING the approved payment
-            c4a.approve(pay, amount=10, to="alice")
+            c4a.approve(pay, amount=10, to="alice", ttl=None)   # legacy split path: a yes with no expiry
             from call4agents.ledger import effect_key as _ek, intent_key as _ik
             k = _ek(rid, pay.c4a_name, {"amount": 10, "to": "alice"})
             assert lg.use_approval(rid, pay.c4a_name, {"amount": 10, "to": "alice"}, k)
@@ -2350,7 +2521,7 @@ def main():
     # A legacy record can have a spent "yes" without an intent. It must remain resumable.
     lg = fresh()
     with c4a.run("k22"):
-        c4a.approve(k22_pay, amount=10)
+        c4a.approve(k22_pay, amount=10, ttl=None)           # a legacy (0.7) yes: no expiry
         from call4agents.ledger import effect_key
         old_key = effect_key("k22", "k22.pay", {"__c4a_key__": "order-1"})
         assert lg.use_approval("k22", "k22.pay", {"amount": 10}, old_key)
@@ -2450,6 +2621,8 @@ def main():
     k34()
     k35()
     k36()
+    k37()
+    k43()
 
     # K7 the core imports only the standard library
     import ast

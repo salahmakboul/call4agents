@@ -15,6 +15,70 @@
 - Measured: the same seed went from 3 FAILED to all passed (606 machine examples, 3001 damaged files).
   Kit checks K36a/K36b; 3 mutations caught, no-op control missed.
 
+**New (experimental): `c4a.stop()` makes Stop final (K43)**
+- `c4a.stop(run_id=None, by=, reason=)` records the stop and closes the run's open tickets in one transaction. Until
+  `c4a.reopen(run_id)`:
+  - a new action of the run raises `RunStopped`, with or without approval, and under a limit too;
+  - `c4a.approve` and `c4a.pause` raise `RunStopped`, and nothing is recorded;
+  - `c4a.decide` on a closed ticket raises `TicketRefused` ("the run was stopped").
+- A yes or a ticket from before the stop never admits anything, also after a reopen.
+- Not stopped by it: a finished action, which returns its recorded result; an action in doubt, which can still be
+  resolved; and `c4a.deny`.
+- Why: measured with Google ADK 2.14.0 and 2.15.1, a late `confirm(call, True)` after Stop ran the cancelled
+  transfer 3 of 3 times, because with approve/deny the latest answer wins.
+- Checks:
+  - kit: K43a-c (stop and reopen), K43d (`by=`), K43e (default expiry);
+  - 13 mutations, each caught;
+  - TLA+: 3 new pass configs and 3 seeded bugs (docs/FORMAL_MODEL.md);
+  - docs: GUARANTEES.md G3a.
+- Limits: it cannot interrupt code already running; the stop row is not signed; the adapters do not call it for
+  you.
+
+**JavaScript port (js/): reads 0.9 records (this change is not on npm yet)**
+- Before this, the JS port signed a "yes" over (tool, arguments) only, so it accepted no Python yes with an
+  expiry. With the new 24 h default that is every Python yes: the cross-language test X2 failed. It also did not
+  read the stop row, so a JS process sharing a record would have started new actions in a stopped run.
+- Now it checks a yes with the fields it carries (expiry, version), refuses an expired yes and any yes bound to
+  a tool version, and honours `run_stopped` / `run_reopened` (`RunStopped`; a yes from before the latest stop is
+  void). It cannot write a stop, and its own yes still has no expiry.
+- Checks: X2 passes again; new X5 (a Python stop) and X6 (expired and version-bound yes); 8 new JS mutations,
+  each caught; 2 moved targets updated.
+
+**Fix (tests): 5 Python mutation entries updated to the K43 code**
+- 3 targets had moved. 2 ("a ticket decided twice") were missed because `decide_ticket` checked for an earlier
+  decision AND the unique index refused it, so neither guard was tested alone. The extra check is removed: the
+  `one_decision` unique index is again the one guard, as in 0.8.
+
+**New: `approve(by=)` and `deny(by=)`**
+- They record who answered, like `decide(by=)`. The name is not signed: it is what the host says.
+- `by` can no longer be a tool argument passed through `approve`/`deny` (the same as `ttl`).
+
+**Changed: every yes expires after 24 hours by default**
+- `c4a.approve(..., ttl=None)` gives the 0.8 behaviour (no expiry).
+- A yes from a ticket now also expires, 24 hours after the decision.
+- Compatibility:
+  - a yes with an expiry is signed with it, so a 0.7 process sharing the record does not accept new default yeses;
+  - the legacy test-only `Ledger.use_approval` never spends a yes with an expiry (as in 0.8).
+- tests/test_formal_trace.py: the trace checker now signs each yes with the fields it carries (expiry, version),
+  as the ledger does. Before this, every default yes looked unsigned to it and all approval scenarios failed.
+  2 new controls (a yes with a signed expiry counts for its own arguments and not for others); 2 mutations of
+  the check, each caught.
+
+**Docs: a yes after Stop still counts (docs/APPROVERS.md, Google ADK adapter)**
+- Measured with Google ADK 2.14.0 and 2.15.1: when the person presses Stop and a late `confirm(call, True)`
+  arrives afterwards, it runs the call. With `approve`/`deny` the latest answer wins, and there is no "run
+  stopped" state. The call still runs at most once.
+- Documented way to make Stop final today: ask with `c4a.pause()` and deny the open tickets at Stop
+  (`c4a.decide(ticket, "deny")`); a late `decide(ticket, "approve")` then raises `TicketRefused`.
+- Kit checks K37a (records today's limit) and K37b (a ticket denied at Stop refuses a late approve);
+  1 mutation for K37b.
+
+**Docs: recipe for a tool that starts a paid job and then waits (docs/recipes/queued_runs.md)**
+- Record the job when it is created, not when its result arrives (lesson from AutoGPT PR #18018, ntindle's fix).
+  `python -m call4agents.examples.queued_runs`, offline: a lost reply during the wait, then a repeat: unguarded
+  2 jobs; start and wait in one effect 1 job and in doubt; start recorded on its own 1 job and the answer.
+  `tests/test_queued_runs.py` in CI; 1 mutation caught.
+
 **Fix (experimental `client_tools`): a server reply with `isError: true` was recorded as done**
 - Before: the wrapper stored the error reply as the action's result, so a repeat returned the stored error without
   asking the server, and the record said "done" for a call the server reported as failed. Found by our own

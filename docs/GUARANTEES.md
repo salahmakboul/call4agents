@@ -309,6 +309,27 @@ doubt: its retry needs a new "yes".
 **Not covered:** an action that already ran before the "no". The record shows that it ran; the kit cannot take it
 back. That is what `undo=` is for.
 
+## G3a. A stopped run starts nothing new (0.9)
+
+**The promise.** After `c4a.stop(run_id)`, and until `c4a.reopen(run_id)`:
+- no new action of that run is admitted (with or without approval, under a limit or not);
+- no yes and no ticket is recorded for that run, and a decision on one of its open tickets is refused.
+
+A yes or ticket from before the stop never admits anything, also after a reopen.
+
+**Conditions:** the stop and every admission share one record (one SQLite file or one PostgreSQL database), and
+the stop row is not deleted (it is not signed; see THREAT_MODEL.md).
+
+**Checks:**
+- K43a-c in the kit.
+- 13 mutations, each caught.
+- TLA+: properties `NoIntentWhileStopped`, `NoYesWhileStopped` and `PreStopYesVoid` in the configs `stop_approval`, `stop_no_approval` and `stop_expiry_ordered`. The seeded bugs `stop_ignored`, `approve_after_stop` and `stop_keeps_yes` are each caught.
+
+**Not covered:**
+- code that is already running when Stop is pressed;
+- a stop in another record;
+- a host that never calls `c4a.stop` (the adapters do not call it for you).
+
 ## G4. A named action is never confused with another
 
 **The promise.** A `c4a_key` (or `key=`) used again with arguments that mean something else is a conflict, not a

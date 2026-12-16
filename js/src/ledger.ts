@@ -10,6 +10,9 @@
 //   denial         a "no" for exact arguments; cancels earlier approvals for them
 //   approval_used  one approval spent by one effect (UNIQUE: a "yes" is used once)
 //   effect_approved  which approval an effect spent
+//   run_stopped    written by the Python kit's c4a.stop(run_id) (key = run_id); run_reopened by c4a.reopen(run_id).
+//                  This kit honours them: nothing new starts in a stopped run, and a yes from before the
+//                  latest stop never admits anything (it cannot write them itself yet).
 
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { closeSync, existsSync, fsyncSync, linkSync, mkdirSync, openSync, readFileSync, unlinkSync, writeSync } from "node:fs";
@@ -30,6 +33,28 @@ export const SCHEMA_VERSION = 1;
 
 export class LedgerError extends Error {}
 LedgerError.prototype.name = "LedgerError";
+
+/** Fields a Python "yes" may carry that its signature covers (the Python kit's BOUND): an expiry time and a
+ * tool version. A row with a changed, added or removed one no longer matches. */
+export const BOUND = ["exp", "version"] as const;
+
+/** The run was stopped (the Python kit's c4a.stop) and not reopened: nothing new may start in it. Nothing ran
+ * and nothing was recorded. A finished action still returns its recorded result; an action in doubt can still be
+ * resolved. Every "yes" given before the stop stays void, also after c4a.reopen. */
+export class RunStopped extends Error {
+  readonly runId: string;
+  readonly stop: Entry;
+  constructor(runId: string, what: string, stop: Entry) {
+    const p = stop.payload ?? {};
+    const who = p.by ? ` by ${JSON.stringify(p.by)}` : "";
+    const why = p.reason ? ` (${p.reason})` : "";
+    super(`run ${JSON.stringify(runId)} was stopped${who}${why} at row ${stop.seq}; ${what} was refused. `
+      + "c4a.reopen(run_id) (Python) to go on in this run: yeses given before the stop stay void");
+    this.runId = runId;
+    this.stop = stop;
+  }
+}
+RunStopped.prototype.name = "RunStopped";
 
 export interface Entry {
   seq: number;
@@ -241,12 +266,36 @@ export class Ledger {
   /** Atomically record an intent. true = this caller owns the effect; false = someone already does. */
   claim(runId: string, key: string, payload: unknown = null): boolean {
     try {
-      this.append(runId, "tool_intent", key, payload);
-      return true;
+      return this.admission(() => {
+        this.refuseIfStopped(runId, effectOf(key), key);     // K43: same transaction as the intent
+        this.append(runId, "tool_intent", key, payload);
+        return true;
+      });
     } catch (exc) {
       if (isDuplicate(exc)) return false;
       throw exc;
     }
+  }
+
+  /** The latest run_stopped row of this run if no run_reopened came after it, else null. */
+  stopped(runId: string): Entry | null {
+    const stop = this.latest("run_stopped", runId);
+    if (stop === null) return null;
+    const again = this.latest("run_reopened", runId);
+    return again === null || again.seq < stop.seq ? stop : null;
+  }
+
+  /** seq of the latest stop of this run (reopened or not), 0 if none: a yes at or before it is void. */
+  cutoff(runId: string): number {
+    return this.latest("run_stopped", runId)?.seq ?? 0;
+  }
+
+  /** Throws RunStopped if this admission would START something in a stopped run (no result yet and no intent for
+   * this attempt). A finished action, or an attempt already admitted, is not refused. */
+  private refuseIfStopped(runId: string, effect: string, key: string): void {
+    const stop = this.stopped(runId);
+    if (stop === null || this.latest("tool_done", effect) !== null || this.latest("tool_intent", key) !== null) return;
+    throw new RunStopped(runId, "a new action", stop);
   }
 
   /** Run fn in one write transaction, taken before any read (BEGIN IMMEDIATE). */
@@ -310,16 +359,22 @@ export class Ledger {
         if (this.latest("tool_done", effect) !== null) return false;
         const spent = this.latest("effect_approved", effect);
         const denied = Math.max(0, ...this.matching(runId, tool, args, "denial"));
-        const approvals = this.matching(runId, tool, args, "approval");
+        const expires = this.approvals(runId, tool, args);
+        const approvals = [...expires.keys()];
         if (spent !== null) {
           if (denied > spent.seq || !approvals.includes(spent.payload.approval)) return null;
         }
         if (this.latest("tool_intent", key) !== null) return false;
+        this.refuseIfStopped(runId, effect, key);       // K43: a stopped run starts nothing new
         if (spent === null) {
           let found = false;
+          const now = Date.now() / 1000;
+          const voidUpTo = Math.max(denied, this.cutoff(runId));   // K43: a yes from before a stop is void
           for (const seq of approvals) {
             const usedKey = `${runId}\x00${tool}\x00${seq}`;
-            if (seq <= denied || this.latest("approval_used", usedKey) !== null) continue;
+            if (seq <= voidUpTo || this.latest("approval_used", usedKey) !== null) continue;
+            const exp = expires.get(seq);
+            if (exp !== undefined && now > exp) continue;  // expired: it can no longer admit a NEW action
             this.append(runId, "approval_used", usedKey, { effect });
             this.append(runId, "effect_approved", effect, { approval: seq });
             found = true;
@@ -379,13 +434,21 @@ export class Ledger {
   }
 
   // ------------------------------------------------------------ approvals
-  sign(tool: string, args: unknown, key?: Buffer): string {
-    return createHmac("sha256", key ?? this.secret).update(`${tool}\x00${canonical(args)}`, "utf8").digest("hex");
+  /** HMAC over (tool, arguments) and the BOUND fields a yes carries, exactly as the Python kit signs: with none
+   * of them the text signed is the plain (tool, arguments) one. */
+  sign(tool: string, args: unknown, key?: Buffer, bound?: Record<string, unknown>): string {
+    const extra = bound && Object.keys(bound).length ? `\x00${canonical(bound)}` : "";
+    return createHmac("sha256", key ?? this.secret).update(`${tool}\x00${canonical(args)}${extra}`, "utf8").digest("hex");
   }
 
+  /** A "yes" (no expiry: this kit does not set one yet). RunStopped if the run is stopped (nothing written). */
   recordApproval(runId: string, tool: string, args: unknown): string {
     const mac = this.sign(tool, args);
-    this.append(runId, "approval", `${runId}\x00${tool}`, { mac, args });
+    this.admission(() => {
+      const stop = this.stopped(runId);
+      if (stop !== null) throw new RunStopped(runId, "a yes", stop);
+      this.append(runId, "approval", `${runId}\x00${tool}`, { mac, args });
+    });
     return mac;
   }
 
@@ -398,21 +461,48 @@ export class Ledger {
 
   /** seq of every entry of this kind whose MAC matches THESE exact arguments (current or old secrets). */
   matching(runId: string, tool: string, args: unknown, kind: string): number[] {
-    const wants = [this.secret, ...this.oldSecrets].map((k) => Buffer.from(this.sign(tool, args, k), "utf8"));
+    return this.signed(runId, tool, args, kind).map(([seq]) => seq);
+  }
+
+  /** [seq, payload] of every row of `kind` whose MAC matches these exact arguments and the BOUND fields the row
+   * carries (current or old secrets). */
+  private signed(runId: string, tool: string, args: unknown, kind: string): [number, any][] {
     const rows = this.db.prepare("SELECT seq, payload FROM entries WHERE kind = ? AND key = ? ORDER BY seq")
       .all(kind, `${runId}\x00${tool}`) as { seq: number; payload: string | null }[];
-    const out: number[] = [];
+    const out: [number, any][] = [];
     for (const r of rows) {
       if (!r.payload) continue;
-      const mac = Buffer.from(String(parseJson(r.payload)?.mac ?? ""), "utf8");
-      if (wants.some((w) => w.length === mac.length && timingSafeEqual(w, mac))) out.push(Number(r.seq));
+      const p = parseJson(r.payload);
+      const bound: Record<string, unknown> = {};
+      for (const f of BOUND) if (p && f in p) bound[f] = p[f];
+      const mac = Buffer.from(String(p?.mac ?? ""), "utf8");
+      const wants = [this.secret, ...this.oldSecrets].map((k) => Buffer.from(this.sign(tool, args, k, bound), "utf8"));
+      if (wants.some((w) => w.length === mac.length && timingSafeEqual(w, mac))) out.push([Number(r.seq), p]);
     }
     return out;
   }
 
-  /** True only if an approval matches THESE exact arguments and no later "no" cancelled it. */
+  /** seq -> expiry time (seconds) or undefined, of every "yes" for exactly these arguments. A yes bound to a
+   * tool version never matches here: this kit's tools have no version (fail closed, as for a changed version). */
+  approvals(runId: string, tool: string, args: unknown): Map<number, number | undefined> {
+    const out = new Map<number, number | undefined>();
+    for (const [seq, p] of this.signed(runId, tool, args, "approval")) {
+      if (p.version !== undefined && p.version !== null) continue;
+      out.set(seq, typeof p.exp === "number" ? p.exp : undefined);
+    }
+    return out;
+  }
+
+  /** True only if an approval matches THESE exact arguments and no later "no" cancelled it. (Whether it is unused,
+   * unexpired and after the latest stop is the admission's job.) */
   approved(runId: string, tool: string, args: unknown): boolean {
     const denied = Math.max(0, ...this.matching(runId, tool, args, "denial"));
-    return this.matching(runId, tool, args, "approval").some((seq) => seq > denied);
+    return [...this.approvals(runId, tool, args).keys()].some((seq) => seq > denied);
   }
+}
+
+/** The effect an attempt key belongs to ("<effect>#<attempt>"). */
+function effectOf(key: string): string {
+  const i = key.lastIndexOf("#");
+  return i < 0 ? key : key.slice(0, i);
 }

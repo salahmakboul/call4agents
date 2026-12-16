@@ -21,8 +21,17 @@ const ALL = ["core", "process", "canonical", "crosslang", "crashtest", "adapters
 const MUTATIONS = [
   ["control (no-op)", "index.js", [["// marked running by its claim (Fix 19)", "// marked running by its claim (Fix 19)"]], ALL],
   ["approval not spent", "ledger.js", [['this.append(runId, "approval_used", usedKey, { effect });', 'this.append(runId, "approval_used_x", usedKey, { effect });']], ["core"]],
-  ["deny ignored", "ledger.js", [['const denied = Math.max(0, ...this.matching(runId, tool, args, "denial"));\n                const approvals', "const denied = 0;\n                const approvals"]], ["core"]],
-  ["a yes covers any arguments", "ledger.js", [["update(`${tool}\\x00${canonical(args)}`, \"utf8\")", "update(`${tool}`, \"utf8\")"]], ["core"]],
+  ["deny ignored", "ledger.js", [['const denied = Math.max(0, ...this.matching(runId, tool, args, "denial"));\n                const expires', "const denied = 0;\n                const expires"]], ["core"]],
+  ["a yes covers any arguments", "ledger.js", [["update(`${tool}\\x00${canonical(args)}${extra}`, \"utf8\")", "update(`${tool}${extra}`, \"utf8\")"]], ["core"]],
+  // K43 (0.9): a Python yes is signed with its expiry; a Python stop is honoured
+  ["K43 the BOUND fields are not signed", "ledger.js", [["const extra = bound && Object.keys(bound).length ?", "const extra = false ?"]], ["crosslang"]],
+  ["K43 an expired yes still admits", "ledger.js", [["if (exp !== undefined && now > exp)", "if (false)"]], ["crosslang"]],
+  ["K43 a yes bound to a tool version is accepted", "ledger.js", [["if (p.version !== undefined && p.version !== null)\n                continue;", "void 0;"]], ["crosslang"]],
+  ["K43 a plain claim ignores the stop", "ledger.js", [["this.refuseIfStopped(runId, effectOf(key), key);", "void 0;"]], ["crosslang"]],
+  ["K43 an approved claim ignores the stop", "ledger.js", [["this.refuseIfStopped(runId, effect, key); // K43: a stopped run", "void 0; // K43: a stopped run"]], ["crosslang"]],
+  ["K43 a yes from before a stop counts", "ledger.js", [["Math.max(denied, this.cutoff(runId))", "denied"]], ["crosslang"]],
+  ["K43 a yes is recorded in a stopped run", "ledger.js", [["if (stop !== null)\n                throw new RunStopped(runId, \"a yes\", stop);", "void 0;"]], ["crosslang"]],
+  ["K43 a reopen is ignored", "ledger.js", [["return again === null || again.seq < stop.seq ? stop : null;", "return stop;"]], ["crosslang"]],
   ["admission not atomic (no transaction, no unique use index)", "ledger.js", [
     ['this.db.exec("BEGIN IMMEDIATE");', "void 0;"],
     ['                this.db.exec("COMMIT");', "                void 0;"],

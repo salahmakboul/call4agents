@@ -72,7 +72,9 @@ def _tools_by_name(tools: Any) -> Dict[str, Any]:
 def confirm(call: Any, confirmed: bool, *, tools: Any, session: Any = None) -> Any:
     """The person's answer to an `adk_request_confirmation` call, as the Content to send back to ADK.
     First records c4a.approve (or c4a.deny) for exactly the arguments in that call, in this session.
-    `tools`: the agent's tools, wrapped with c4a_adk.effect(approval=True)."""
+    `tools`: the agent's tools, wrapped with c4a_adk.effect(approval=True).
+    After Stop, do not send a late confirm(call, True) for a dialog opened before it: the latest answer wins, so it
+    also cancels a confirm(call, False) recorded at Stop, and the call runs (docs/APPROVERS.md, "A yes after Stop")."""
     from google.genai import types
     if getattr(call, "name", None) != REQUEST:
         raise ValueError(f"confirm() takes the {REQUEST!r} function call ADK asked with")

@@ -37,6 +37,7 @@ CONSTANTS
     ORDERED,       \* 0.8: c4a.run(ordered=True): a NEW action is refused while an earlier action of the run is in doubt
     FORGET,        \* 0.8: workers that enter the run WITHOUT ordered=True (they follow the record's run_ordered mark)
     VERSIONS,      \* 0.8: @c4a.effect(version=): versions 1..VERSIONS; the code moves from one to the next (Deploy)
+    STOP,          \* 0.9 (K43): the person may press Stop (c4a.stop) once, and the host may reopen the run once
     BUGS           \* set of seeded bugs (see the end of the file); {} for the code as it is
 
 Bug(x) == x \in BUGS
@@ -159,6 +160,10 @@ OrderedFor(w) == Flag(w) \/ (Marked /\ ~Bug("ordered_not_stored"))
 OrderBlocked(w, k) == OrderedFor(w) /\ \E k2 \in Keys \ {k} : InDoubt(k2)
 OrderInTxn == ~Bug("ordered_split")
 NewAction(k) == ~Has("tool_intent", k)
+\* 0.9 (K43) c4a.stop / c4a.reopen. One run; at most one stop and one reopen (a bound for the model checker).
+StoppedNow == Has("run_stopped", "run") /\ ~Has("run_reopened", "run")
+Cutoff == Max(Pos("run_stopped", "run"))            \* a yes at or before the latest stop is void
+StopChecked == ~Bug("stop_ignored")
 
 R(r, s) == [r |-> r, s |-> s]
 \* The decision the transaction takes, read from the record as it is now.
@@ -168,7 +173,8 @@ Decide(w, k, a, n, v) ==
     LET spent == Max(Pos("effect_approved", k))
         denied == Max(Matching("denial", a))
         approvals == {s \in Matching("approval", a) : Bug("version_ignored") \/ log[s].v = v}
-        free == {s \in approvals : s > denied /\ (Bug("no_spend") \/ ~Used(s)) /\ LiveNow(s)}
+        void == IF Bug("stop_keeps_yes") THEN denied ELSE Max({denied, Cutoff})
+        free == {s \in approvals : s > void /\ (Bug("no_spend") \/ ~Used(s)) /\ LiveNow(s)}
         yesOf == IF spent > 0 THEN log[spent].n ELSE 0
     IN IF Has("tool_done", k) THEN R("false", 0)
        ELSE IF spent > 0 /\ ((~Bug("no_deny_in_doubt") /\ denied > spent)   \* spent = seq of effect_approved
@@ -178,6 +184,7 @@ Decide(w, k, a, n, v) ==
             THEN R("reopen", 0)                       \* seeded: "the yes expired: drop the pending attempt, ask again"
        ELSE IF HasN("tool_intent", k, n) THEN R("false", 0)
        ELSE IF OrderInTxn /\ NewAction(k) /\ OrderBlocked(w, k) THEN R("blocked", 0)
+       ELSE IF StopChecked /\ StoppedNow THEN R("stopped", 0)   \* K43: nothing new starts, not even a resume
        ELSE IF spent > 0 /\ (RESUME = "reuse" \/ LiveNow(yesOf)) THEN R("true", 0)   \* a resume
        ELSE IF free = {} THEN R("none", 0)
        ELSE R("true", Min(free))
@@ -197,6 +204,8 @@ TryClaim(w, n, falsePc, splitPc) ==
              THEN Fail(w, falsePc, n) /\ log' = L0
              ELSE IF OrderInTxn /\ NewAction(k) /\ OrderBlocked(w, k)
              THEN Idle(w) /\ log' = L0                               \* ordered run: refused
+             ELSE IF StopChecked /\ StoppedNow
+             THEN Idle(w) /\ log' = L0                               \* K43: RunStopped
              ELSE log' = Append(L0, IntentE(k, a, n, wv[w])) /\ SetW(w, "claimed", n, iter[w], 0)
        \/ /\ APPROVAL /\ Bug("split_admission")                 \* seeded: check, then write later
           /\ log' = L0
@@ -397,6 +406,7 @@ Progress(w) ==
 \* ---------------------------------------------------------------- the person (c4a.approve / c4a.deny)
 Approve(a, v) ==                                              \* ledger.record_approval (0.8: ttl, version)
     /\ APPROVAL /\ yes < MAX_YES
+    /\ (Bug("approve_after_stop") \/ ~StoppedNow)               \* K43: a stopped run records no yes (RunStopped)
     /\ log' = Append(log, [E("approval", "-", a, 0) EXCEPT !.v = v, !.exp = ExpOf])
     /\ yes' = yes + 1
     /\ UNCHANGED <<world, pc, att, iter, pick, calls, ran, no, now, ver, wv>>
@@ -413,6 +423,17 @@ Tick ==
     /\ now' = now + 1
     /\ UNCHANGED <<log, world, pc, att, iter, pick, calls, ran, yes, no, ver, wv>>
 
+\* 0.9 (K43): the person presses Stop (ledger.stop_run, one transaction); the host reopens the run (reopen_run)
+Stop ==
+    /\ STOP /\ ~Has("run_stopped", "run")
+    /\ log' = Append(log, E("run_stopped", "run", "-", 0))
+    /\ UNCHANGED <<world, pc, att, iter, pick, calls, ran, yes, no, now, ver, wv>>
+
+Reopen ==
+    /\ STOP /\ StoppedNow
+    /\ log' = Append(log, E("run_reopened", "run", "-", 0))
+    /\ UNCHANGED <<world, pc, att, iter, pick, calls, ran, yes, no, now, ver, wv>>
+
 \* 0.8: a new version of the tool is deployed; calls already running keep their version.
 Deploy ==
     /\ ver < VERSIONS
@@ -422,7 +443,7 @@ Deploy ==
 Next ==
     \/ \E w \in Workers : Progress(w) \/ Crash(w)
     \/ \E a \in ArgSet : (\E v \in 1..VERSIONS : Approve(a, v)) \/ Deny(a)
-    \/ Tick \/ Deploy
+    \/ Tick \/ Deploy \/ Stop \/ Reopen
 
 Spec == Init /\ [][Next]_vars
 
@@ -513,6 +534,18 @@ OrderedNoLaterWhileDoubt ==
 \* in the model of the current code).
 NoLateResult == \A i \in 1..Len(log) : log[i].kind # "late_result"
 
+\* ---------------------------------------------------------------- 0.9 properties (K43, c4a.stop)
+\* Row i was written while the run was stopped: a stop before it and no reopen between them.
+StoppedAt(i) == \E j \in 1..(i - 1) : log[j].kind = "run_stopped" /\ ~\E r \in (j + 1)..(i - 1) : log[r].kind = "run_reopened"
+\* Nothing new starts in a stopped run: no intent (a new action or a new attempt) is written while it is stopped.
+NoIntentWhileStopped == \A i \in 1..Len(log) : log[i].kind = "tool_intent" => ~StoppedAt(i)
+\* No yes is recorded while the run is stopped (a late answer from a stale dialog).
+NoYesWhileStopped == \A i \in 1..Len(log) : log[i].kind = "approval" => ~StoppedAt(i)
+\* A yes given before a stop is never spent after it (also after a reopen).
+PreStopYesVoid ==
+    \A u \in 1..Len(log) : log[u].kind = "approval_used" =>
+        ~\E j \in (log[u].n + 1)..(u - 1) : log[j].kind = "run_stopped"
+
 \* Seeded bugs (BUGS), each a real mistake a check must catch:
 \*   split_admission      the "yes" check and the intent write are two steps (no lock between them)
 \*   no_spend             a used "yes" is not checked as spent (and no UNIQUE index on approval_used)
@@ -536,4 +569,8 @@ NoLateResult == \A i \in 1..Len(log) : log[i].kind # "late_result"
 \*   ordered_latest_only     only the newest attempt is looked at (as `call4agents doubt` does today)
 \*   ordered_same_key_resolves  tool_retry_same_key is taken as "it did not happen"
 \*   ordered_not_stored      the flag is per caller (main before 21 Nov): a worker without it ignores the mark
+\* 0.9 (K43, c4a.stop):
+\*   stop_ignored            the admission does not read the stop
+\*   approve_after_stop      c4a.approve records a yes in a stopped run
+\*   stop_keeps_yes          a yes from before the stop is spent after a reopen
 ================================================================================

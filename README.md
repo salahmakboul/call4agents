@@ -634,6 +634,7 @@ The details are in [CHANGELOG.md](CHANGELOG.md). If you use Call4Agents or the c
 - [docs/PRODUCTION.md](docs/PRODUCTION.md): costs, the big test, running it on call, every error message
 - [docs/IDEMPOTENCY.md](docs/IDEMPOTENCY.md): idempotency keys and the exact retry rule
 - [docs/recipes/mcp_retries.md](docs/recipes/mcp_retries.md): an MCP client retries `tools/call`; the write tool runs once
+- [docs/recipes/queued_runs.md](docs/recipes/queued_runs.md): a tool starts a paid job and waits; a lost reply does not start a second job
 - [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md): what the approval secret protects, and what it does not
 - [docs/APPROVERS.md](docs/APPROVERS.md): who may approve which tool (a check in your code, and what it does not cover)
 - [CHANGELOG.md](CHANGELOG.md) and [ROADMAP.md](ROADMAP.md)

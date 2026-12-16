@@ -118,12 +118,13 @@ MUTATIONS = [
     # --- K31 (0.8): @c4a.effect(version=): a yes is bound to the tool version
     ("control (no-op)", INIT, "bound_version = {} if version is None", "bound_version = {} if version is None", "tests.test_c4a_kit"),
     ("K31 the version is not compared", LEDGER, 'if p.get("version") == version}', "}", "tests.test_c4a_kit"),
-    ("K31 approve ignores the tool version", INIT, 'version=getattr(tool, "c4a_version", None))', "version=None)",
+    ("K31 approve ignores the tool version", INIT, 'version=getattr(tool, "c4a_version", None), by=_by(by))',
+     "version=None, by=_by(by))",
      "tests.test_c4a_kit"),
     ("K31 the admission ignores the version", INIT, 'bound_version = {} if version is None else {"version": version}',
      "bound_version = {}", "tests.test_c4a_kit"),
-    ("K31 a ticket drops the version", LEDGER, 'vb = {"version": p["version"]} if kind == "approval" and "version" in p else {}',
-     "vb = {}", "tests.test_c4a_kit"),
+    ("K31 a ticket drops the version", LEDGER, 'bound = dict({"version": p["version"]} if "version" in p else {},',
+     "bound = dict({},", "tests.test_c4a_kit"),
     # --- K32 (0.8): ordered runs
     ("control (no-op)", LEDGER, "_OUTCOMES = (", "_OUTCOMES = (", "tests.test_c4a_kit"),
     ("K32 ordered not checked (with a yes)", LEDGER,
@@ -132,9 +133,9 @@ MUTATIONS = [
      "tests.test_c4a_kit"),
     ("K32 ordered not checked (limit)", LEDGER,
      "                if order:" + chr(10) + "                    blocked = self._unsettled_new_in(conn, run_id, effect)" + chr(10)
-     + "                if blocked is None:" + chr(10) + "                    self._reserve_in",
+     + "                if blocked is None:" + chr(10) + "                    blocked = self._stop_refusal_in",
      "                if False:" + chr(10) + "                    blocked = self._unsettled_new_in(conn, run_id, effect)" + chr(10)
-     + "                if blocked is None:" + chr(10) + "                    self._reserve_in",
+     + "                if blocked is None:" + chr(10) + "                    blocked = self._stop_refusal_in",
      "tests.test_c4a_kit"),
     ("K32 ordered not checked (plain claim)", LEDGER,
      "                    if self._ordered_in(conn, run_id, ordered, effect):" + chr(10) + "                        if (",
@@ -207,6 +208,37 @@ MUTATIONS = [
     ("K36 a done row with no payload reads as None", LEDGER, "            if kind in self._NEEDS:" + chr(10)
      + "                # The kit always writes", "            if False:" + chr(10) + "                # The kit always writes",
      "tests.test_c4a_kit"),
+    # --- K37 (ADK Stop test, 15 Dec): a ticket denied at Stop must refuse a late approve
+    ("K37 a decided ticket can be decided again", LEDGER, 'raise TicketRefused("this ticket was already decided") from None',
+     "pass", "tests.test_c4a_kit"),
+    # --- K43 (owner order 15 Dec): c4a.stop makes Stop final; approve(by=); every yes expires by default
+    ("K43 a stopped run accepts a yes or a ticket", LEDGER, "                if stop is not None:\n                    return RunStopped(run_id, what, stop)",
+     "                if False:\n                    return RunStopped(run_id, what, stop)", "tests.test_c4a_kit"),
+    ("K43 a stopped run admits a new action", LEDGER, 'if stop is None or self._latest_in(conn, "tool_done", effect) is not None:',
+     "if True:", "tests.test_c4a_kit"),
+    ("K43 the plain claim ignores the stop", LEDGER, "                    if blocked is None:\n                        blocked = self._stop_refusal_in(conn, run_id, effect, key)\n",
+     "", "tests.test_c4a_kit"),
+    ("K43 the limited claim ignores the stop", LEDGER, "                if blocked is None:\n                    blocked = self._stop_refusal_in(conn, run_id, effect, key)\n                if blocked is None:\n                    self._reserve_in(",
+     "                if blocked is None:\n                    self._reserve_in(", "tests.test_c4a_kit"),
+    ("K43 the approved claim ignores the stop", LEDGER, "if stopped is not None:      # K43", "if False:      # K43",
+     "tests.test_c4a_kit"),
+    ("K43 a yes from before the stop counts", LEDGER, "void = max(denied, self._cutoff_in(conn, run_id))", "void = denied",
+     "tests.test_c4a_kit"),
+    ("K43 an old approved ticket is given back", LEDGER, 'if e["seq"] <= cutoff:', "if False:", "tests.test_c4a_kit"),
+    ("K43 the stop leaves tickets open", LEDGER, '                    if self._latest_in(conn, "ticket_decided", nonce) is None:\n                        self._insert(conn, run_id, "ticket_decided", nonce,',
+     '                    if False:\n                        self._insert(conn, run_id, "ticket_decided", nonce,', "tests.test_c4a_kit"),
+    ("K43 a stopped ticket reads as already decided", LEDGER, '.get("decision") == "stopped":', '.get("decision") == "never":',
+     "tests.test_c4a_kit"),
+    ("K43 reopen is ignored", LEDGER, 'return stop if again is None or again["seq"] < stop["seq"] else None', "return stop",
+     "tests.test_c4a_kit"),
+    ("K43 by= is not recorded", LEDGER, '{"mac": mac, "args": args, **bound, **({"by": by} if by else {})}',
+     '{"mac": mac, "args": args, **bound}', "tests.test_c4a_kit"),
+    ("K43 approve has no default expiry", INIT, "ttl: Optional[float] = DEFAULT_YES_TTL, by", "ttl: Optional[float] = None, by",
+     "tests.test_c4a_kit"),
+    ("K43 a ticket's yes has no expiry", LEDGER, "if \"version\" in p else {},\n                         exp=round(time.time() + DEFAULT_YES_TTL, 3))",
+     "if \"version\" in p else {})", "tests.test_c4a_kit"),
+    ("QR the start of a queued job is not recorded", "call4agents/examples/queued_runs.py",
+     'start = c4a.effect(name="start_job")(start_job)', "start = start_job", "tests.test_queued_runs"),
     ("MS5 the ordered loop is not ordered", MULTI, 'ordered=mode == "guard_ordered"', "ordered=False", "tests.test_multi_step"),
     ("ST9 an expired yes is not shown", STORY, 'elif kind == "approval" and p.get("exp")', 'elif False and p.get("exp")',
      "tests.test_story"),
@@ -729,7 +761,7 @@ def copy_tree(dst: Path) -> None:
               "test_shared_record.py", "test_tickets.py", "test_crashtest.py", "test_audit.py", "test_atomic_admission.py",
               "test_pytest_plugin.py", "test_spans.py", "test_recipes.py", "test_properties.py",
               "test_formal_trace.py", "test_story.py", "test_multi_step.py", "test_action.py",
-              "test_lease_pause.py", "test_mcp_approval.py"):
+              "test_lease_pause.py", "test_mcp_approval.py", "test_queued_runs.py"):
         shutil.copy(ROOT / "tests" / f, dst / "tests" / f)
     for f in ("action.yml", "pyproject.toml"):            # tests.test_action reads both
         shutil.copy(ROOT / f, dst / f)

@@ -59,6 +59,7 @@ def rows(path):
 
 def violations(entries, payments, mac_of, label_of_base, approval):
     """Every invariant broken by this record and these payments, as text. Empty = all hold."""
+    from call4agents.ledger import BOUND                                          # lazy, like helpers()
     bad = []
     for label, n in Counter(payments).items():                                   # T1
         if n > 1:
@@ -69,14 +70,18 @@ def violations(entries, payments, mac_of, label_of_base, approval):
             if e["kind"] != "tool_intent":
                 continue
             base = e["key"].rsplit("#", 1)[0]
-            mac = mac_of(e["payload"]["args"])
+            mac = mac_of(e["payload"]["args"])                                    # a "no" is never bound
             ok = False
             for x in entries:
                 if x["kind"] != "effect_approved" or x["key"] != base or x["seq"] >= e["seq"]:
                     continue
                 s = x["payload"]["approval"]
                 yes = by_seq.get(s)
-                if yes is None or yes["kind"] != "approval" or yes["payload"].get("mac") != mac:
+                if yes is None or yes["kind"] != "approval":
+                    continue
+                # 0.9 (K43): every yes carries a signed expiry, so its signature covers the BOUND fields it holds
+                bound = {k: yes["payload"][k] for k in BOUND if k in yes["payload"]}
+                if yes["payload"].get("mac") != mac_of(e["payload"]["args"], bound):
                     continue
                 used = any(u["kind"] == "approval_used" and u["key"].endswith("\x00" + str(s))
                            and u["payload"].get("effect") == base and u["seq"] < x["seq"] for u in entries)
@@ -169,8 +174,8 @@ def helpers():
     lg = c4a.Ledger(str(Path(tempfile.mkdtemp(prefix="c4a-trace-mac-")) / "m.sqlite"), SECRET)
     base = effect_key("run-1", TOOL, {"__c4a_key__": "order-10"})
 
-    def mac_of(args):
-        return lg.sign(TOOL, args)
+    def mac_of(args, bound=None):
+        return lg.sign(TOOL, args, bound=bound)
 
     def label_of_base(k):
         return "order-10" if k == base else k
@@ -270,6 +275,17 @@ def control():
     for name, (entries, payments) in broken.items():
         found = violations(entries, payments, mac_of, label_of_base, True)
         check(f"T7 control: the checker sees {name}", any(v.startswith(name) for v in found), found)
+    # 0.9 (K43): a yes now carries a signed expiry. Bound good record: no violation; the same bound yes (for amount
+    # 10) used for an intent with amount 11: NoUnapprovedEffect. Guards the bound-field check in violations().
+    exp = {"exp": 4102444800.0}
+    bound_yes = e(1, "approval", "a", {"mac": mac_of({"amount": 10}, exp), "args": {"amount": 10}, **exp})
+    bound_good = [bound_yes] + good[1:]
+    found = violations(bound_good, ["order-10"], mac_of, label_of_base, True)
+    check("T7 control: a yes with a signed expiry counts for its own arguments", not found, found)
+    other = bound_good[:3] + [e(4, "tool_intent", base + "#1", {"args": {"amount": 11}})]
+    found = violations(other, [], mac_of, label_of_base, True)
+    check("T7 control: a yes with a signed expiry does not count for other arguments",
+          any(v.startswith("NoUnapprovedEffect") for v in found), found)
     changed = [dict(good[0], payload={"mac": "x"})] + good[1:]
     check("T7 control: the checker sees a changed row (AppendOnly)", not prefix_ok(good, changed))
 

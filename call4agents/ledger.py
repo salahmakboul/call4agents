@@ -12,6 +12,8 @@ Every module reads and writes the same entries:
   run_ordered   this run is ordered from now on (key = run id): written by the first admission of a caller that
                 passed ordered=True, read by every admission of the run (0.8)
   limit_reserved / limit_released   a shared limit's cost, held by one effect / given back (experimental)
+  run_stopped / run_reopened   c4a.stop / c4a.reopen (key = run id, 0.9): while stopped, nothing new is admitted,
+                no yes or ticket is given, and a yes recorded before the latest stop never admits anything
 Entries are never updated or deleted.
 """
 
@@ -162,10 +164,26 @@ class RunIsOrdered(ValueError):
 # The approval fields signed together with (tool, arguments) since 0.8. A "yes" without them is signed exactly as in
 # 0.7, so old records keep working and new plain approvals are readable by 0.7 (PLAN_1_0.md, "The record").
 BOUND = ("exp", "version")
+# K43 (0.9): how long a "yes" lives when the caller sets no ttl (c4a.approve default, a yes from a ticket).
+DEFAULT_YES_TTL = 86400.0
 
 
 class TicketRefused(Exception):
     """A decision came with a ticket this record did not issue, or one that was edited, expired or already used."""
+
+
+class RunStopped(Exception):
+    """The run was stopped (c4a.stop) and not reopened: nothing new may start in it. Nothing ran and nothing was
+    recorded. A finished action still returns its recorded result; an action in doubt can still be resolved.
+    To go on in the same run, c4a.reopen(run_id); every "yes" given before the stop stays void."""
+
+    def __init__(self, run_id: str, what: str, stop: Dict[str, Any]) -> None:
+        p = stop.get("payload") or {}
+        who = f" by {p['by']!r}" if p.get("by") else ""
+        why = f" ({p['reason']})" if p.get("reason") else ""
+        super().__init__(f"run {run_id!r} was stopped{who}{why} at row {stop.get('seq')}; {what} was refused. "
+                         "c4a.reopen(run_id) to go on in this run: yeses given before the stop stay void")
+        self.run_id, self.stop = run_id, stop
 
 
 NETWORK_FS = ("nfs", "nfs4", "cifs", "smbfs", "smb3", "9p", "fuse.sshfs", "afpfs")
@@ -358,8 +376,8 @@ class Ledger:
         outcome. The mark is read (and written) in the same transaction as the intent."""
         effect = key.rsplit("#", 1)[0]
 
-        def once() -> bool:
-            blocked = None
+        def once() -> Any:
+            blocked: Any = None
             try:
                 with self._lock, self._conn() as conn:
                     self._begin_admission(conn)
@@ -368,6 +386,8 @@ class Ledger:
                                 or self._latest_in(conn, "tool_intent", key) is not None):
                             return False
                         blocked = self._unsettled_new_in(conn, run_id, effect)
+                    if blocked is None:
+                        blocked = self._stop_refusal_in(conn, run_id, effect, key)
                     if blocked is None:
                         self._insert(conn, run_id, "tool_intent", key, payload)
             except self._DUPLICATE:
@@ -380,6 +400,78 @@ class Ledger:
     def _begin_admission(self, conn: Any) -> None:
         # Lock before reading: a deferred read-to-write upgrade can fail under contention.
         conn.execute("BEGIN IMMEDIATE")
+
+    # ------------------------------------------------------------ stopped runs (K43, 0.9)
+    def _stopped_in(self, conn: Any, run_id: str) -> Optional[Dict[str, Any]]:
+        """The latest run_stopped row of this run if no run_reopened came after it, else None."""
+        stop = self._latest_in(conn, "run_stopped", run_id)
+        if stop is None:
+            return None
+        again = self._latest_in(conn, "run_reopened", run_id)
+        return stop if again is None or again["seq"] < stop["seq"] else None
+
+    def _cutoff_in(self, conn: Any, run_id: str) -> int:
+        """seq of the latest stop of this run (reopened or not), 0 if none: a yes at or before it is void."""
+        stop = self._latest_in(conn, "run_stopped", run_id)
+        return 0 if stop is None else stop["seq"]
+
+    def _stop_refusal_in(self, conn: Any, run_id: str, effect: str, key: str) -> Optional[RunStopped]:
+        """RunStopped if this admission would START something (no result yet and no intent for this attempt) in a
+        stopped run. A finished action, or an attempt already admitted, is not refused here."""
+        stop = self._stopped_in(conn, run_id)
+        if stop is None or self._latest_in(conn, "tool_done", effect) is not None:
+            return None
+        if self._latest_in(conn, "tool_intent", key) is not None:
+            return None
+        return RunStopped(run_id, "a new action", stop)
+
+    def stop_run(self, run_id: str, by: str = "", reason: str = "") -> Dict[str, Any]:
+        """Stop a run, in one transaction: write run_stopped and close every open ticket of the run (a later
+        decide is refused with "the run was stopped"). Returns {"seq": the stop row, "tickets_closed": [...]}."""
+        def once() -> Dict[str, Any]:
+            with self._lock, self._conn() as conn:
+                self._begin_admission(conn)
+                seq = self._insert(conn, run_id, "run_stopped", run_id, {"by": by, "reason": reason})
+                closed = []
+                for (key,) in conn.execute("SELECT key FROM entries WHERE run_id = ? AND kind = 'pause' ORDER BY seq",
+                                           (run_id,)).fetchall():
+                    nonce = key.split("\x00", 1)[1]
+                    if self._latest_in(conn, "ticket_decided", nonce) is None:
+                        self._insert(conn, run_id, "ticket_decided", nonce,
+                                     {"decision": "stopped", "by": by, "stop": seq})
+                        closed.append(nonce)
+                return {"seq": seq, "tickets_closed": closed}
+        return self._when_free(once)
+
+    def reopen_run(self, run_id: str, by: str = "") -> Optional[int]:
+        """Let a stopped run go on: new actions, yeses and tickets count again. Yeses and tickets from before the
+        stop stay void. Returns the run_reopened row, or None if the run was not stopped (nothing written)."""
+        def once() -> Optional[int]:
+            with self._lock, self._conn() as conn:
+                self._begin_admission(conn)
+                if self._stopped_in(conn, run_id) is None:
+                    return None
+                return self._insert(conn, run_id, "run_reopened", run_id, {"by": by})
+        return self._when_free(once)
+
+    def stopped(self, run_id: str) -> Optional[Dict[str, Any]]:
+        """The stop row if the run is stopped now, else None."""
+        with self._conn() as conn:
+            return self._stopped_in(conn, run_id)
+
+    def _append_unless_stopped(self, run_id: str, kind: str, key: str, payload: Any, what: str) -> int:
+        """Append in the admission transaction, unless the run is stopped (RunStopped, nothing written)."""
+        def once() -> Any:
+            with self._lock, self._conn() as conn:
+                self._begin_admission(conn)
+                stop = self._stopped_in(conn, run_id)
+                if stop is not None:
+                    return RunStopped(run_id, what, stop)
+                return self._insert(conn, run_id, kind, key, payload)
+        out = self._when_free(once)
+        if isinstance(out, RunStopped):
+            raise out
+        return out
 
     def claim_approved(self, run_id: str, tool: str, args: Dict[str, Any], effect: str,
                        key: str, payload: Any = None,
@@ -394,7 +486,7 @@ class Ledger:
         ordered: as in claim(); Unsettled is raised after the transaction committed (only a run_ordered mark).
         """
         owned = self._claim_approved(run_id, tool, args, effect, key, payload, limit, version, ordered)
-        if isinstance(owned, Unsettled):
+        if isinstance(owned, (Unsettled, RunStopped)):
             raise owned
         return owned
 
@@ -420,11 +512,15 @@ class Ledger:
                         return None
                 if self._latest_in(conn, "tool_intent", key) is not None:
                     return False
+                stopped = self._stop_refusal_in(conn, run_id, effect, key)
+                if stopped is not None:      # K43: a stopped run starts nothing new, not even a resumed attempt
+                    return stopped
                 if spent is None:
                     now = time.time()        # the record's clock rule, as for tickets: this process's wall clock
+                    void = max(denied, self._cutoff_in(conn, run_id))   # K43: a yes from before a stop is void
                     for seq in approvals:
                         used_key = f"{run_id}\x00{tool}\x00{seq}"
-                        if seq <= denied or self._latest_in(conn, "approval_used", used_key) is not None:
+                        if seq <= void or self._latest_in(conn, "approval_used", used_key) is not None:
                             continue
                         if expires[seq] is not None and now > expires[seq]:
                             continue         # this yes expired: it can no longer admit a NEW action
@@ -489,6 +585,8 @@ class Ledger:
                     return False
                 if order:
                     blocked = self._unsettled_new_in(conn, run_id, effect)
+                if blocked is None:
+                    blocked = self._stop_refusal_in(conn, run_id, effect, key)
                 if blocked is None:
                     self._reserve_in(conn, run_id, effect, limit)
                     self._insert(conn, run_id, "tool_intent", key, payload=payload)   # same transaction as the reservation
@@ -682,22 +780,25 @@ class Ledger:
         return hmac.new(key or self.secret, msg.encode(), hashlib.sha256).hexdigest()
 
     def record_approval(self, run_id: str, tool: str, args: Dict[str, Any], ttl: Optional[float] = None,
-                        version: Optional[str] = None) -> str:
+                        version: Optional[str] = None, by: str = "") -> str:
         """A "yes". ttl: seconds after which it can no longer admit a new action (the expiry time is signed, so it
-        cannot be edited). version: the tool version it is for (signed too)."""
+        cannot be edited). version: the tool version it is for (signed too). by: who said yes, as the host names
+        them (recorded, NOT signed: a claim, not a proof). RunStopped if the run is stopped (nothing written)."""
         bound: Dict[str, Any] = {}
         if ttl is not None:
             bound["exp"] = round(time.time() + ttl, 3)
         if version is not None:
             bound["version"] = version
         mac = self.sign(tool, args, bound=bound)
-        self.append(run_id, "approval", f"{run_id}\x00{tool}", {"mac": mac, "args": args, **bound})
+        self._append_unless_stopped(run_id, "approval", f"{run_id}\x00{tool}",
+                                    {"mac": mac, "args": args, **bound, **({"by": by} if by else {})}, "a yes")
         return mac
 
-    def record_denial(self, run_id: str, tool: str, args: Dict[str, Any]) -> str:
-        """A "no" for exactly these arguments: it cancels every earlier "yes" for them (K17)."""
+    def record_denial(self, run_id: str, tool: str, args: Dict[str, Any], by: str = "") -> str:
+        """A "no" for exactly these arguments: it cancels every earlier "yes" for them (K17). Always allowed, also
+        in a stopped run. by: as for record_approval (recorded, not signed)."""
         mac = self.sign(tool, args)
-        self.append(run_id, "denial", f"{run_id}\x00{tool}", {"mac": mac, "args": args})
+        self.append(run_id, "denial", f"{run_id}\x00{tool}", {"mac": mac, "args": args, **({"by": by} if by else {})})
         return mac
 
     def _matching(self, run_id: str, tool: str, args: Dict[str, Any], kind: str) -> List[int]:
@@ -791,9 +892,15 @@ class Ledger:
         # resume): give back the same ticket, so one person's decision answers it (T11). Open = not decided
         # yet, or approved and the action has not used the "yes". After a "no", or once the action ran, a new
         # pause asks again with a new ticket.
+        with self._conn() as conn:
+            stop, cutoff = self._stopped_in(conn, run_id), self._cutoff_in(conn, run_id)
+        if stop is not None:
+            raise RunStopped(run_id, "a new ticket", stop)
         rows = self.entries(run_id)
         for e in rows:
             p = e["payload"] or {}
+            if e["seq"] <= cutoff:
+                continue                     # K43: a ticket (and its yes) from before a stop is never given back
             if (e["kind"] == "pause" and p.get("tool") == tool and p.get("mac") == approval_mac
                     and p.get("exp", 0) > time.time()
                     and {k: v for k, v in p.items() if k not in ("tool", "args", "mac", "exp")} == dict(extra or {}, **vb)):
@@ -805,8 +912,9 @@ class Ledger:
                     return f"c4a1.{old}.{self._ticket_mac(self.secret, old, run_id, tool, approval_mac, p['exp'])}"
         nonce = secrets.token_hex(12)
         exp = round(time.time() + ttl, 3)
-        self.append(run_id, "pause", f"ticket\x00{nonce}",
-                    {"tool": tool, "args": args, "mac": approval_mac, "exp": exp, **(extra or {}), **vb})
+        self._append_unless_stopped(run_id, "pause", f"ticket\x00{nonce}",
+                                    {"tool": tool, "args": args, "mac": approval_mac, "exp": exp, **(extra or {}), **vb},
+                                    "a new ticket")
         return f"c4a1.{nonce}.{self._ticket_mac(self.secret, nonce, run_id, tool, approval_mac, exp)}"
 
     def decide_ticket(self, ticket: str, decision: str, by: str = "") -> Dict[str, Any]:
@@ -827,14 +935,37 @@ class Ledger:
             raise TicketRefused("the ticket or its recorded pause was changed (the signature does not match)")
         if time.time() > p["exp"]:
             raise TicketRefused("the ticket expired; pause again to ask the person again")
+        run_id = row["run_id"]
+        kind = "approval" if decision == "approve" else "denial"
+        if kind == "approval":
+            # K43 (0.9): a yes from a ticket expires too, like every yes (DEFAULT_YES_TTL after the decision)
+            bound = dict({"version": p["version"]} if "version" in p else {},
+                         exp=round(time.time() + DEFAULT_YES_TTL, 3))
+            mac = self.sign(p["tool"], p["args"], bound=bound)
+        else:
+            bound, mac = {}, self.sign(p["tool"], p["args"])                     # a "no" is never bound
+
+        def once() -> Any:
+            # One transaction: the stop check, the decision and the yes/no (a stop cannot fall between them).
+            with self._lock, self._conn() as conn:
+                self._begin_admission(conn)
+                prior = self._latest_in(conn, "ticket_decided", nonce)
+                if prior is not None and (prior["payload"] or {}).get("decision") == "stopped":
+                    return TicketRefused("the run was stopped while this ticket was open; the decision does not "
+                                         "count (c4a.reopen the run and pause again to ask again)")
+                # A second decision is refused by the one_decision unique index (the insert below raises, see the
+                # except clause), not by a check here: one guard, as in 0.8, so its mutation tests stay meaningful.
+                # No separate "run stopped" check here: stop_run closes every open ticket in its own transaction,
+                # and no ticket is issued while the run is stopped, so an undecided ticket is never in a stopped run.
+                self._insert(conn, run_id, "ticket_decided", nonce, {"decision": decision, "by": by})
+                self._insert(conn, run_id, kind, f"{run_id}\x00{p['tool']}",
+                             {"mac": mac, "args": p["args"], "ticket": nonce, "by": by, **bound})
+                return None
         try:
-            self.append(row["run_id"], "ticket_decided", nonce, {"decision": decision, "by": by})
+            refused = self._when_free(once)
         except self._DUPLICATE:
             raise TicketRefused("this ticket was already decided") from None
-        kind = "approval" if decision == "approve" else "denial"
-        vb = {"version": p["version"]} if kind == "approval" and "version" in p else {}   # a "no" is never bound
-        mac = p["mac"] if kind == "approval" or "version" not in p else self.sign(p["tool"], p["args"])
-        self.append(row["run_id"], kind, f"{row['run_id']}\x00{p['tool']}",
-                    {"mac": mac, "args": p["args"], "ticket": nonce, "by": by, **vb})
+        if refused is not None:
+            raise refused
         extra = {k: v for k, v in p.items() if k not in ("tool", "args", "mac", "exp")}
         return {"run_id": row["run_id"], "tool": p["tool"], "args": p["args"], "decision": decision, "by": by, **extra}
