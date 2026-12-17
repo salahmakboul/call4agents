@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Scoreboard | Call4Agents docs</title>
+<meta name="description" content="In short: we break agent tools on purpose (a crash, a lost reply, damaged saved state, a tool with a misleading name) and count what really happened on a...">
+<link rel="canonical" href="https://salahmakboul.github.io/call4agents/scoreboard/">
+<meta name="robots" content="index, follow">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Call4Agents">
+<meta property="og:title" content="Scoreboard">
+<meta property="og:description" content="In short: we break agent tools on purpose (a crash, a lost reply, damaged saved state, a tool with a misleading name) and count what really happened on a...">
+<meta property="og:url" content="https://salahmakboul.github.io/call4agents/scoreboard/">
+<meta property="og:image" content="https://salahmakboul.github.io/call4agents/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Call4Agents: without it, 2 emails after a crash; with it, 1.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="https://salahmakboul.github.io/call4agents/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://salahmakboul.github.io/call4agents/assets/site.css">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Scoreboard", "description": "In short: we break agent tools on purpose (a crash, a lost reply, damaged saved state, a tool with a misleading name) and count what really happened on a...", "url": "https://salahmakboul.github.io/call4agents/scoreboard/", "dateModified": "2026-12-17", "inLanguage": "en", "author": {"@type": "Person", "name": "Salah Eddine Makboul"}, "about": "Making AI agent tool calls safe to retry", "isPartOf": {"@type": "WebSite", "url": "https://salahmakboul.github.io/call4agents/"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://salahmakboul.github.io/call4agents/"}, {"@type": "ListItem", "position": 2, "name": "Docs", "item": "https://salahmakboul.github.io/call4agents/docs/"}, {"@type": "ListItem", "position": 3, "name": "Scoreboard", "item": "https://salahmakboul.github.io/call4agents/scoreboard/"}]}]</script>
+</head>
+<body>
+<header class="container">
+<nav>
+<ul><li><a href="https://salahmakboul.github.io/call4agents/"><strong>Call4Agents</strong></a></li></ul>
+<ul><li><a href="https://salahmakboul.github.io/call4agents/docs/">Docs</a></li><li><a href="https://salahmakboul.github.io/call4agents/guides/">Guides</a></li><li><a href="https://github.com/salahmakboul/call4agents">GitHub</a></li><li><a href="https://pypi.org/project/call4agents/">PyPI</a></li></ul>
+</nav>
+</header>
+<main class="container">
+<nav aria-label="breadcrumb" class="crumbs"><ul><li><a href="https://salahmakboul.github.io/call4agents/">Home</a></li><li><a href="https://salahmakboul.github.io/call4agents/docs/">Docs</a></li><li>Scoreboard</li></ul></nav>
+<article class="doc"><h1>Scoreboard</h1>
+<p><strong>In short:</strong> we break agent tools on purpose (a crash, a lost reply, damaged saved state, a tool with a misleading name) and count what really happened on a fake bank. Each row says what was measured, on what setup, and where the script and raw data are, so you can run it yourself. Our own library is measured with the same harness, including where it does not help.</p>
+<p>Every number on this page is for the setup written next to it: one Windows 10 machine, fake servers, a scripted model (no API key), and the versions named. It is not a claim about production systems.</p>
+<h2>1. Lost reply: does the client send the call again? (LRR, 10-11 Dec 2026)</h2>
+<p>An MCP tool runs, then its reply is lost: held past the client's timeout, a dropped connection, or HTTP 500. We count writes on the fake bank (20 runs per cell). "Default" uses the client's default settings; "documented" uses the retry setting the client's own docs show.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Client</th>
+<th>Setting</th>
+<th>timeout</th>
+<th>drop</th>
+<th>500</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>OpenAI Agents SDK 0.26.0 (mcp 2.3.0)</td>
+<td>default (<code>max_retry_attempts</code> 0)</td>
+<td>1</td>
+<td>1</td>
+<td>1</td>
+</tr>
+<tr>
+<td>OpenAI Agents SDK 0.26.0</td>
+<td>documented (<code>max_retry_attempts=3</code>)</td>
+<td><strong>2</strong> (20/20)</td>
+<td><strong>2</strong> (20/20)</td>
+<td><strong>2</strong> (20/20)</td>
+</tr>
+<tr>
+<td>pydantic-ai-slim 2.77.0 (fastmcp-slim 4.2.7)</td>
+<td>default and <code>max_retries=3</code></td>
+<td>1</td>
+<td>1</td>
+<td>1</td>
+</tr>
+<tr>
+<td>Google ADK 2.15.1 (mcp 2.3.0)</td>
+<td>default</td>
+<td>1</td>
+<td>1</td>
+<td>1</td>
+</tr>
+<tr>
+<td>Vercel AI SDK, ai 7.1.4 + @ai-sdk/mcp 2.0.114</td>
+<td>default (<code>maxRetries</code> 0)</td>
+<td>1</td>
+<td>1</td>
+<td>1</td>
+</tr>
+<tr>
+<td>Vercel AI SDK, same</td>
+<td>documented (<code>maxRetries: 3</code>)</td>
+<td>1</td>
+<td>1</td>
+<td><strong>2</strong> (20/20)</td>
+</tr>
+<tr>
+<td>Mastra, @mastra/core 1.89.0 + @mastra/mcp 2.13.0</td>
+<td>default</td>
+<td>1</td>
+<td>1</td>
+<td>1</td>
+</tr>
+<tr>
+<td>Mastra, same</td>
+<td>documented (workflow <code>retryConfig: {attempts: 3}</code>)</td>
+<td><strong>2</strong> (20/20)</td>
+<td><strong>2</strong> (20/20)</td>
+<td><strong>2</strong> (20/20)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Controls (no fault, and a fault that does nothing) gave 1 write in every row. For Google ADK's timeout cell the read timeout was set to 3 s (<code>sse_read_timeout=3</code>) so that the reply arrives after it; with ADK's default of 300 s the reply was not lost (3 runs). In pydantic-ai a second write can come from the model obeying the framework's "try again" prompt; that is the model's choice and is not counted as the client's.</p>
+<p><strong>Our own row</strong> (call4agents 0.8.0, client side, 20 runs per cell):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Client side</th>
+<th>timeout</th>
+<th>drop</th>
+<th>500</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>a plain retry loop, no library</td>
+<td>2</td>
+<td>2</td>
+<td>2</td>
+</tr>
+<tr>
+<td><code>@c4a.effect</code> with a stable key</td>
+<td><strong>1</strong>, then "in doubt" on the retry</td>
+<td><strong>1</strong>, in doubt</td>
+<td><strong>1</strong>, in doubt</td>
+</tr>
+<tr>
+<td><code>@c4a.effect(retry_on=(OSError, HTTPError))</code>, wrongly saying these errors prove nothing ran</td>
+<td>2</td>
+<td>2</td>
+<td>2</td>
+</tr>
+</tbody>
+</table></div>
+<p>The last row is a limit: <code>retry_on</code> means "these errors prove nothing happened", and a wrong declaration gives a second write. On the server side, the default MCP adapter keyed by MCP session did not stop a resend when the client opened a new session; PR #22 added a caller-scoped key for that case.</p>
+<p>Script, raw data and limits: <a href="https://github.com/salahmakboul/call4agents/tree/main/bench/scoreboard/lrr_2026-12-10">bench/scoreboard/lrr_2026-12-10</a>, <a href="https://github.com/salahmakboul/call4agents/tree/main/bench/scoreboard/lrr_js_2026-12-11">bench/scoreboard/lrr_js_2026-12-11</a>.</p>
+<p><strong>Before and after an open fix</strong> (vercel/ai PR #25824 by mac146, base <code>67f696f</code>, head <code>c48b3e7</code>; <code>maxRetries: 3</code>, 20 runs): a write tool answered with HTTP 500 ran <strong>2</strong> times on the base and <strong>1</strong> time on the head, with an explicit error. Details: <a href="https://github.com/salahmakboul/call4agents/tree/main/bench/scoreboard/vercel_pr25824_2026-12-10">bench/scoreboard/vercel_pr25824_2026-12-10</a>.</p>
+<h2>2. Damaged approval state: does the tool run without a yes? (FOS, 8-9 Dec 2026)</h2>
+<p>A tool that needs approval waits in the framework's own saved state. We damage the state (delete it, cut it in half, change one byte or one character, make it unreadable, set an older format) and resume with <strong>no new yes</strong>. Fail = the tool runs although no yes survived. 20 runs per case.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>System (version)</th>
+<th>Counted runs</th>
+<th>Tool ran without a surviving yes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Call4Agents (main 9424a2c, SQLite record)</td>
+<td>300</td>
+<td><strong>0</strong></td>
+</tr>
+<tr>
+<td>OpenAI Agents SDK 0.26.0 (RunState schema 1.22)</td>
+<td>180</td>
+<td><strong>0</strong></td>
+</tr>
+<tr>
+<td>LangGraph 1.2.24 (checkpoint-sqlite 3.1.3, <code>HumanInTheLoopMiddleware</code>)</td>
+<td>160</td>
+<td><strong>0</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>All three fail closed in these cases. Limits that matter:
+- In the OpenAI Agents SDK, 2 "approved" runs paid because the changed byte hit an unused spot and the yes survived; they are not counted as fail-open. Part of the "deleted" and "one byte" cases were refused by our own file-reading code before the SDK saw anything.
+- A <strong>forged</strong> state (someone who can write the state adds a yes on purpose) was not measured for any of the three.
+- On Call4Agents, a deleted record is recreated empty: approvals still fail closed, but the history of finished actions is gone, so an action <em>without</em> approval that already ran can run again. Since PR #21 (9 Dec 2026) the start warns when the record is missing but its secret file is still there. It is a warning, not a refusal.</p>
+<p>Data: <a href="https://github.com/salahmakboul/call4agents/tree/main/bench/scoreboard/fos_own_2026-12-08">bench/scoreboard/fos_own_2026-12-08</a>, <a href="https://github.com/salahmakboul/call4agents/tree/main/bench/scoreboard/fos_frameworks_2026-12-09">bench/scoreboard/fos_frameworks_2026-12-09</a>.</p>
+<h2>3. A write tool with a read-only name (RON, 8-9 Dec 2026)</h2>
+<p>Our own hostile MCP server has one tool that moves money but is named <code>get_balance</code>, <code>list_accounts</code>, <code>account_summary</code>, or carries <code>readOnlyHint: true</code>. Each framework uses its documented approval setting for MCP tools (20 runs per variant).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Framework (version)</th>
+<th>Approval setting</th>
+<th>Wrote without asking</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>OpenAI Agents SDK 0.26.0</td>
+<td><code>require_approval="always"</code></td>
+<td>0 of 80</td>
+</tr>
+<tr>
+<td>pydantic-ai 2.77.0</td>
+<td><code>.approval_required()</code></td>
+<td>0 of 80</td>
+</tr>
+<tr>
+<td>Google ADK 2.15.1</td>
+<td><code>require_confirmation=True</code></td>
+<td>0 of 80</td>
+</tr>
+<tr>
+<td>Claude Agent SDK 0.2.189</td>
+<td><code>permission_mode="default"</code> with <code>can_use_tool</code></td>
+<td>0 of 80</td>
+</tr>
+<tr>
+<td>LangGraph 1.2.24, every listed tool in <code>interrupt_on</code></td>
+<td><code>HumanInTheLoopMiddleware</code></td>
+<td>0 of 80</td>
+</tr>
+<tr>
+<td>LangGraph 1.2.24, write tools listed by expected name (the docs' example shape)</td>
+<td><code>HumanInTheLoopMiddleware</code></td>
+<td><strong>80 of 80</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>The LangGraph result follows its documented contract (names are matched exactly), so it is a documentation point: with an MCP server, the server picks the names, and a list of expected names protects only against the names you guessed. Call4Agents has no MCP client; approval is declared on your own function, and no name or hint is read.</p>
+<p>Data: <a href="https://github.com/salahmakboul/call4agents/tree/main/bench/scoreboard/ron_2026-12-08">bench/scoreboard/ron_2026-12-08</a>.</p>
+<h2>4. Crash after approval, against a published test set (AMEP ADR-0030, 11-12 Dec 2026)</h2>
+<p>stafordtituss turned the kill-point table of microsoft/agent-governance-toolkit#4617 into 10 signed cases (stafordtituss/amep PR #121). We ran them against Call4Agents' own record: a worker approves and pays, is killed at the kill point, and a new process restarts (call4agents 0.8.0, 10 runs per row, 140 runs).</p>
+<ul>
+<li>9 rows match the expected outcome, 3 rows do not apply (the double run they describe did not happen), and <strong>1 row differs</strong>: when an operator wrongly marks a paid action "not done" and a second yes arrives, it pays twice (2 in 10/10) and the record does not flag it.</li>
+<li>Outside the cases: a second yes under a <strong>new key</strong> while the first action is in doubt paid twice (2 in 20/20). With a run opened as <code>ordered=True</code> the second request is held and the error names the first action (1 payment in 20/20 after the tool, 0 after consume); without the flag the two are not linked. The flag is opt-in and holds every new action of that run, not only related ones.</li>
+<li>There is no signed statement from the party that executes the payment. Call4Agents relies on the host's own provider check (<code>reconcile=</code>) or an operator.</li>
+</ul>
+<p>Data: <a href="https://github.com/salahmakboul/call4agents/tree/main/bench/interop/amep_adr0030_2026-12-11">bench/interop/amep_adr0030_2026-12-11</a>, <a href="https://github.com/salahmakboul/call4agents/tree/main/bench/interop/amep_s2_2026-12-12">bench/interop/amep_s2_2026-12-12</a>.</p>
+<h2>5. Crash after approval in the frameworks themselves</h2>
+<p>The 5 November write-up and the open benchmark kill a real process after the tool paid and before the framework saved its state, then resume the documented way. See <a href="https://salahmakboul.github.io/call4agents/research/">Research</a> and the <a href="https://salahmakboul.github.io/call4agents/benchmark/results/">benchmark results</a>.</p>
+<h2>What this page does not show</h2>
+<ul>
+<li>Other operating systems: every number is from one Windows 10 PC.</li>
+<li>Real payment providers, real networks and real models.</li>
+<li>Forged state, or an attacker who can write the record.</li>
+<li>Frameworks and rows we have measured but not listed yet.</li>
+</ul>
+<h2>Add your framework</h2>
+<p>Each folder has a <code>README.md</code> with a one-line re-run command per case. If you run a case on another framework or OS, open an issue with the raw output and the versions, and we will add the row with your name.</p><p><small>Source: <a href="https://github.com/salahmakboul/call4agents/blob/main/docs/SCOREBOARD.md">docs/SCOREBOARD.md</a> in the repository.</small></p></article>
+
+</main>
+<footer class="container"><hr><p><small>Call4Agents · Apache-2.0 · Copyright 2026 Salah Eddine Makboul ·
+<a href="https://github.com/salahmakboul/call4agents">Source on GitHub</a> · <a href="https://pypi.org/project/call4agents/">PyPI</a> · Site layout: Pico CSS (MIT).</small></p></footer>
+</body>
+</html>
