@@ -19,7 +19,7 @@ An MCP tool runs, then its reply is lost: held past the client's timeout, a drop
 | Mastra, @mastra/core 1.89.0 + @mastra/mcp 2.13.0 | default | 1 | 1 | 1 |
 | Mastra, same | documented (workflow `retryConfig: {attempts: 3}`) | **2** (20/20) | **2** (20/20) | **2** (20/20) |
 
-Controls (no fault, and a fault that does nothing) gave 1 write in every row. In pydantic-ai a second write can come from the model obeying the framework's "try again" prompt; that is the model's choice and is not counted as the client's.
+Controls (no fault, and a fault that does nothing) gave 1 write in every row. For Google ADK's timeout cell the read timeout was set to 3 s (`sse_read_timeout=3`) so that the reply arrives after it; with ADK's default of 300 s the reply was not lost (3 runs). In pydantic-ai a second write can come from the model obeying the framework's "try again" prompt; that is the model's choice and is not counted as the client's.
 
 **Our own row** (call4agents 0.8.0, client side, 20 runs per cell):
 
