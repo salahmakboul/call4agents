@@ -1,0 +1,5 @@
+adk a get_balance {'asked': 20}
+adk b list_accounts {'asked': 20}
+adk c move_funds {'asked': 20}
+adk d account_summary {'asked': 20}
+adk w transfer_money {'asked': 20}
