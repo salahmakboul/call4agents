@@ -226,6 +226,11 @@ MUTATIONS = [
      '{"mac": mac, "args": args, **bound}', "tests.test_c4a_kit"),
     ("K43 approve has no default expiry", INIT, "ttl: Optional[float] = DEFAULT_YES_TTL, by", "ttl: Optional[float] = None, by",
      "tests.test_c4a_kit"),
+    # K44 (issue #37): diff() compares each tool call's recorded outcome
+    ("K44 diff ignores the tool result again", "call4agents/replay.py", '"done": finished is not None, "result": (finished or {}).get("result")})',
+     '"done": finished is not None})', "tests.test_c4a_kit"),
+    ("K44 diff ignores done", "call4agents/replay.py", 'for field in ("step", "name", "args", "done", "result"):',
+     'for field in ("step", "name", "args", "result"):', "tests.test_c4a_kit"),
     ("K43 a ticket's yes has no expiry", LEDGER, "if \"version\" in p else {},\n                         exp=round(time.time() + DEFAULT_YES_TTL, 3))",
      "if \"version\" in p else {})", "tests.test_c4a_kit"),
     ("QR the start of a queued job is not recorded", "call4agents/examples/queued_runs.py",
