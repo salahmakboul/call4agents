@@ -35,6 +35,24 @@ with c4a.run("run-\\u00fc"):
     elif step == "approve_version":
         c4a.Ledger(path, b"${SECRET}").record_approval("run-\u00fc", "xlang.pay", {"to": "bob", "amount": 10.5}, version="2")
         print(json.dumps({"ok": True}))
+    elif step == "approve_whole_now":
+        # the clock reads so that now + the default ttl is a whole number of seconds (K43 CI flake, 16 Dec)
+        import time as T
+        import call4agents.ledger as L
+        base = float(int(T.time()) + 1000)
+        T.time = lambda: base - L.DEFAULT_YES_TTL
+        c4a.approve("xlang.pay", to="bob", amount=10.5)
+        row = c4a.Ledger(path, b"${SECRET}").latest("approval", "run-\\u00fc\\x00xlang.pay")
+        print(json.dumps({"exp": row["payload"]["exp"]}))
+    elif step == "approve_whole_old":
+        # a row as Python wrote it before 0.9's fix: the expiry a whole number, signed as 1765912345.0
+        import time as T
+        lg = c4a.Ledger(path, b"${SECRET}")
+        args = {"to": "bob", "amount": 10.5}
+        exp = float(int(T.time()) + 3600)
+        mac = lg.sign("xlang.pay", args, bound={"exp": exp})
+        lg.append("run-\\u00fc", "approval", "run-\\u00fc\\x00xlang.pay", {"mac": mac, "args": args, "exp": exp})
+        print(json.dumps({"exp": exp}))
     elif step == "stop":
         print(json.dumps({"stop": c4a.stop(by="alice", reason="Stop pressed")["seq"]}))
     elif step == "reopen":
@@ -178,4 +196,20 @@ test("X4 both kits name this machine the same way (an owner on 'another host' wo
   if (!exe) return;
   const path = join(tempDir(), "rec.sqlite");
   assert.equal(JSON.parse(runPython(exe, PY, [path, "host"])).host, hostname());
+});
+
+test("X7 a Python yes whose expiry falls on a whole second is spent by JavaScript (new rows never have one; old rows still match)", async (t) => {
+  const exe = needPython(t);
+  if (!exe) return;
+  for (const step of ["approve_whole_now", "approve_whole_old"]) {
+    const path = join(tempDir(), "rec.sqlite");
+    const { exp } = JSON.parse(runPython(exe, PY, [path, step]));
+    if (step === "approve_whole_now") assert.equal(Number.isInteger(exp), false, `Python wrote a whole-second expiry ${exp}`);
+    c4a.init({ path, secret: SECRET });
+    const ran = [];
+    assert.deepEqual(await c4a.run("run-ü", () => jsPay(ran)({ to: "bob", amount: 10.5 })), { paid: 10.5, by: "javascript" },
+      step);
+    assert.deepEqual(ran, ["bob"]);
+    c4a.close();
+  }
 });

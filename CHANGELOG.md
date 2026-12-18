@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+**Fixed: a Python yes whose expiry fell on a whole second did not match in the JavaScript port**
+- Python signed such an expiry as `1765912345.0`; JavaScript reads it back as `1765912345` and signed that text, so
+  the yes was refused (`ApprovalRequired`; nothing ran twice). It hit about 1 run in 1,000 and failed CI X5 once (16 Dec).
+- Python no longer writes a whole-second expiry (it adds 1 ms), and JavaScript also accepts the `.0` form, so records
+  written before this fix still work. Cross-language test X7; mutation entries for both sides.
+
 **New (experimental): `c4a.stop()` makes Stop final (K43)**
 - `c4a.stop(run_id=None, by=, reason=)` records the stop and closes the run's open tickets in one transaction. Until
   `c4a.reopen(run_id)`:
