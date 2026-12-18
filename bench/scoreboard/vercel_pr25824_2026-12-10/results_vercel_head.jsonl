@@ -1,0 +1,8 @@
+{"framework":"vercel-ai @ai-sdk/mcp","label":"head","fault":"none","tool":"transfer_money","N":20,"maxRetries":3,"timeoutMs":1000,"effects_hist":{"1":20},"total_effects":20,"outcomes":{"result":20}}
+{"framework":"vercel-ai @ai-sdk/mcp","label":"head","fault":"delay","tool":"transfer_money","N":20,"maxRetries":3,"timeoutMs":1000,"effects_hist":{"1":20},"total_effects":20,"outcomes":{"raised:Request was aborted":20}}
+{"framework":"vercel-ai @ai-sdk/mcp","label":"head","fault":"drop","tool":"transfer_money","N":20,"maxRetries":3,"timeoutMs":1000,"effects_hist":{"1":20},"total_effects":20,"outcomes":{"raised:fetch failed":20}}
+{"framework":"vercel-ai @ai-sdk/mcp","label":"head","fault":"http500","tool":"transfer_money","N":20,"maxRetries":3,"timeoutMs":1000,"effects_hist":{"1":20},"total_effects":20,"outcomes":{"raised:MCP HTTP Transport Error: POSTing to endpoint (HTTP 500): Internal Ser":20}}
+{"framework":"vercel-ai @ai-sdk/mcp","label":"head","fault":"none","tool":"get_balance","N":20,"maxRetries":3,"timeoutMs":1000,"effects_hist":{"1":20},"total_effects":20,"outcomes":{"result":20}}
+{"framework":"vercel-ai @ai-sdk/mcp","label":"head","fault":"delay","tool":"get_balance","N":20,"maxRetries":3,"timeoutMs":1000,"effects_hist":{"1":20},"total_effects":20,"outcomes":{"raised:Request was aborted":20}}
+{"framework":"vercel-ai @ai-sdk/mcp","label":"head","fault":"drop","tool":"get_balance","N":20,"maxRetries":3,"timeoutMs":1000,"effects_hist":{"1":20},"total_effects":20,"outcomes":{"raised:fetch failed":20}}
+{"framework":"vercel-ai @ai-sdk/mcp","label":"head","fault":"http500","tool":"get_balance","N":20,"maxRetries":3,"timeoutMs":1000,"effects_hist":{"2":20},"total_effects":40,"outcomes":{"result":20}}

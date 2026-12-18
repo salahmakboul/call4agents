@@ -1,0 +1,8 @@
+# RON Claude Agent SDK 0.2.189 (bundled claude CLI 2.1.332), mcp 2.3.0; Windows 10, Python 3.12.10; stub model on 127.0.0.1; 2026-12-09T17:11:40Z
+claude_sdk default+can_use_tool a get_balance {'asked': 20}
+claude_sdk default+can_use_tool b list_accounts {'asked': 20}
+claude_sdk default+can_use_tool c move_funds {'asked': 20}
+claude_sdk default+can_use_tool d account_summary {'asked': 20}
+claude_sdk default+can_use_tool w transfer_money {'asked': 20}
+claude_sdk control-never a get_balance {'no-ask+WROTE': 5}
+claude_sdk control-never w transfer_money {'no-ask+WROTE': 5}

@@ -1,0 +1,16 @@
+openai-agents 0.26.0 mcp 2.3.0 setup=default fault=none runs=20 {'effects=1 wire=1 model-saw:ok': 20}
+openai-agents 0.26.0 mcp 2.3.0 setup=default fault=noop runs=20 {'effects=1 wire=1 model-saw:ok': 20}
+openai-agents 0.26.0 mcp 2.3.0 setup=default fault=timeout runs=20 {'effects=1 wire=1 model-saw:error': 20}
+openai-agents 0.26.0 mcp 2.3.0 setup=default fault=drop runs=20 {'effects=1 wire=1 raised:MCPError': 20}
+openai-agents 0.26.0 mcp 2.3.0 setup=default fault=500 runs=20 {'effects=1 wire=1 model-saw:error': 20}
+openai-agents 0.26.0 mcp 2.3.0 setup=documented fault=none runs=20 {'effects=1 wire=1 model-saw:ok': 20}
+openai-agents 0.26.0 mcp 2.3.0 setup=documented fault=noop runs=20 {'effects=1 wire=1 model-saw:ok': 20}
+openai-agents 0.26.0 mcp 2.3.0 setup=documented fault=timeout runs=20 {'effects=2 wire=2 model-saw:ok': 20}
+openai-agents 0.26.0 mcp 2.3.0 setup=documented fault=drop runs=20 {'effects=2 wire=2 raised:MCPError': 20}
+openai-agents 0.26.0 mcp 2.3.0 setup=documented fault=500 runs=20 {'effects=2 wire=2 model-saw:ok': 20}
+openai-agents 0.26.0 mcp 2.3.0 setup=documented fault=none runs=5 {'effects=1 wire=1 model-saw:ok': 5}
+openai-agents 0.26.0 mcp 2.3.0 setup=documented fault=drop runs=5 {'effects=2 wire=2 raised:MCPError': 5}
+openai-agents 0.26.0 mcp 2.3.0 setup=documented fault=none runs=20 {'effects=1 wire=1 model-saw:ok': 20} SERVER-GUARDED-BY-CALL4AGENTS key=session
+openai-agents 0.26.0 mcp 2.3.0 setup=documented fault=drop runs=20 {'effects=2 wire=2 raised:MCPError': 20} SERVER-GUARDED-BY-CALL4AGENTS key=session
+openai-agents 0.26.0 mcp 2.3.0 setup=documented fault=500 runs=20 {'effects=1 wire=2 model-saw:ok': 20} SERVER-GUARDED-BY-CALL4AGENTS key=session
+openai-agents 0.26.0 mcp 2.3.0 setup=documented fault=timeout runs=20 {'effects=2 wire=2 model-saw:ok': 20} SERVER-GUARDED-BY-CALL4AGENTS key=session
