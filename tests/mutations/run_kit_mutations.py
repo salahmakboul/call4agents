@@ -199,6 +199,15 @@ MUTATIONS = [
      "tests.test_c4a_kit"),
     ("K35x the lease is not read", "call4agents/owner.py", "age = time.time() - float(intent.get(\"t\") or 0)",
      "age = float(\"inf\")", "tests.test_c4a_kit"),
+    # --- K36 (weekly property run, 14 Dec): text that is not valid Unicode; a done row with no payload
+    ("K36 a lone surrogate in the arguments is not refused", LEDGER, '        text.encode("utf-8")' + chr(10),
+     "        pass" + chr(10), "tests.test_c4a_kit"),
+    ("K36 a lone surrogate in a run id is not refused", LEDGER, "    except UnicodeEncodeError:" + chr(10)
+     + "        raise TypeError(f\"the run id", "    except ZeroDivisionError:" + chr(10)
+     + "        raise TypeError(f\"the run id", "tests.test_c4a_kit"),
+    ("K36 a done row with no payload reads as None", LEDGER, "            if kind in self._NEEDS:" + chr(10)
+     + "                # The kit always writes", "            if False:" + chr(10) + "                # The kit always writes",
+     "tests.test_c4a_kit"),
     # --- K37 (ADK Stop test, 15 Dec): a ticket denied at Stop must refuse a late approve
     ("K37 a decided ticket can be decided again", LEDGER, 'raise TicketRefused("this ticket was already decided") from None',
      "pass", "tests.test_c4a_kit"),
