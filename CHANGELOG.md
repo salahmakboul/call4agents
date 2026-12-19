@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+**Fixed: `c4a.diff` / `call4agents replay diff` ignored what a tool call returned (#37, reported by krivonosoff161)**
+- `trace()` listed each started tool call by name and arguments only, so two recordings whose same call returned
+  different results compared as `same: True`, and so did a call that only started and one that finished with `None`.
+- Each tool step now carries `done` (the record holds its result) and `result` (that recorded result), and `diff`
+  compares both: a changed result differs at that step (`field: "result"`), an unfinished call differs from a finished
+  one (`field: "done"`). A recording and its offline replay still compare equal (K11). Kit checks K44a-c; two
+  mutation entries.
+
 **Fixed: a Python yes whose expiry fell on a whole second did not match in the JavaScript port**
 - Python signed such an expiry as `1765912345.0`; JavaScript reads it back as `1765912345` and signed that text, so
   the yes was refused (`ApprovalRequired`; nothing ran twice). It hit about 1 run in 1,000 and failed CI X5 once (16 Dec).
