@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+**Fixed: a false "the run record was deleted" warning when a second record is opened in the same folder (#40)**
+- The warning fired whenever a record file was missing but the folder's `secret` existed, so
+  `c4a.init("a.sqlite"); c4a.init("b.sqlite")` warned about `b.sqlite`, which had never existed.
+- The kit now keeps `secret.records` next to the secret: the file names of the records that secret was used with.
+  Only a missing record on that list is reported. In a folder from before this list, a missing record is reported
+  only when no other record file sits next to the secret. Production checks P21b (5 checks); four mutation entries.
+
 **Fixed: a Python yes whose expiry fell on a whole second did not match in the JavaScript port**
 - Python signed such an expiry as `1765912345.0`; JavaScript reads it back as `1765912345` and signed that text, so
   the yes was refused (`ApprovalRequired`; nothing ran twice). It hit about 1 run in 1,000 and failed CI X5 once (16 Dec).

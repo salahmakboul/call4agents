@@ -509,6 +509,52 @@ def main():
         if saved21 is not None:
             os.environ["C4A_SECRET"] = saved21
 
+    # P21b (#40): several records share one folder and its secret. A second record is new, not lost; a record the
+    # secret was used with is still reported when it disappears; folders from before the list keep a safe rule.
+    saved21b = os.environ.pop("C4A_SECRET", None)
+
+    def gone(*paths):
+        for q in paths:
+            for suffix in ("", "-wal", "-shm"):
+                if Path(str(q) + suffix).exists():
+                    os.remove(str(q) + suffix)
+
+    def opened(path):
+        found = lost_warnings(lambda: Ledger(str(path)))
+        opened21[-1]._conn().close()
+        return found
+    try:
+        d = Path(tempfile.mkdtemp(prefix="c4a-p21b-"))
+        a, b = d / "a.sqlite", d / "b.sqlite"
+        opened(a)
+        second = opened(b)
+        check("P21b a second record in the same folder is not reported as deleted (#40)", not second,
+              [str(x.message) for x in second])
+        gone(b)
+        again_b = opened(b)
+        check("P21b that second record, deleted later, is reported (its name is on the secret's list)",
+              len(again_b) == 1 and str(b) in str(again_b[0].message), [str(x.message) for x in again_b])
+        d2 = Path(tempfile.mkdtemp(prefix="c4a-p21b-old-"))
+        a2, b2 = d2 / "a.sqlite", d2 / "b.sqlite"
+        opened(a2)
+        os.remove(d2 / "secret.records")                 # a folder from before the list existed
+        sibling = opened(b2)
+        check("P21b old folder: a new record next to an existing one is not reported", not sibling,
+              [str(x.message) for x in sibling])
+        names = (d2 / "secret.records").read_text(encoding="utf-8").split()
+        check("P21b old folder: the first list also names the records already there", sorted(names) == ["a.sqlite", "b.sqlite"],
+              names)
+        d3 = Path(tempfile.mkdtemp(prefix="c4a-p21b-old1-"))
+        a3 = d3 / "a.sqlite"
+        opened(a3)
+        os.remove(d3 / "secret.records")
+        gone(a3)
+        alone = opened(a3)
+        check("P21b old folder: its only record deleted is still reported", len(alone) == 1, [str(x.message) for x in alone])
+    finally:
+        if saved21b is not None:
+            os.environ["C4A_SECRET"] = saved21b
+
     # P22: opening an EXISTING record only reads, so it does not wait for other writers (7 Dec, Windows CI: with 19
     # busy writers two openers waited 30 s and failed with "database is locked")
     p22 = tmp("p22.sqlite")
