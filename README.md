@@ -635,6 +635,7 @@ The details are in [CHANGELOG.md](CHANGELOG.md). If you use Call4Agents or the c
 - [docs/IDEMPOTENCY.md](docs/IDEMPOTENCY.md): idempotency keys and the exact retry rule
 - [docs/recipes/mcp_retries.md](docs/recipes/mcp_retries.md): an MCP client retries `tools/call`; the write tool runs once
 - [docs/recipes/queued_runs.md](docs/recipes/queued_runs.md): a tool starts a paid job and waits; a lost reply does not start a second job
+- [docs/recipes/ticket_then_replay.md](docs/recipes/ticket_then_replay.md): a ticket is decided, then the run is replayed; what the caller gets back at each step, and what the diff does not show
 - [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md): what the approval secret protects, and what it does not
 - [docs/APPROVERS.md](docs/APPROVERS.md): who may approve which tool (a check in your code, and what it does not cover)
 - [CHANGELOG.md](CHANGELOG.md) and [ROADMAP.md](ROADMAP.md)

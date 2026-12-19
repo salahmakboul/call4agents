@@ -1,0 +1,32 @@
+withdrawn A c4a key=new                      writes={1: 20}  worker2={'wrote': 20}  order_as_stated=20/20
+withdrawn A c4a_reconcile key=same           writes={1: 20}  worker2={'wrote': 20}  order_as_stated=20/20
+withdrawn B c4a key=new                      writes={0: 20}  worker2={'refused by record check': 20}  order_as_stated=20/20
+withdrawn B c4a_reconcile key=same           writes={0: 20}  worker2={'refused by record check': 20}  order_as_stated=20/20
+withdrawn B2 c4a key=new                     writes={1: 20}  worker2={'wrote': 20}  order_as_stated=20/20
+withdrawn B2 c4a_reconcile key=same          writes={1: 20}  worker2={'wrote': 20}  order_as_stated=20/20
+withdrawn C c4a key=new                      writes={0: 20}  worker2={'refused by outbox': 20}  order_as_stated=20/20
+withdrawn C c4a_reconcile key=same           writes={0: 20}  worker2={'refused by outbox': 20}  order_as_stated=20/20
+withdrawn C_gap c4a key=new                  writes={0: 20}  worker2={'refused by outbox': 20}  order_as_stated=20/20
+withdrawn C_gap c4a_reconcile key=same       writes={0: 20}  worker2={'refused by outbox': 20}  order_as_stated=20/20
+permitted A c4a key=new                      writes={1: 20}  worker2={'wrote': 20}  order_as_stated=20/20
+permitted A c4a_reconcile key=same           writes={1: 20}  worker2={'wrote': 20}  order_as_stated=20/20
+permitted B c4a key=new                      writes={1: 20}  worker2={'wrote': 20}  order_as_stated=20/20
+permitted B c4a_reconcile key=same           writes={1: 20}  worker2={'wrote': 20}  order_as_stated=20/20
+permitted B2 c4a key=new                     writes={1: 20}  worker2={'wrote': 20}  order_as_stated=20/20
+permitted B2 c4a_reconcile key=same          writes={1: 20}  worker2={'wrote': 20}  order_as_stated=20/20
+permitted C c4a key=new                      writes={1: 20}  worker2={'wrote': 20}  order_as_stated=20/20
+permitted C c4a_reconcile key=same           writes={1: 20}  worker2={'wrote': 20}  order_as_stated=20/20
+permitted C_gap c4a key=new                  writes={1: 20}  worker2={'wrote': 20}  order_as_stated=20/20
+permitted C_gap c4a_reconcile key=same       writes={1: 20}  worker2={'wrote': 20}  order_as_stated=20/20
+MUT B_without_check B c4a key=new            writes={1: 20}  worker2={'wrote': 20}  order_as_stated=20/20
+MUT B_without_check B c4a_reconcile key=same writes={1: 20}  worker2={'wrote': 20}  order_as_stated=20/20
+MUT C_without_where_not_exists C c4a key=new writes={1: 20}  worker2={'wrote': 20}  order_as_stated=20/20
+MUT C_without_where_not_exists C c4a_reconcile key=same writes={1: 20}  worker2={'wrote': 20}  order_as_stated=20/20
+MUT C_without_where_not_exists C_gap c4a key=new writes={1: 20}  worker2={'wrote': 20}  order_as_stated=20/20
+MUT C_without_where_not_exists C_gap c4a_reconcile key=same writes={1: 20}  worker2={'wrote': 20}  order_as_stated=20/20
+MUT noop_control B c4a key=new               writes={0: 20}  worker2={'refused by record check': 20}  order_as_stated=20/20
+MUT noop_control B c4a_reconcile key=same    writes={0: 20}  worker2={'refused by record check': 20}  order_as_stated=20/20
+MUT noop_control C c4a key=new               writes={0: 20}  worker2={'refused by outbox': 20}  order_as_stated=20/20
+MUT noop_control C c4a_reconcile key=same    writes={0: 20}  worker2={'refused by outbox': 20}  order_as_stated=20/20
+MUT noop_control C_gap c4a key=new           writes={0: 20}  worker2={'refused by outbox': 20}  order_as_stated=20/20
+MUT noop_control C_gap c4a_reconcile key=same writes={0: 20}  worker2={'refused by outbox': 20}  order_as_stated=20/20

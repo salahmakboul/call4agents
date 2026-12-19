@@ -122,28 +122,37 @@ def recorded(fn: Optional[Callable] = None, *, name: Optional[str] = None,
 
 
 def trace(path: str, run_id: Optional[str] = None) -> List[Dict[str, Any]]:
-    """The comparable steps of a run: model calls and finished effects, in order."""
+    """The comparable steps of a run, in order: model calls (name, args, result) and started effects (name, args,
+    done, result). An effect's "done" is True only if the record holds its result (tool_done for that action), and
+    "result" is that recorded result (None while it is not done), so a started-but-unfinished call and one that
+    finished with None differ, and so do two finished calls with different results (issue #37, krivonosoff161)."""
     conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
     try:
-        rows = conn.execute("SELECT run_id, kind, payload FROM entries WHERE kind IN ('llm_call', 'tool_intent', "
+        rows = conn.execute("SELECT run_id, kind, key, payload FROM entries WHERE kind IN ('llm_call', 'tool_intent', "
                             "'tool_done') " + ("AND run_id = ? " if run_id else "") + "ORDER BY seq",
                             (run_id,) if run_id else ()).fetchall()
     finally:
         conn.close()
+    done: Dict[str, Any] = {}                 # action key -> payload of its first tool_done
+    for rid, kind, key, payload in rows:
+        if kind == "tool_done" and key not in done:
+            done[key] = json.loads(payload) if payload else {}
     steps = []
-    for rid, kind, payload in rows:
+    for rid, kind, key, payload in rows:
         p = json.loads(payload) if payload else {}
         if kind == "llm_call":
             steps.append({"run": rid, "step": "model", "name": p["name"], "args": p["args"], "result": p["result"]})
         elif kind == "tool_intent":
-            steps.append({"run": rid, "step": "tool", "name": p.get("tool"), "args": p.get("args")})
+            finished = done.get(key.rsplit("#", 1)[0])           # intent key = action key + "#attempt"
+            steps.append({"run": rid, "step": "tool", "name": p.get("tool"), "args": p.get("args"),
+                          "done": finished is not None, "result": (finished or {}).get("result")})
     return steps
 
 
 def diff(path_a: str, path_b: str, run_id: Optional[str] = None) -> Dict[str, Any]:
     a, b = trace(path_a, run_id), trace(path_b, run_id)
     for i, (x, y) in enumerate(zip(a, b)):
-        for field in ("step", "name", "args", "result"):
+        for field in ("step", "name", "args", "done", "result"):
             if x.get(field) != y.get(field):
                 return {"same": False, "first_difference": i + 1, "field": field, "a": x, "b": y,
                         "steps_a": len(a), "steps_b": len(b)}
