@@ -1044,6 +1044,63 @@ def k34():
           (out, tries))
 
 
+def k36():
+    """K36 (weekly property run, 14 Dec, seed 1773622101): text that is not valid Unicode, and a damaged done row.
+    K36a: a lone surrogate (json.loads gives one for "\\ud800") in an argument, a run id or a tool name raised
+    UnicodeEncodeError from the record; now a TypeError that says why, before anything is written, and nothing runs.
+    K36b: a tool_done row whose payload is NULL made the next call fail with "'NoneType' object is not
+    subscriptable"; now LedgerError naming the row, and the done call still does not run again."""
+    import sqlite3
+    from call4agents.ledger import LedgerError, effect_key
+    lg = fresh()
+    ran = []
+
+    @c4a.effect(name="k36.send")
+    def send(text):
+        ran.append(text)
+        return "sent"
+
+    bad = json.loads('"x\\ud800"')
+    said = []
+    for args in ({"text": bad}, {"text": {"k": [bad]}}):
+        try:
+            with c4a.run("k36a"):
+                send(**args)
+            said.append("returned")
+        except TypeError as exc:      # the message names the part that is wrong: here the arguments
+            said.append("TypeError" if str(exc).startswith("arguments contain text that is not valid Unicode")
+                        else repr(exc)[:80])
+        except Exception as exc:   # noqa: BLE001
+            said.append(repr(exc)[:80])
+    try:
+        effect_key("k36\ud800", "k36.send", {})
+        said.append("returned")
+    except TypeError as exc:
+        said.append("TypeError" if str(exc).startswith("the run id") and "not valid Unicode" in str(exc)
+                    else repr(exc)[:80])
+    with c4a.run("k36a"):
+        plain = send("x \u00e9 \u2713")
+    rows = sqlite3.connect(lg.path).execute("SELECT COUNT(*) FROM entries WHERE run_id = 'k36a'").fetchone()[0]
+    check("K36a a lone surrogate in arguments or a run id is a clear TypeError; nothing runs or is written for it",
+          said == ["TypeError"] * 3 and ran == ["x \u00e9 \u2713"] and plain == "sent" and rows == 2, (said, ran, rows))
+
+    with c4a.run("k36b"):
+        send("once")
+    db = sqlite3.connect(lg.path)
+    db.execute("UPDATE entries SET payload = NULL WHERE kind = 'tool_done' AND run_id = 'k36b'")
+    db.commit()
+    db.close()
+    before = len(ran)
+    try:
+        with c4a.run("k36b"):
+            send("once")
+        got = "returned"
+    except LedgerError as exc:
+        got = "LedgerError" if "no payload" in str(exc) else repr(exc)
+    except Exception as exc:   # noqa: BLE001
+        got = repr(exc)[:80]
+    check("K36b a done row with no payload is LedgerError naming the row, and the done call does not run again",
+          got == "LedgerError" and len(ran) == before, (got, len(ran) - before))
 def k37():
     """K37 (docs/APPROVERS.md "A yes after Stop", 15 Dec; the shape of google/adk-python #8614): the record has no
     "run stopped" state. K37a: with approve/deny the latest answer wins, so a "no" recorded at Stop is cancelled by
@@ -2597,6 +2654,7 @@ def main():
     k33()
     k34()
     k35()
+    k36()
     k37()
     k43()
     k44()

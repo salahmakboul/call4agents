@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+**Fix (found by the weekly long property run, 14 Dec, seed 1773622101): three findings**
+- Text that is not valid Unicode (a lone surrogate such as `"\ud800"`) in the arguments, the run id or the tool
+  name crashed with a bare `UnicodeEncodeError` from the key hash. Now it raises a `TypeError` that names the cause
+  and how to clean the text, before anything is written. Keys of valid text do not change (3000 random argument
+  sets give the same keys before and after; the stored format is unchanged).
+- A damaged record with a `tool_done` (or other result-carrying) row whose payload is NULL gave
+  `TypeError: 'NoneType' object is not subscriptable`. Now it raises `LedgerError` naming the row and saying to run
+  `call4agents verify`; the finished call still does not run again.
+- The property test itself drew a pick from a pool whose size changed between runs, so Hypothesis reported
+  "Inconsistent data generation". It now always draws a fixed-range number. Test only, no library change.
+- Measured: the same seed went from 3 FAILED to all passed (606 machine examples, 3001 damaged files).
+  Kit checks K36a/K36b; 3 mutations caught, no-op control missed.
+
 **Fixed: a false "the run record was deleted" warning when a second record is opened in the same folder (#40)**
 - The warning fired whenever a record file was missing but the folder's `secret` existed, so
   `c4a.init("a.sqlite"); c4a.init("b.sqlite")` warned about `b.sqlite`, which had never existed.
