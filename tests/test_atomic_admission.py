@@ -134,8 +134,11 @@ class AtomicAdmission(unittest.TestCase):
         self.lg.append(self.run_id, "tool_intent", intent_key(effect),
                        {"tool": "atomic.pay", "args": args})
         self.lg.record_denial(self.run_id, "atomic.pay", args)
-        with c4a.run(self.run_id), self.assertRaises(c4a.ApprovalRequired):
+        # Since the jbrenes76 change (Discussion #2): the started attempt is in doubt (it may have run), so with no
+        # reconcile= it says so; it never runs again under the old yes.
+        with c4a.run(self.run_id), self.assertRaises(c4a.EffectInDoubt):
             self.pay(10, c4a_key="in-doubt")
+        self.assertEqual(self.calls, [])
         self.assertEqual(self.calls, [])
         self.assertEqual(self.lg.count("tool_intent", intent_key(effect)), 1)
 

@@ -2231,6 +2231,44 @@ def main():
     ran, paid_ctrl = in_doubt_retry(False)
     check("K17c a no stops the retry of an in-doubt approved action (control: without the no it retries once)",
           stopped and paid_no == [] and not ran and paid_ctrl == [(10, "alice")], (stopped, paid_no, ran, paid_ctrl))
+
+    # K17e-g (jbrenes76, Discussion #2, 19 Dec 2026): a no recorded while the process was down separates the
+    # past from the future. The payment that already happened is still found by reconcile= and recorded (no
+    # second payment); one that did not happen is refused; "cannot tell" stays in doubt. Nothing runs again.
+    def denied_in_doubt(found):
+        lg = fresh()
+        paid.clear()
+        rid = f"k17e-{found!r}"
+        with c4a.run(rid):                              # the process died DURING the approved payment
+            c4a.approve(pay, amount=10, to="alice")
+            from call4agents.ledger import effect_key as _ek, intent_key as _ik
+            k = _ek(rid, pay.c4a_name, {"amount": 10, "to": "alice"})
+            assert lg.claim_approved(rid, pay.c4a_name, {"amount": 10, "to": "alice"}, k, _ik(k, 1),
+                                     {"tool": pay.c4a_name}) is True
+            c4a.deny(pay, amount=10, to="alice")         # the human says no while the agent is down
+            pay_rc = c4a.effect(lambda amount, to: paid.append((amount, to)), approval=True, name=pay.c4a_name,
+                                reconcile=lambda **a: found, wait=0.05)
+            outs = []
+            for _ in range(2):
+                try:
+                    outs.append(pay_rc(amount=10, to="alice"))
+                except c4a.ApprovalRequired:
+                    outs.append("ApprovalRequired")
+                except c4a.EffectInDoubt:
+                    outs.append("EffectInDoubt")
+            return outs, list(paid), lg.latest("tool_done", k) is not None
+    receipt = {"id": "pay_1"}
+    outs_found, paid_found, done_found = denied_in_doubt(receipt)
+    check("K17e a no while the agent was down: a payment that DID happen is reconciled and recorded, not repeated",
+          outs_found == [receipt, receipt] and paid_found == [] and done_found, (outs_found, paid_found, done_found))
+    outs_none, paid_none, done_none = denied_in_doubt(None)
+    check("K17f a no while the agent was down: a payment that did NOT happen is refused, also when retried",
+          outs_none == ["ApprovalRequired", "ApprovalRequired"] and paid_none == [] and not done_none,
+          (outs_none, paid_none, done_none))
+    outs_unk, paid_unk, done_unk = denied_in_doubt(c4a.UNKNOWN)
+    check("K17g a no while the agent was down: 'cannot tell' stays in doubt and runs nothing",
+          outs_unk == ["EffectInDoubt", "EffectInDoubt"] and paid_unk == [] and not done_unk,
+          (outs_unk, paid_unk, done_unk))
     import threading as _th
     fresh()
     paid.clear()

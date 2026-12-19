@@ -32,6 +32,8 @@ MUTATIONS = [
     ("K17 a yes is never spent", LEDGER, 'self._insert(conn, run_id, "approval_used",', 'self._insert(conn, run_id, "approval_used_x",', "tests.test_c4a_kit"),
     ("K17 a no is ignored", LEDGER, 'denied = max(self._matching_in(conn, run_id, tool, args, "denial"), default=0)', "denied = 0", "tests.test_c4a_kit"),
     ("K17 no deny check when in doubt", LEDGER, 'if (denied > spent["seq"] or', "if (False or", "tests.test_c4a_kit"),
+    ("K17e a no blocks reconciling the past again", LEDGER, 'if denied > spent["seq"] and self._latest_in(conn, "tool_intent", key) is not None:', "if False:", "tests.test_c4a_kit"),
+    ("K17f the past-clause also admits new attempts", LEDGER, 'if denied > spent["seq"] and self._latest_in(conn, "tool_intent", key) is not None:', 'if denied > spent["seq"]:', "tests.test_c4a_kit"),
     ("K17 no unique index on a use", LEDGER, "CREATE UNIQUE INDEX IF NOT EXISTS one_use", "CREATE INDEX IF NOT EXISTS one_use", "tests.test_atomic_admission"),
     # --- K18: bugs found by an outside tester
     ("K18 keys from str() again", LEDGER, "default=_stable)", "default=str)", "tests.test_c4a_kit"),

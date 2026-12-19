@@ -563,6 +563,11 @@ class Ledger:
                 approvals = list(expires)
                 if spent is not None:
                     if (denied > spent["seq"] or spent["payload"]["approval"] not in approvals):
+                        # A no after the yes refuses every NEW attempt. An attempt that already started may have
+                        # happened: its resume may still ask reconcile= and record what happened (the past),
+                        # but never runs it again; "not done" closes it and the next attempt is refused here.
+                        if denied > spent["seq"] and self._latest_in(conn, "tool_intent", key) is not None:
+                            return False
                         return None
                 if self._latest_in(conn, "tool_intent", key) is not None:
                     return False
