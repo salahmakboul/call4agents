@@ -233,8 +233,9 @@ class Ledger:
         # The kit writes `secret` only after the record exists, so a secret with no record next to it means the record
         # was deleted or moved. A new empty record is opened (approvals then fail closed: every earlier yes and ticket
         # is gone), but the history of finished actions is gone too, so an action without approval can run again.
-        # Say so loudly instead of starting over in silence (own FOS check, 8 Dec).
-        record_lost = not self.path.exists() and (self.path.parent / "secret").exists()
+        # Say so loudly instead of starting over in silence (own FOS check, 8 Dec). Several records can share one folder
+        # and its secret, so only a record this secret was used with before counts as lost (#40).
+        record_lost = not self.path.exists() and (self.path.parent / "secret").exists() and self._used_here()
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self._lock = threading.Lock()
         self._local = threading.local()
@@ -249,6 +250,7 @@ class Ledger:
         if len(self.secret) < 16:
             warnings.warn("the approval secret is shorter than 16 bytes: fine for tests, too weak for production",
                           stacklevel=3)
+        self._remember_record()
         if record_lost:
             warnings.warn(f"{self.path} is missing but its secret file is still there: the run record was deleted or "
                           "moved, and a NEW EMPTY record was started. Earlier approvals and tickets no longer count "
@@ -257,6 +259,50 @@ class Ledger:
                           stacklevel=3)
         env_old = os.environ.get("C4A_OLD_SECRETS", "")
         self.old_secrets = list(old_secrets or []) + [x.encode() for x in env_old.split(",") if x]
+
+    _RECORDS = "secret.records"        # next to `secret`: the file names of the records it was used with (#40)
+
+    def _siblings(self) -> List[str]:
+        """Other record files next to this one (same suffix), for folders from before the list existed."""
+        try:
+            return [x.name for x in self.path.parent.iterdir()
+                    if x.name != self.path.name and x.suffix == self.path.suffix and x.is_file()]
+        except OSError:
+            return []
+
+    def _used_here(self) -> bool:
+        """Was THIS record file opened with the folder's secret before? A folder from before the list existed
+        counts the record as lost only when no other record file sits next to the secret (#40)."""
+        reg = self.path.parent / self._RECORDS
+        try:
+            names = reg.read_text(encoding="utf-8").splitlines()
+        except FileNotFoundError:
+            return not self._siblings()
+        except OSError:
+            return True                       # cannot read the list: keep the loud warning
+        return self.path.name in names
+
+    def _remember_record(self) -> None:
+        """Add this record's file name to the list next to the secret (first time: also the records already there).
+        One appended line per name; a duplicate line from two processes at once is harmless."""
+        if not (self.path.parent / "secret").exists():
+            return
+        reg = self.path.parent / self._RECORDS
+        try:
+            try:
+                names = reg.read_text(encoding="utf-8").splitlines()
+            except FileNotFoundError:
+                names = []
+                new = [self.path.name] + sorted(self._siblings())
+            else:
+                new = [self.path.name]
+            new = [n for n in new if n not in names]
+            if new:
+                fd = os.open(reg, os.O_WRONLY | os.O_CREAT | os.O_APPEND | getattr(os, "O_BINARY", 0), 0o600)
+                with os.fdopen(fd, "wb") as f:
+                    f.write("".join(n + "\n" for n in new).encode("utf-8"))
+        except OSError:
+            pass                              # a read-only folder: the warning falls back to the sibling rule
 
     def _setup_when_free(self, patience: float = 30.0) -> None:
         """Processes that open a new record together can get "database is locked" at once: switching to WAL

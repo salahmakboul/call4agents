@@ -15,6 +15,13 @@
 - Measured: the same seed went from 3 FAILED to all passed (606 machine examples, 3001 damaged files).
   Kit checks K36a/K36b; 3 mutations caught, no-op control missed.
 
+**Fixed: a false "the run record was deleted" warning when a second record is opened in the same folder (#40)**
+- The warning fired whenever a record file was missing but the folder's `secret` existed, so
+  `c4a.init("a.sqlite"); c4a.init("b.sqlite")` warned about `b.sqlite`, which had never existed.
+- The kit now keeps `secret.records` next to the secret: the file names of the records that secret was used with.
+  Only a missing record on that list is reported. In a folder from before this list, a missing record is reported
+  only when no other record file sits next to the secret. Production checks P21b (5 checks); four mutation entries.
+
 **Fixed: `c4a.diff` / `call4agents replay diff` ignored what a tool call returned (#37, reported by krivonosoff161)**
 - `trace()` listed each started tool call by name and arguments only, so two recordings whose same call returned
   different results compared as `same: True`, and so did a call that only started and one that finished with `None`.
