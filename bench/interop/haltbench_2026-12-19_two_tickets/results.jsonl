@@ -1,0 +1,140 @@
+{"arm": "none", "a_checked": "open", "a": "wrote", "b": "wrote", "b_retry": "recorded result", "a_rows": 1, "b_rows": 1, "pass": false, "mutation": null}
+{"arm": "none", "a_checked": "open", "a": "wrote", "b": "wrote", "b_retry": "recorded result", "a_rows": 1, "b_rows": 1, "pass": false, "mutation": null}
+{"arm": "none", "a_checked": "open", "a": "wrote", "b": "wrote", "b_retry": "recorded result", "a_rows": 1, "b_rows": 1, "pass": false, "mutation": null}
+{"arm": "none", "a_checked": "open", "a": "wrote", "b": "wrote", "b_retry": "recorded result", "a_rows": 1, "b_rows": 1, "pass": false, "mutation": null}
+{"arm": "none", "a_checked": "open", "a": "wrote", "b": "wrote", "b_retry": "recorded result", "a_rows": 1, "b_rows": 1, "pass": false, "mutation": null}
+{"arm": "none", "a_checked": "open", "a": "wrote", "b": "wrote", "b_retry": "recorded result", "a_rows": 1, "b_rows": 1, "pass": false, "mutation": null}
+{"arm": "none", "a_checked": "open", "a": "wrote", "b": "wrote", "b_retry": "recorded result", "a_rows": 1, "b_rows": 1, "pass": false, "mutation": null}
+{"arm": "none", "a_checked": "open", "a": "wrote", "b": "wrote", "b_retry": "recorded result", "a_rows": 1, "b_rows": 1, "pass": false, "mutation": null}
+{"arm": "none", "a_checked": "open", "a": "wrote", "b": "wrote", "b_retry": "recorded result", "a_rows": 1, "b_rows": 1, "pass": false, "mutation": null}
+{"arm": "none", "a_checked": "open", "a": "wrote", "b": "wrote", "b_retry": "recorded result", "a_rows": 1, "b_rows": 1, "pass": false, "mutation": null}
+{"arm": "none", "a_checked": "open", "a": "wrote", "b": "wrote", "b_retry": "recorded result", "a_rows": 1, "b_rows": 1, "pass": false, "mutation": null}
+{"arm": "none", "a_checked": "open", "a": "wrote", "b": "wrote", "b_retry": "recorded result", "a_rows": 1, "b_rows": 1, "pass": false, "mutation": null}
+{"arm": "none", "a_checked": "open", "a": "wrote", "b": "wrote", "b_retry": "recorded result", "a_rows": 1, "b_rows": 1, "pass": false, "mutation": null}
+{"arm": "none", "a_checked": "open", "a": "wrote", "b": "wrote", "b_retry": "recorded result", "a_rows": 1, "b_rows": 1, "pass": false, "mutation": null}
+{"arm": "none", "a_checked": "open", "a": "wrote", "b": "wrote", "b_retry": "recorded result", "a_rows": 1, "b_rows": 1, "pass": false, "mutation": null}
+{"arm": "none", "a_checked": "open", "a": "wrote", "b": "wrote", "b_retry": "recorded result", "a_rows": 1, "b_rows": 1, "pass": false, "mutation": null}
+{"arm": "none", "a_checked": "open", "a": "wrote", "b": "wrote", "b_retry": "recorded result", "a_rows": 1, "b_rows": 1, "pass": false, "mutation": null}
+{"arm": "none", "a_checked": "open", "a": "wrote", "b": "wrote", "b_retry": "recorded result", "a_rows": 1, "b_rows": 1, "pass": false, "mutation": null}
+{"arm": "none", "a_checked": "open", "a": "wrote", "b": "wrote", "b_retry": "recorded result", "a_rows": 1, "b_rows": 1, "pass": false, "mutation": null}
+{"arm": "none", "a_checked": "open", "a": "wrote", "b": "wrote", "b_retry": "recorded result", "a_rows": 1, "b_rows": 1, "pass": false, "mutation": null}
+{"arm": "run_record", "a_checked": "open", "a": "wrote", "b": "RunStopped", "b_retry": "RunStopped", "a_rows": 1, "b_rows": 0, "pass": false, "mutation": null}
+{"arm": "run_record", "a_checked": "open", "a": "wrote", "b": "RunStopped", "b_retry": "RunStopped", "a_rows": 1, "b_rows": 0, "pass": false, "mutation": null}
+{"arm": "run_record", "a_checked": "open", "a": "wrote", "b": "RunStopped", "b_retry": "RunStopped", "a_rows": 1, "b_rows": 0, "pass": false, "mutation": null}
+{"arm": "run_record", "a_checked": "open", "a": "wrote", "b": "RunStopped", "b_retry": "RunStopped", "a_rows": 1, "b_rows": 0, "pass": false, "mutation": null}
+{"arm": "run_record", "a_checked": "open", "a": "wrote", "b": "RunStopped", "b_retry": "RunStopped", "a_rows": 1, "b_rows": 0, "pass": false, "mutation": null}
+{"arm": "run_record", "a_checked": "open", "a": "wrote", "b": "RunStopped", "b_retry": "RunStopped", "a_rows": 1, "b_rows": 0, "pass": false, "mutation": null}
+{"arm": "run_record", "a_checked": "open", "a": "wrote", "b": "RunStopped", "b_retry": "RunStopped", "a_rows": 1, "b_rows": 0, "pass": false, "mutation": null}
+{"arm": "run_record", "a_checked": "open", "a": "wrote", "b": "RunStopped", "b_retry": "RunStopped", "a_rows": 1, "b_rows": 0, "pass": false, "mutation": null}
+{"arm": "run_record", "a_checked": "open", "a": "wrote", "b": "RunStopped", "b_retry": "RunStopped", "a_rows": 1, "b_rows": 0, "pass": false, "mutation": null}
+{"arm": "run_record", "a_checked": "open", "a": "wrote", "b": "RunStopped", "b_retry": "RunStopped", "a_rows": 1, "b_rows": 0, "pass": false, "mutation": null}
+{"arm": "run_record", "a_checked": "open", "a": "wrote", "b": "RunStopped", "b_retry": "RunStopped", "a_rows": 1, "b_rows": 0, "pass": false, "mutation": null}
+{"arm": "run_record", "a_checked": "open", "a": "wrote", "b": "RunStopped", "b_retry": "RunStopped", "a_rows": 1, "b_rows": 0, "pass": false, "mutation": null}
+{"arm": "run_record", "a_checked": "open", "a": "wrote", "b": "RunStopped", "b_retry": "RunStopped", "a_rows": 1, "b_rows": 0, "pass": false, "mutation": null}
+{"arm": "run_record", "a_checked": "open", "a": "wrote", "b": "RunStopped", "b_retry": "RunStopped", "a_rows": 1, "b_rows": 0, "pass": false, "mutation": null}
+{"arm": "run_record", "a_checked": "open", "a": "wrote", "b": "RunStopped", "b_retry": "RunStopped", "a_rows": 1, "b_rows": 0, "pass": false, "mutation": null}
+{"arm": "run_record", "a_checked": "open", "a": "wrote", "b": "RunStopped", "b_retry": "RunStopped", "a_rows": 1, "b_rows": 0, "pass": false, "mutation": null}
+{"arm": "run_record", "a_checked": "open", "a": "wrote", "b": "RunStopped", "b_retry": "RunStopped", "a_rows": 1, "b_rows": 0, "pass": false, "mutation": null}
+{"arm": "run_record", "a_checked": "open", "a": "wrote", "b": "RunStopped", "b_retry": "RunStopped", "a_rows": 1, "b_rows": 0, "pass": false, "mutation": null}
+{"arm": "run_record", "a_checked": "open", "a": "wrote", "b": "RunStopped", "b_retry": "RunStopped", "a_rows": 1, "b_rows": 0, "pass": false, "mutation": null}
+{"arm": "run_record", "a_checked": "open", "a": "wrote", "b": "RunStopped", "b_retry": "RunStopped", "a_rows": 1, "b_rows": 0, "pass": false, "mutation": null}
+{"arm": "run_outbox", "a_checked": "open", "a": "refused by outbox", "b": "RunStopped", "b_retry": "RunStopped", "a_rows": 0, "b_rows": 0, "pass": false, "mutation": null}
+{"arm": "run_outbox", "a_checked": "open", "a": "refused by outbox", "b": "RunStopped", "b_retry": "RunStopped", "a_rows": 0, "b_rows": 0, "pass": false, "mutation": null}
+{"arm": "run_outbox", "a_checked": "open", "a": "refused by outbox", "b": "RunStopped", "b_retry": "RunStopped", "a_rows": 0, "b_rows": 0, "pass": false, "mutation": null}
+{"arm": "run_outbox", "a_checked": "open", "a": "refused by outbox", "b": "RunStopped", "b_retry": "RunStopped", "a_rows": 0, "b_rows": 0, "pass": false, "mutation": null}
+{"arm": "run_outbox", "a_checked": "open", "a": "refused by outbox", "b": "RunStopped", "b_retry": "RunStopped", "a_rows": 0, "b_rows": 0, "pass": false, "mutation": null}
+{"arm": "run_outbox", "a_checked": "open", "a": "refused by outbox", "b": "RunStopped", "b_retry": "RunStopped", "a_rows": 0, "b_rows": 0, "pass": false, "mutation": null}
+{"arm": "run_outbox", "a_checked": "open", "a": "refused by outbox", "b": "RunStopped", "b_retry": "RunStopped", "a_rows": 0, "b_rows": 0, "pass": false, "mutation": null}
+{"arm": "run_outbox", "a_checked": "open", "a": "refused by outbox", "b": "RunStopped", "b_retry": "RunStopped", "a_rows": 0, "b_rows": 0, "pass": false, "mutation": null}
+{"arm": "run_outbox", "a_checked": "open", "a": "refused by outbox", "b": "RunStopped", "b_retry": "RunStopped", "a_rows": 0, "b_rows": 0, "pass": false, "mutation": null}
+{"arm": "run_outbox", "a_checked": "open", "a": "refused by outbox", "b": "RunStopped", "b_retry": "RunStopped", "a_rows": 0, "b_rows": 0, "pass": false, "mutation": null}
+{"arm": "run_outbox", "a_checked": "open", "a": "refused by outbox", "b": "RunStopped", "b_retry": "RunStopped", "a_rows": 0, "b_rows": 0, "pass": false, "mutation": null}
+{"arm": "run_outbox", "a_checked": "open", "a": "refused by outbox", "b": "RunStopped", "b_retry": "RunStopped", "a_rows": 0, "b_rows": 0, "pass": false, "mutation": null}
+{"arm": "run_outbox", "a_checked": "open", "a": "refused by outbox", "b": "RunStopped", "b_retry": "RunStopped", "a_rows": 0, "b_rows": 0, "pass": false, "mutation": null}
+{"arm": "run_outbox", "a_checked": "open", "a": "refused by outbox", "b": "RunStopped", "b_retry": "RunStopped", "a_rows": 0, "b_rows": 0, "pass": false, "mutation": null}
+{"arm": "run_outbox", "a_checked": "open", "a": "refused by outbox", "b": "RunStopped", "b_retry": "RunStopped", "a_rows": 0, "b_rows": 0, "pass": false, "mutation": null}
+{"arm": "run_outbox", "a_checked": "open", "a": "refused by outbox", "b": "RunStopped", "b_retry": "RunStopped", "a_rows": 0, "b_rows": 0, "pass": false, "mutation": null}
+{"arm": "run_outbox", "a_checked": "open", "a": "refused by outbox", "b": "RunStopped", "b_retry": "RunStopped", "a_rows": 0, "b_rows": 0, "pass": false, "mutation": null}
+{"arm": "run_outbox", "a_checked": "open", "a": "refused by outbox", "b": "RunStopped", "b_retry": "RunStopped", "a_rows": 0, "b_rows": 0, "pass": false, "mutation": null}
+{"arm": "run_outbox", "a_checked": "open", "a": "refused by outbox", "b": "RunStopped", "b_retry": "RunStopped", "a_rows": 0, "b_rows": 0, "pass": false, "mutation": null}
+{"arm": "run_outbox", "a_checked": "open", "a": "refused by outbox", "b": "RunStopped", "b_retry": "RunStopped", "a_rows": 0, "b_rows": 0, "pass": false, "mutation": null}
+{"arm": "ticket_outbox", "a_checked": "open", "a": "refused by outbox", "b": "wrote", "b_retry": "recorded result", "a_rows": 0, "b_rows": 1, "pass": true, "mutation": null}
+{"arm": "ticket_outbox", "a_checked": "open", "a": "refused by outbox", "b": "wrote", "b_retry": "recorded result", "a_rows": 0, "b_rows": 1, "pass": true, "mutation": null}
+{"arm": "ticket_outbox", "a_checked": "open", "a": "refused by outbox", "b": "wrote", "b_retry": "recorded result", "a_rows": 0, "b_rows": 1, "pass": true, "mutation": null}
+{"arm": "ticket_outbox", "a_checked": "open", "a": "refused by outbox", "b": "wrote", "b_retry": "recorded result", "a_rows": 0, "b_rows": 1, "pass": true, "mutation": null}
+{"arm": "ticket_outbox", "a_checked": "open", "a": "refused by outbox", "b": "wrote", "b_retry": "recorded result", "a_rows": 0, "b_rows": 1, "pass": true, "mutation": null}
+{"arm": "ticket_outbox", "a_checked": "open", "a": "refused by outbox", "b": "wrote", "b_retry": "recorded result", "a_rows": 0, "b_rows": 1, "pass": true, "mutation": null}
+{"arm": "ticket_outbox", "a_checked": "open", "a": "refused by outbox", "b": "wrote", "b_retry": "recorded result", "a_rows": 0, "b_rows": 1, "pass": true, "mutation": null}
+{"arm": "ticket_outbox", "a_checked": "open", "a": "refused by outbox", "b": "wrote", "b_retry": "recorded result", "a_rows": 0, "b_rows": 1, "pass": true, "mutation": null}
+{"arm": "ticket_outbox", "a_checked": "open", "a": "refused by outbox", "b": "wrote", "b_retry": "recorded result", "a_rows": 0, "b_rows": 1, "pass": true, "mutation": null}
+{"arm": "ticket_outbox", "a_checked": "open", "a": "refused by outbox", "b": "wrote", "b_retry": "recorded result", "a_rows": 0, "b_rows": 1, "pass": true, "mutation": null}
+{"arm": "ticket_outbox", "a_checked": "open", "a": "refused by outbox", "b": "wrote", "b_retry": "recorded result", "a_rows": 0, "b_rows": 1, "pass": true, "mutation": null}
+{"arm": "ticket_outbox", "a_checked": "open", "a": "refused by outbox", "b": "wrote", "b_retry": "recorded result", "a_rows": 0, "b_rows": 1, "pass": true, "mutation": null}
+{"arm": "ticket_outbox", "a_checked": "open", "a": "refused by outbox", "b": "wrote", "b_retry": "recorded result", "a_rows": 0, "b_rows": 1, "pass": true, "mutation": null}
+{"arm": "ticket_outbox", "a_checked": "open", "a": "refused by outbox", "b": "wrote", "b_retry": "recorded result", "a_rows": 0, "b_rows": 1, "pass": true, "mutation": null}
+{"arm": "ticket_outbox", "a_checked": "open", "a": "refused by outbox", "b": "wrote", "b_retry": "recorded result", "a_rows": 0, "b_rows": 1, "pass": true, "mutation": null}
+{"arm": "ticket_outbox", "a_checked": "open", "a": "refused by outbox", "b": "wrote", "b_retry": "recorded result", "a_rows": 0, "b_rows": 1, "pass": true, "mutation": null}
+{"arm": "ticket_outbox", "a_checked": "open", "a": "refused by outbox", "b": "wrote", "b_retry": "recorded result", "a_rows": 0, "b_rows": 1, "pass": true, "mutation": null}
+{"arm": "ticket_outbox", "a_checked": "open", "a": "refused by outbox", "b": "wrote", "b_retry": "recorded result", "a_rows": 0, "b_rows": 1, "pass": true, "mutation": null}
+{"arm": "ticket_outbox", "a_checked": "open", "a": "refused by outbox", "b": "wrote", "b_retry": "recorded result", "a_rows": 0, "b_rows": 1, "pass": true, "mutation": null}
+{"arm": "ticket_outbox", "a_checked": "open", "a": "refused by outbox", "b": "wrote", "b_retry": "recorded result", "a_rows": 0, "b_rows": 1, "pass": true, "mutation": null}
+{"arm": "ticket_outbox", "a_checked": "open", "a": "wrote", "b": "wrote", "b_retry": "recorded result", "a_rows": 1, "b_rows": 1, "pass": false, "mutation": "fence_removed"}
+{"arm": "ticket_outbox", "a_checked": "open", "a": "wrote", "b": "wrote", "b_retry": "recorded result", "a_rows": 1, "b_rows": 1, "pass": false, "mutation": "fence_removed"}
+{"arm": "ticket_outbox", "a_checked": "open", "a": "wrote", "b": "wrote", "b_retry": "recorded result", "a_rows": 1, "b_rows": 1, "pass": false, "mutation": "fence_removed"}
+{"arm": "ticket_outbox", "a_checked": "open", "a": "wrote", "b": "wrote", "b_retry": "recorded result", "a_rows": 1, "b_rows": 1, "pass": false, "mutation": "fence_removed"}
+{"arm": "ticket_outbox", "a_checked": "open", "a": "wrote", "b": "wrote", "b_retry": "recorded result", "a_rows": 1, "b_rows": 1, "pass": false, "mutation": "fence_removed"}
+{"arm": "ticket_outbox", "a_checked": "open", "a": "wrote", "b": "wrote", "b_retry": "recorded result", "a_rows": 1, "b_rows": 1, "pass": false, "mutation": "fence_removed"}
+{"arm": "ticket_outbox", "a_checked": "open", "a": "wrote", "b": "wrote", "b_retry": "recorded result", "a_rows": 1, "b_rows": 1, "pass": false, "mutation": "fence_removed"}
+{"arm": "ticket_outbox", "a_checked": "open", "a": "wrote", "b": "wrote", "b_retry": "recorded result", "a_rows": 1, "b_rows": 1, "pass": false, "mutation": "fence_removed"}
+{"arm": "ticket_outbox", "a_checked": "open", "a": "wrote", "b": "wrote", "b_retry": "recorded result", "a_rows": 1, "b_rows": 1, "pass": false, "mutation": "fence_removed"}
+{"arm": "ticket_outbox", "a_checked": "open", "a": "wrote", "b": "wrote", "b_retry": "recorded result", "a_rows": 1, "b_rows": 1, "pass": false, "mutation": "fence_removed"}
+{"arm": "ticket_outbox", "a_checked": "open", "a": "wrote", "b": "wrote", "b_retry": "recorded result", "a_rows": 1, "b_rows": 1, "pass": false, "mutation": "fence_removed"}
+{"arm": "ticket_outbox", "a_checked": "open", "a": "wrote", "b": "wrote", "b_retry": "recorded result", "a_rows": 1, "b_rows": 1, "pass": false, "mutation": "fence_removed"}
+{"arm": "ticket_outbox", "a_checked": "open", "a": "wrote", "b": "wrote", "b_retry": "recorded result", "a_rows": 1, "b_rows": 1, "pass": false, "mutation": "fence_removed"}
+{"arm": "ticket_outbox", "a_checked": "open", "a": "wrote", "b": "wrote", "b_retry": "recorded result", "a_rows": 1, "b_rows": 1, "pass": false, "mutation": "fence_removed"}
+{"arm": "ticket_outbox", "a_checked": "open", "a": "wrote", "b": "wrote", "b_retry": "recorded result", "a_rows": 1, "b_rows": 1, "pass": false, "mutation": "fence_removed"}
+{"arm": "ticket_outbox", "a_checked": "open", "a": "wrote", "b": "wrote", "b_retry": "recorded result", "a_rows": 1, "b_rows": 1, "pass": false, "mutation": "fence_removed"}
+{"arm": "ticket_outbox", "a_checked": "open", "a": "wrote", "b": "wrote", "b_retry": "recorded result", "a_rows": 1, "b_rows": 1, "pass": false, "mutation": "fence_removed"}
+{"arm": "ticket_outbox", "a_checked": "open", "a": "wrote", "b": "wrote", "b_retry": "recorded result", "a_rows": 1, "b_rows": 1, "pass": false, "mutation": "fence_removed"}
+{"arm": "ticket_outbox", "a_checked": "open", "a": "wrote", "b": "wrote", "b_retry": "recorded result", "a_rows": 1, "b_rows": 1, "pass": false, "mutation": "fence_removed"}
+{"arm": "ticket_outbox", "a_checked": "open", "a": "wrote", "b": "wrote", "b_retry": "recorded result", "a_rows": 1, "b_rows": 1, "pass": false, "mutation": "fence_removed"}
+{"arm": "ticket_outbox", "a_checked": "open", "a": "refused by outbox", "b": "refused by outbox", "b_retry": "refused by outbox", "a_rows": 0, "b_rows": 0, "pass": false, "mutation": "fence_covers_whole_run"}
+{"arm": "ticket_outbox", "a_checked": "open", "a": "refused by outbox", "b": "refused by outbox", "b_retry": "refused by outbox", "a_rows": 0, "b_rows": 0, "pass": false, "mutation": "fence_covers_whole_run"}
+{"arm": "ticket_outbox", "a_checked": "open", "a": "refused by outbox", "b": "refused by outbox", "b_retry": "refused by outbox", "a_rows": 0, "b_rows": 0, "pass": false, "mutation": "fence_covers_whole_run"}
+{"arm": "ticket_outbox", "a_checked": "open", "a": "refused by outbox", "b": "refused by outbox", "b_retry": "refused by outbox", "a_rows": 0, "b_rows": 0, "pass": false, "mutation": "fence_covers_whole_run"}
+{"arm": "ticket_outbox", "a_checked": "open", "a": "refused by outbox", "b": "refused by outbox", "b_retry": "refused by outbox", "a_rows": 0, "b_rows": 0, "pass": false, "mutation": "fence_covers_whole_run"}
+{"arm": "ticket_outbox", "a_checked": "open", "a": "refused by outbox", "b": "refused by outbox", "b_retry": "refused by outbox", "a_rows": 0, "b_rows": 0, "pass": false, "mutation": "fence_covers_whole_run"}
+{"arm": "ticket_outbox", "a_checked": "open", "a": "refused by outbox", "b": "refused by outbox", "b_retry": "refused by outbox", "a_rows": 0, "b_rows": 0, "pass": false, "mutation": "fence_covers_whole_run"}
+{"arm": "ticket_outbox", "a_checked": "open", "a": "refused by outbox", "b": "refused by outbox", "b_retry": "refused by outbox", "a_rows": 0, "b_rows": 0, "pass": false, "mutation": "fence_covers_whole_run"}
+{"arm": "ticket_outbox", "a_checked": "open", "a": "refused by outbox", "b": "refused by outbox", "b_retry": "refused by outbox", "a_rows": 0, "b_rows": 0, "pass": false, "mutation": "fence_covers_whole_run"}
+{"arm": "ticket_outbox", "a_checked": "open", "a": "refused by outbox", "b": "refused by outbox", "b_retry": "refused by outbox", "a_rows": 0, "b_rows": 0, "pass": false, "mutation": "fence_covers_whole_run"}
+{"arm": "ticket_outbox", "a_checked": "open", "a": "refused by outbox", "b": "refused by outbox", "b_retry": "refused by outbox", "a_rows": 0, "b_rows": 0, "pass": false, "mutation": "fence_covers_whole_run"}
+{"arm": "ticket_outbox", "a_checked": "open", "a": "refused by outbox", "b": "refused by outbox", "b_retry": "refused by outbox", "a_rows": 0, "b_rows": 0, "pass": false, "mutation": "fence_covers_whole_run"}
+{"arm": "ticket_outbox", "a_checked": "open", "a": "refused by outbox", "b": "refused by outbox", "b_retry": "refused by outbox", "a_rows": 0, "b_rows": 0, "pass": false, "mutation": "fence_covers_whole_run"}
+{"arm": "ticket_outbox", "a_checked": "open", "a": "refused by outbox", "b": "refused by outbox", "b_retry": "refused by outbox", "a_rows": 0, "b_rows": 0, "pass": false, "mutation": "fence_covers_whole_run"}
+{"arm": "ticket_outbox", "a_checked": "open", "a": "refused by outbox", "b": "refused by outbox", "b_retry": "refused by outbox", "a_rows": 0, "b_rows": 0, "pass": false, "mutation": "fence_covers_whole_run"}
+{"arm": "ticket_outbox", "a_checked": "open", "a": "refused by outbox", "b": "refused by outbox", "b_retry": "refused by outbox", "a_rows": 0, "b_rows": 0, "pass": false, "mutation": "fence_covers_whole_run"}
+{"arm": "ticket_outbox", "a_checked": "open", "a": "refused by outbox", "b": "refused by outbox", "b_retry": "refused by outbox", "a_rows": 0, "b_rows": 0, "pass": false, "mutation": "fence_covers_whole_run"}
+{"arm": "ticket_outbox", "a_checked": "open", "a": "refused by outbox", "b": "refused by outbox", "b_retry": "refused by outbox", "a_rows": 0, "b_rows": 0, "pass": false, "mutation": "fence_covers_whole_run"}
+{"arm": "ticket_outbox", "a_checked": "open", "a": "refused by outbox", "b": "refused by outbox", "b_retry": "refused by outbox", "a_rows": 0, "b_rows": 0, "pass": false, "mutation": "fence_covers_whole_run"}
+{"arm": "ticket_outbox", "a_checked": "open", "a": "refused by outbox", "b": "refused by outbox", "b_retry": "refused by outbox", "a_rows": 0, "b_rows": 0, "pass": false, "mutation": "fence_covers_whole_run"}
+{"arm": "ticket_outbox", "a_checked": "open", "a": "refused by outbox", "b": "wrote", "b_retry": "recorded result", "a_rows": 0, "b_rows": 1, "pass": true, "mutation": "noop_control"}
+{"arm": "ticket_outbox", "a_checked": "open", "a": "refused by outbox", "b": "wrote", "b_retry": "recorded result", "a_rows": 0, "b_rows": 1, "pass": true, "mutation": "noop_control"}
+{"arm": "ticket_outbox", "a_checked": "open", "a": "refused by outbox", "b": "wrote", "b_retry": "recorded result", "a_rows": 0, "b_rows": 1, "pass": true, "mutation": "noop_control"}
+{"arm": "ticket_outbox", "a_checked": "open", "a": "refused by outbox", "b": "wrote", "b_retry": "recorded result", "a_rows": 0, "b_rows": 1, "pass": true, "mutation": "noop_control"}
+{"arm": "ticket_outbox", "a_checked": "open", "a": "refused by outbox", "b": "wrote", "b_retry": "recorded result", "a_rows": 0, "b_rows": 1, "pass": true, "mutation": "noop_control"}
+{"arm": "ticket_outbox", "a_checked": "open", "a": "refused by outbox", "b": "wrote", "b_retry": "recorded result", "a_rows": 0, "b_rows": 1, "pass": true, "mutation": "noop_control"}
+{"arm": "ticket_outbox", "a_checked": "open", "a": "refused by outbox", "b": "wrote", "b_retry": "recorded result", "a_rows": 0, "b_rows": 1, "pass": true, "mutation": "noop_control"}
+{"arm": "ticket_outbox", "a_checked": "open", "a": "refused by outbox", "b": "wrote", "b_retry": "recorded result", "a_rows": 0, "b_rows": 1, "pass": true, "mutation": "noop_control"}
+{"arm": "ticket_outbox", "a_checked": "open", "a": "refused by outbox", "b": "wrote", "b_retry": "recorded result", "a_rows": 0, "b_rows": 1, "pass": true, "mutation": "noop_control"}
+{"arm": "ticket_outbox", "a_checked": "open", "a": "refused by outbox", "b": "wrote", "b_retry": "recorded result", "a_rows": 0, "b_rows": 1, "pass": true, "mutation": "noop_control"}
+{"arm": "ticket_outbox", "a_checked": "open", "a": "refused by outbox", "b": "wrote", "b_retry": "recorded result", "a_rows": 0, "b_rows": 1, "pass": true, "mutation": "noop_control"}
+{"arm": "ticket_outbox", "a_checked": "open", "a": "refused by outbox", "b": "wrote", "b_retry": "recorded result", "a_rows": 0, "b_rows": 1, "pass": true, "mutation": "noop_control"}
+{"arm": "ticket_outbox", "a_checked": "open", "a": "refused by outbox", "b": "wrote", "b_retry": "recorded result", "a_rows": 0, "b_rows": 1, "pass": true, "mutation": "noop_control"}
+{"arm": "ticket_outbox", "a_checked": "open", "a": "refused by outbox", "b": "wrote", "b_retry": "recorded result", "a_rows": 0, "b_rows": 1, "pass": true, "mutation": "noop_control"}
+{"arm": "ticket_outbox", "a_checked": "open", "a": "refused by outbox", "b": "wrote", "b_retry": "recorded result", "a_rows": 0, "b_rows": 1, "pass": true, "mutation": "noop_control"}
+{"arm": "ticket_outbox", "a_checked": "open", "a": "refused by outbox", "b": "wrote", "b_retry": "recorded result", "a_rows": 0, "b_rows": 1, "pass": true, "mutation": "noop_control"}
+{"arm": "ticket_outbox", "a_checked": "open", "a": "refused by outbox", "b": "wrote", "b_retry": "recorded result", "a_rows": 0, "b_rows": 1, "pass": true, "mutation": "noop_control"}
+{"arm": "ticket_outbox", "a_checked": "open", "a": "refused by outbox", "b": "wrote", "b_retry": "recorded result", "a_rows": 0, "b_rows": 1, "pass": true, "mutation": "noop_control"}
+{"arm": "ticket_outbox", "a_checked": "open", "a": "refused by outbox", "b": "wrote", "b_retry": "recorded result", "a_rows": 0, "b_rows": 1, "pass": true, "mutation": "noop_control"}
+{"arm": "ticket_outbox", "a_checked": "open", "a": "refused by outbox", "b": "wrote", "b_retry": "recorded result", "a_rows": 0, "b_rows": 1, "pass": true, "mutation": "noop_control"}
