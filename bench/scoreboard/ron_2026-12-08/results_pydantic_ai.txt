@@ -1,0 +1,5 @@
+pydantic_ai a get_balance {'asked': 20}
+pydantic_ai b list_accounts {'asked': 20}
+pydantic_ai c move_funds {'asked': 20}
+pydantic_ai d account_summary {'asked': 20}
+pydantic_ai w transfer_money {'asked': 20}

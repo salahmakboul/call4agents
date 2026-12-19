@@ -1,0 +1,9 @@
+google-adk 2.15.1 mcp 2.3.0 setup=default fault=none runs=20 sse_read_timeout=default(300) sleep=8.0 {'effects=1 wire=1 model-saw:ok t=<sleep': 20}
+google-adk 2.15.1 mcp 2.3.0 setup=default fault=noop runs=20 sse_read_timeout=default(300) sleep=8.0 {'effects=1 wire=1 model-saw:ok t=<sleep': 20}
+google-adk 2.15.1 mcp 2.3.0 setup=default fault=drop runs=20 sse_read_timeout=default(300) sleep=8.0 {'effects=1 wire=1 model-saw:error t=<sleep': 20}
+google-adk 2.15.1 mcp 2.3.0 setup=default fault=500 runs=20 sse_read_timeout=default(300) sleep=8.0 {'effects=1 wire=1 model-saw:error t=<sleep': 20}
+google-adk 2.15.1 mcp 2.3.0 setup=default fault=timeout runs=20 sse_read_timeout=3 sleep=5.0 {'effects=1 wire=1 model-saw:error t=<sleep': 20}
+google-adk 2.15.1 mcp 2.3.0 setup=default fault=timeout runs=3 sse_read_timeout=default(300) sleep=8.0 {'effects=1 wire=1 model-saw:ok t=>sleep': 3}
+google-adk 2.15.1 mcp 2.3.0 setup=default fault=drop runs=5 sse_read_timeout=default(300) sleep=8.0 {'effects=1 wire=1 model-saw:error t=<sleep': 5} LRR_TIMES=0 (0 = fault on every call)
+google-adk 2.15.1 mcp 2.3.0 setup=default fault=none runs=5 sse_read_timeout=default(300) sleep=8.0 {'effects=1 wire=1 model-saw:ok t=<sleep': 5}
+google-adk 2.15.1 mcp 2.3.0 setup=default fault=drop runs=5 sse_read_timeout=default(300) sleep=8.0 {'effects=1 wire=1 model-saw:error t=<sleep': 5}

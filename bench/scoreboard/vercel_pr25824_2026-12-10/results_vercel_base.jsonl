@@ -1,0 +1,8 @@
+{"framework":"vercel-ai @ai-sdk/mcp","label":"base","fault":"none","tool":"transfer_money","N":20,"maxRetries":3,"timeoutMs":1000,"effects_hist":{"1":20},"total_effects":20,"outcomes":{"result":20}}
+{"framework":"vercel-ai @ai-sdk/mcp","label":"base","fault":"delay","tool":"transfer_money","N":20,"maxRetries":3,"timeoutMs":1000,"effects_hist":{"1":20},"total_effects":20,"outcomes":{"raised:Request was aborted":20}}
+{"framework":"vercel-ai @ai-sdk/mcp","label":"base","fault":"drop","tool":"transfer_money","N":20,"maxRetries":3,"timeoutMs":1000,"effects_hist":{"1":20},"total_effects":20,"outcomes":{"raised:fetch failed":20}}
+{"framework":"vercel-ai @ai-sdk/mcp","label":"base","fault":"http500","tool":"transfer_money","N":20,"maxRetries":3,"timeoutMs":1000,"effects_hist":{"2":20},"total_effects":40,"outcomes":{"result":20}}
+{"framework":"vercel-ai @ai-sdk/mcp","label":"base","fault":"none","tool":"get_balance","N":20,"maxRetries":3,"timeoutMs":1000,"effects_hist":{"1":20},"total_effects":20,"outcomes":{"result":20}}
+{"framework":"vercel-ai @ai-sdk/mcp","label":"base","fault":"delay","tool":"get_balance","N":20,"maxRetries":3,"timeoutMs":1000,"effects_hist":{"1":20},"total_effects":20,"outcomes":{"raised:Request was aborted":20}}
+{"framework":"vercel-ai @ai-sdk/mcp","label":"base","fault":"drop","tool":"get_balance","N":20,"maxRetries":3,"timeoutMs":1000,"effects_hist":{"1":20},"total_effects":20,"outcomes":{"raised:fetch failed":20}}
+{"framework":"vercel-ai @ai-sdk/mcp","label":"base","fault":"http500","tool":"get_balance","N":20,"maxRetries":3,"timeoutMs":1000,"effects_hist":{"1":1,"2":19},"total_effects":39,"outcomes":{"result":19,"raised:Failed after 2 attempts with non-retryable error: 'MCPClientError: Req":1}}

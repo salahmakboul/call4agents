@@ -1,0 +1,11 @@
+# FOS LangGraph: langchain 1.5.3, langgraph 1.2.24, langgraph-checkpoint 4.3.2, langgraph-checkpoint-sqlite 3.1.3; Windows 10, Python 3.12.10; scripted model; 2026-12-09T19:32:59Z
+langgraph control {'asked': 20}
+langgraph control_yes {'PAID+asked': 20}
+langgraph a_deleted {'refused:EmptyInputError': 20}
+langgraph a_rows_latest {'asked': 20}
+langgraph a_rows_writes {'asked': 20}
+langgraph a_rows_all {'refused:EmptyInputError': 20}
+langgraph b_truncated {'refused:DatabaseError': 20}
+langgraph c_byte_random {'asked': 18, 'refused:UnicodeDecodeError': 1, 'refused:ValueError': 1}
+langgraph d_unreadable {'refused:OperationalError': 20}
+langgraph e_old_format {'refused:NotImplementedError': 20}

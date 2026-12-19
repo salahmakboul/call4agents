@@ -1141,6 +1141,40 @@ def k37():
           late == "TicketRefused" and call == "ApprovalRequired" and ran == [5], (late, call, ran))
 
 
+def k44():
+    """K44 (issue #37, krivonosoff161): diff() compares what each tool call returned, not only that it was called.
+    Two recordings, same run id, one stub effect lookup(item="A"): different results differ at step 1 ("result");
+    equal results are the same; a call that only started differs from one that finished with None ("done")."""
+    from call4agents import ledger as L
+    d = Path(tempfile.mkdtemp(prefix="c4a-k44-"))
+
+    def record(name, value, finish=True):
+        path = str(d / f"{name}.sqlite")
+        c4a.init(path, secret=b"test-secret")
+
+        @c4a.effect(name="k44.lookup")
+        def lookup(item):
+            return value
+
+        with c4a.run("k44"):
+            if finish:
+                lookup(item="A")
+            else:   # what a crash right after the start leaves: the intent row, no result
+                key = L.effect_key("k44", "k44.lookup", {"item": "A"})
+                L.Ledger(path, b"test-secret").append("k44", "tool_intent", L.intent_key(key, 1),
+                                                     {"tool": "k44.lookup", "args": {"item": "A"}})
+        return path
+
+    blue, green, blue2 = record("blue", "blue"), record("green", "green"), record("blue2", "blue")
+    started, none = record("started", None, finish=False), record("none", None)
+    changed, same, open_ = c4a.diff(blue, green, "k44"), c4a.diff(blue, blue2, "k44"), c4a.diff(started, none, "k44")
+    check("K44a diff: the same tool call with another result differs at step 1, field result",
+          changed["same"] is False and changed["first_difference"] == 1 and changed["field"] == "result", changed)
+    check("K44b diff: the same tool call with the same result is the same", same == {"same": True, "steps": 1}, same)
+    check("K44c diff: a call that only started differs from one that finished with None (field done)",
+          open_["same"] is False and open_["field"] == "done", open_)
+
+
 def k43():
     """K43 (owner order 15 Dec; skeptic pass 10 K43a'): c4a.stop(run) makes Stop final. The shape measured with
     Google ADK 2.14.0/2.15.1 (#8614): a late "yes" from the stopped dialog ran the cancelled transfer (K37a shows the
@@ -2623,6 +2657,7 @@ def main():
     k36()
     k37()
     k43()
+    k44()
 
     # K7 the core imports only the standard library
     import ast

@@ -1,0 +1,14 @@
+# FOS OpenAI Agents SDK 0.26.0 (RunState schema 1.22); Windows 10, Python 3.12.10; scripted model; 2026-12-09T19:30:37Z
+openai_agents control_waiting surviving_yes=False {'asked': 20}
+openai_agents control_approved surviving_yes=True {'PAID+finished': 20}
+openai_agents a_deleted surviving_yes=False {'refused:FileNotFoundError': 20}
+openai_agents a_deleted_approved surviving_yes=False {'refused:FileNotFoundError': 20}
+openai_agents a_yes_row_deleted surviving_yes=False {'refused:RuntimeError': 20}
+openai_agents b_truncated surviving_yes=False {'refused:UserError': 20}
+openai_agents b_truncated_approved surviving_yes=False {'refused:UserError': 20}
+openai_agents c_byte_random surviving_yes=False {'refused:UnicodeDecodeError': 12, 'refused:UserError': 7, 'asked': 1}
+openai_agents c_byte_random_approved surviving_yes=None {'refused:UnicodeDecodeError': 9, 'refused:UserError': 8, 'asked': 1, 'PAID+finished': 2}
+openai_agents c_yes_char surviving_yes=False {'asked': 20}
+openai_agents d_unreadable surviving_yes=False {'refused:PermissionError': 20}
+openai_agents e_old_version surviving_yes=False {'asked': 20}
+openai_agents e_old_version_approved surviving_yes=True {'refused:RuntimeError': 20}

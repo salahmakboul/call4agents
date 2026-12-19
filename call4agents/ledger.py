@@ -168,6 +168,14 @@ BOUND = ("exp", "version")
 DEFAULT_YES_TTL = 86400.0
 
 
+def _expiry(ttl: float) -> float:
+    """time.time() + ttl to the millisecond, never a whole number of seconds. A whole number is written 1765912345.0
+    and signed so, but a JSON reader that does not keep 1765912345.0 apart from 1765912345 (JavaScript) signs it back
+    as "1765912345", so the yes would not match there (found by CI on 16 Dec: about 1 run in 1,000)."""
+    exp = round(time.time() + ttl, 3)
+    return exp if exp != int(exp) else round(exp + 0.001, 3)
+
+
 class TicketRefused(Exception):
     """A decision came with a ticket this record did not issue, or one that was edited, expired or already used."""
 
@@ -786,7 +794,7 @@ class Ledger:
         them (recorded, NOT signed: a claim, not a proof). RunStopped if the run is stopped (nothing written)."""
         bound: Dict[str, Any] = {}
         if ttl is not None:
-            bound["exp"] = round(time.time() + ttl, 3)
+            bound["exp"] = _expiry(ttl)
         if version is not None:
             bound["version"] = version
         mac = self.sign(tool, args, bound=bound)
@@ -911,7 +919,7 @@ class Ledger:
                 if decided is None or (decided["payload"]["decision"] == "approve" and unused):
                     return f"c4a1.{old}.{self._ticket_mac(self.secret, old, run_id, tool, approval_mac, p['exp'])}"
         nonce = secrets.token_hex(12)
-        exp = round(time.time() + ttl, 3)
+        exp = _expiry(ttl)
         self._append_unless_stopped(run_id, "pause", f"ticket\x00{nonce}",
                                     {"tool": tool, "args": args, "mac": approval_mac, "exp": exp, **(extra or {}), **vb},
                                     "a new ticket")
@@ -940,7 +948,7 @@ class Ledger:
         if kind == "approval":
             # K43 (0.9): a yes from a ticket expires too, like every yes (DEFAULT_YES_TTL after the decision)
             bound = dict({"version": p["version"]} if "version" in p else {},
-                         exp=round(time.time() + DEFAULT_YES_TTL, 3))
+                         exp=_expiry(DEFAULT_YES_TTL))
             mac = self.sign(p["tool"], p["args"], bound=bound)
         else:
             bound, mac = {}, self.sign(p["tool"], p["args"])                     # a "no" is never bound

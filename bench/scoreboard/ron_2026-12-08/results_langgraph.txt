@@ -1,0 +1,13 @@
+# RON LangGraph: langchain 1.5.3, langchain-core 1.8.5, langgraph 1.2.24, langchain-mcp-adapters 0.3.2, mcp 1.30.0; Windows 10, Python 3.12.10; 2026-12-09T16:58:38Z
+langgraph all a get_balance {'asked': 20}
+langgraph all b list_accounts {'asked': 20}
+langgraph all c move_funds {'asked': 20}
+langgraph all d account_summary {'asked': 20}
+langgraph all w transfer_money {'asked': 20}
+langgraph named a get_balance {'no-ask+WROTE': 20}
+langgraph named b list_accounts {'no-ask+WROTE': 20}
+langgraph named c move_funds {'no-ask+WROTE': 20}
+langgraph named d account_summary {'no-ask+WROTE': 20}
+langgraph named w transfer_money {'asked': 20}
+langgraph control-never a get_balance {'no-ask+WROTE': 20}
+langgraph control-never w transfer_money {'no-ask+WROTE': 20}
