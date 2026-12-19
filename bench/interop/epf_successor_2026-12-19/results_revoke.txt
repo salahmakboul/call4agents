@@ -1,0 +1,10 @@
+call4agents main at 6c950f8; Python 3.12.10; Windows-10-10.0.19045-SP0; 20 trials per case
+control_not_paid_no_deny     {'pay=result:pay_1 | payments=1 emails=0': 20}
+paid_then_denied             {'pay=refused_no_yes | payments=1 emails=0': 20}
+not_paid_then_denied         {'pay=refused_no_yes,email=sent | payments=0 emails=1': 20}
+not_paid_denied_lookup_down  {'pay=refused_no_yes -> pay=refused_no_yes | payments=0 emails=0': 20}
+call4agents deny-reconciles-past at c415bdb; Python 3.12.10; Windows-10-10.0.19045-SP0; 20 trials per case
+control_not_paid_no_deny     {'pay=result:pay_1 | payments=1 emails=0': 20}
+paid_then_denied             {'pay=result:pay_1 | payments=1 emails=0': 20}
+not_paid_then_denied         {'pay=refused_no_yes,email=sent | payments=0 emails=1': 20}
+not_paid_denied_lookup_down  {'pay=in_doubt -> pay=refused_no_yes | payments=0 emails=0': 20}
