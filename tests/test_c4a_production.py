@@ -551,6 +551,20 @@ def main():
         gone(a3)
         alone = opened(a3)
         check("P21b old folder: its only record deleted is still reported", len(alone) == 1, [str(x.message) for x in alone])
+        # P21c: two processes open the same NEW record in a shared folder at once (P3 flake, macOS CI on PR #45).
+        # The other process finishes (record, secret list) exactly between this opener's checks; that is not a loss.
+        class Racing(Ledger):
+            def _used_here(self):
+                if not self.path.exists():
+                    other = Ledger(str(self.path))        # the other process: creates the record, then lists it
+                    other._conn().close()
+                return super()._used_here()
+        d4 = Path(tempfile.mkdtemp(prefix="c4a-p21c-"))
+        opened(d4 / "a.sqlite")                          # the folder already has a secret and a list
+        raced = lost_warnings(lambda: Racing(str(d4 / "b.sqlite")))
+        opened21[-1]._conn().close()
+        check("P21c a record created by another process during the checks is not reported as deleted", not raced,
+              [str(x.message) for x in raced])
     finally:
         if saved21b is not None:
             os.environ["C4A_SECRET"] = saved21b

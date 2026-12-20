@@ -235,7 +235,10 @@ class Ledger:
         # is gone), but the history of finished actions is gone too, so an action without approval can run again.
         # Say so loudly instead of starting over in silence (own FOS check, 8 Dec). Several records can share one folder
         # and its secret, so only a record this secret was used with before counts as lost (#40).
-        record_lost = not self.path.exists() and (self.path.parent / "secret").exists() and self._used_here()
+        # The file is checked LAST: every opener creates the record before the secret and the list, so a name on the
+        # list means the file existed when the name was written. Checked first, a process starting at the same moment
+        # as another saw "missing", then the other's secret and list, and warned about a record nobody deleted (P21c).
+        record_lost = (self.path.parent / "secret").exists() and self._used_here() and not self.path.exists()
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self._lock = threading.Lock()
         self._local = threading.local()
