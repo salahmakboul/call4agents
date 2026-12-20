@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+**Fix: two processes opening the same new run record at once no longer warn that it was deleted (P21c)**
+- Seen once in CI (macOS, Python 3.13, P3: 12 processes on a fresh folder): one process printed the
+  "NEW EMPTY record" warning although nothing was deleted. Cause: the opener checked that the record file was
+  missing BEFORE it read the secret and its list, so another process could create the record, the secret and the
+  list in between. The file is now checked last; a deleted record is still reported (P21, P21b unchanged).
+  Warning only: no action ran twice and no approval was affected. Check P21c; mutation entry P21c.
+
 **Changed: a "no" recorded while the agent was down no longer hides what already happened (Discussion #2, jbrenes76)**
 - Before: after a crash during an approved action, `c4a.deny()` for that exact call made the resume raise
   `ApprovalRequired` at once, without asking `reconcile=`. Nothing was paid twice, but a payment that HAD happened was

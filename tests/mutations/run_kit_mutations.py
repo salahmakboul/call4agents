@@ -257,7 +257,8 @@ MUTATIONS = [
      "tests.test_c4a_production"),
     ("P22 setup always writes the format row", LEDGER, "if conn.execute(\"SELECT 1 FROM meta WHERE k = 'schema_version'\").fetchone() is None:",
      "if True:", "tests.test_c4a_production"),
-    ("P21 every new record warns", LEDGER, "record_lost = not self.path.exists() and (self.path.parent", "record_lost = not self.path.exists() or (self.path.parent", "tests.test_c4a_production"),
+    ("P21 every new record warns", LEDGER, "record_lost = (self.path.parent / \"secret\").exists() and self._used_here() and not self.path.exists()", "record_lost = not self.path.exists()", "tests.test_c4a_production"),
+    ("P21c the file is checked before the list again (race)", LEDGER, "record_lost = (self.path.parent / \"secret\").exists() and self._used_here() and not self.path.exists()", "record_lost = not self.path.exists() and (self.path.parent / \"secret\").exists() and self._used_here()", "tests.test_c4a_production"),
     # P21b (#40): only a record the secret was used with counts as lost
     ("P21b every record in the folder counts as used", LEDGER, "        return self.path.name in names" + chr(10),
      "        return True" + chr(10), "tests.test_c4a_production"),
