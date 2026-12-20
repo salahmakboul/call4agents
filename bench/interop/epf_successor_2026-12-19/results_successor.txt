@@ -1,0 +1,12 @@
+call4agents deny-reconciles-past at c415bdb; Python 3.12.10; Windows-10-10.0.19045-SP0; MUTANT=0; 20 trials per case
+success                {'result | payments=1': 20}
+not_executed           {'result | payments=1': 20}
+not_executed_stopped   {'refused_stopped | payments=0': 20}
+unknown_paid           {'in_doubt -> in_doubt -> result | payments=1': 20}
+unknown_not_paid       {'in_doubt -> in_doubt -> result | payments=1': 20}
+call4agents deny-reconciles-past at c415bdb; Python 3.12.10; Windows-10-10.0.19045-SP0; MUTANT=1; 20 trials per case
+success                {'result | payments=1': 20}
+not_executed           {'result | payments=1': 20}
+not_executed_stopped   {'refused_stopped | payments=0': 20}
+unknown_paid           {'result -> result -> result | payments=2': 20}
+unknown_not_paid       {'result -> result -> result | payments=1': 20}

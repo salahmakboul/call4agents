@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+**Changed: a "no" recorded while the agent was down no longer hides what already happened (Discussion #2, jbrenes76)**
+- Before: after a crash during an approved action, `c4a.deny()` for that exact call made the resume raise
+  `ApprovalRequired` at once, without asking `reconcile=`. Nothing was paid twice, but a payment that HAD happened was
+  never recorded, so the record could not tell "it happened" from "it did not".
+- Now a no refuses every NEW attempt, as before, but the attempt that already started may still ask `reconcile=`:
+  found -> its result is recorded and returned (nothing runs); "not done" -> the attempt is closed and the retry is
+  refused (`ApprovalRequired`); `c4a.UNKNOWN` or no `reconcile=` -> `EffectInDoubt`. This matches what `c4a.stop`
+  and an expired yes already did. Kit checks K17e-g; two mutation entries; K17c (a no stops the retry) unchanged.
+- Measured with jbrenes76's test (outreach scripts, 20 trials per case, hard kill, fresh process): see the PR.
+
 **Fix (found by the weekly long property run, 14 Dec, seed 1773622101): three findings**
 - Text that is not valid Unicode (a lone surrogate such as `"\ud800"`) in the arguments, the run id or the tool
   name crashed with a bare `UnicodeEncodeError` from the key hash. Now it raises a `TypeError` that names the cause
