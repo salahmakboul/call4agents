@@ -11,6 +11,7 @@ saved). Windows 10, Python 3.12.10, stdlib only, 20 trials per cell. Lease 1.5 s
 
     python pending_lease.py 20                  # MUTANT=nolease | unknown_is_notfound to break the fix
     python late_owner.py 20                     # or: python late_owner.py 20 T4,T4c
+    python delayed_visibility.py 20
 
 ## 1. Crash after `pending` (`pending_lease.py`, results_pending_lease.txt)
 | Case | snippet as posted | + owner, lease and lookup |
@@ -40,6 +41,25 @@ confirms one (xmohamedtariq's point, 20 Dec).
 In Call4Agents the same pieces are `lease=` (default 600 s: the longest one attempt can take plus clock skew; a
 dead owner process on the same host is detected without waiting), `c4a.attempt()` as the fencing number a receiver
 keeps, and `reconcile=` for the lookup (docs/GUARANTEES.md G1).
+
+## 3. The write happened, but the replica does not show it yet (`delayed_visibility.py`, results_delayed_visibility.txt)
+T5, proposed by xmohamedtariq and danielpanda19960118 (20 Dec). Recovery starts once the worker process is gone
+(t_dead); the replica shows a row 1.0 s after it was written. Orders written (20/20 in every cell) and time to resolve:
+
+| Recovery policy | W: wrote, then crashed | N: crashed before writing |
+|---|---|---|
+| naive: "not found" -> write | **2** (0.01 s) | 1 (0.01 s) |
+| watermark: "not found" counts only once the replica has applied everything up to t_dead | 1, found (1.01 s) | 1, rewritten (1.02 s) |
+| primary read (read-your-writes) | 1, found (0.00 s) | 1, rewritten (0.01 s) |
+| watermark, deadline 0.5 s (shorter than the lag) | 1, escalated (0.51 s) | **0**, escalated (0.51 s) |
+
+t_dead is a safe cut-off because a dead worker cannot write after it; the watermark policy also needs a replica that
+reports how far it has applied. Its cost is a lag-sized wait on every real absence, and a deadline shorter than the
+lag escalates every case, including those where nothing was written. In Call4Agents a lookup that cannot tell yet
+returns `c4a.UNKNOWN` (the action stays in doubt); `None` is taken as "did not happen".
+
+The same scenarios are implemented independently in [AgentCrashLab](https://github.com/xmohamedtariq/AgentCrashLab)
+(T4-crash there is T4c here); its results agree with ours.
 
 ## Limits
 One machine, fake downstream, forced timings: the counts show what each design lets through, not how often each

@@ -1,0 +1,10 @@
+fastmcp7515 T5 delayed visibility | LAG 1.0s POLL 0.1s | 20 trials per cell | Python 3.12.10 Windows | 2026-12-20 18:56 UTC
+case policy     deadline | orders (count of trials) | outcomes | s to resolve p50 / max
+W    naive          3.0s | 2 order(s): 20 | rewritten 20 | 0.01 / 0.02
+W    watermark      3.0s | 1 order(s): 20 | found 20 | 1.01 / 1.02
+W    primary        3.0s | 1 order(s): 20 | found 20 | 0.00 / 0.00
+W    watermark      0.5s | 1 order(s): 20 | escalated 20 | 0.51 / 0.51
+N    naive          3.0s | 1 order(s): 20 | rewritten 20 | 0.01 / 0.02
+N    watermark      3.0s | 1 order(s): 20 | rewritten 20 | 1.02 / 1.03
+N    primary        3.0s | 1 order(s): 20 | rewritten 20 | 0.01 / 0.02
+N    watermark      0.5s | 0 order(s): 20 | escalated 20 | 0.51 / 0.51
