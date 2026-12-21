@@ -67,10 +67,15 @@ Mark a function that changes the outside world.
 - approval=True: runs only if c4a.approve(...) recorded a "yes" for these exact arguments.
   One "yes" covers ONE action: a retry or resume of the same action reuses it, a deliberate
   second action (new c4a_key) needs a new "yes". c4a.deny(...) cancels earlier "yes" answers,
-  also for an action that is in doubt. Callers racing with a single "yes": one runs, the
-  others get ApprovalRequired (nothing runs twice).
+  also for an action that is in doubt. A "no" after a used "yes" closes that action: a later
+  "yes" for the same call does not reopen it (to do it anyway, start a new action with a new
+  c4a_key and its own "yes"). Callers racing with a single "yes": one runs, the others get
+  ApprovalRequired (nothing runs twice).
 - Explicit key: pass c4a_key="..." at call time, or key=lambda **args: ... here.
   A deliberate second identical action uses a new key. Default: same run + tool + arguments.
+  Known limit (0.9.0, fix planned for 0.9.1): the default key uses the exact values, so 1, 1.0
+  and "1" are three different calls and the body runs for each. A caller key (c4a_key= or
+  key=) compares numbers by value. Give one if callers may send a number in another form.
 - Callers racing on the same effect: exactly one runs it; the others wait up to `wait`
   seconds for its result, then raise EffectInDoubt.
 - idempotent_for=SECONDS: the function passes c4a.idempotency_key() to an outside API

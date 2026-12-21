@@ -28,9 +28,27 @@ Approve one payment, let the tool pay, then kill the real process before the fra
 - The OpenAI Agents SDK merged a docs change on approved tool recovery after a crash ([PR 5424](https://github.com/openai/openai-agents-python/pull/5424)), after our [issue 5409](https://github.com/openai/openai-agents-python/issues/5409).
 - The proposed OWASP MCP Security Testing Guide test for approval replay includes our restart step ([PR 63](https://github.com/OWASP/MCP-Security-Testing-Guide/pull/63), under review).
 - The author of a Google Calendar MCP server changed his fix for duplicate invites after our comments ([PR 227](https://github.com/nspady/google-calendar-mcp/pull/227), open).
+- The Vercel AI SDK's MCP client now retries an uncertain failure only for tools marked read-only or idempotent
+  ([PR 26533](https://github.com/vercel/ai/pull/26533), merged 20 December 2026). We had measured the earlier
+  proposal, [PR 25824](https://github.com/vercel/ai/pull/25824) by mac146: a write tool answered with HTTP 500 ran
+  2 times before it and 1 time with it ([scoreboard, section 1](SCOREBOARD.md)).
 - The author of an agentic commerce protocol proposal said he will add our crash-after-charge case ([SEP 325](https://github.com/agentic-commerce-protocol/agentic-commerce-protocol/issues/325), not merged).
 
 None of these depends on this library.
+
+## Earlier work by others
+
+Others published parts of these ideas before us. We list the ones we know; tell us about any we missed.
+
+- **ASU** (Kodathala et al., [arXiv 2610.21063](https://arxiv.org/abs/2610.21063), October 2026): a "yes" signed with
+  a passkey the agent never holds, bound to the exact call, used once, checked by a gateway that performs the action.
+  Call4Agents binds the "yes" inside its own record instead and does not use a separate signing key yet.
+- **Permission to Retry** (Marla et al., [arXiv 2610.31916](https://arxiv.org/abs/2610.31916), October 2026): treats
+  permission to run an action and permission to find out what happened to it as separate. Our rule for a "no" after
+  a crash (0.9, PR 44) follows the same split.
+- **CapProof** (Zheng et al., [arXiv 2612.28569](https://arxiv.org/abs/2612.28569), December 2026): authority bound to
+  the exact action, a durable record that reserves it, a lease for the attempt, and an "unknown outcome" state after a
+  crash.
 
 ## What we have not shown
 

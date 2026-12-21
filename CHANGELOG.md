@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+**Docs: two limits written down, with a test that pins them (tests/test_known_limits.py)**
+- The default key (no `key=`, no `c4a_key=`) uses the exact values: `1`, `1.0` and `"1"` are three different calls,
+  so the body runs for each. A caller key compares numbers by value. Measured on main (c1290d0) while answering a
+  question in PrefectHQ/fastmcp discussion #7515. Fix planned for 0.9.1; until then, give a key when a number may
+  come back in another form. GUARANTEES G1 "Not covered", `effect` docstring.
+- A "no" after a used "yes" closes that action: a later "yes" for the same call does not reopen it; a new
+  `c4a_key` with its own "yes" does. A "no" before any used "yes" does not block a later one. GUARANTEES G3 said
+  "its retry needs a new yes", which suggested that a new yes reopens it: corrected.
+- Mutation entries KL (a no is ignored; a no blocks every later yes; a caller key compares numbers exactly) are
+  caught by named checks; the no-op control is not.
+- docs/RESEARCH.md: "Earlier work by others" (ASU, Permission to Retry, CapProof) and the Vercel AI SDK fix
+  (PR 26533) under "Taken up by others".
+
 **Fix: two processes opening the same new run record at once no longer warn that it was deleted (P21c)**
 - Seen once in CI (macOS, Python 3.13, P3: 12 processes on a fresh folder): one process printed the
   "NEW EMPTY record" warning although nothing was deleted. Cause: the opener checked that the record file was

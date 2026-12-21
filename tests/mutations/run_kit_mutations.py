@@ -35,6 +35,11 @@ MUTATIONS = [
     ("K17e a no blocks reconciling the past again", LEDGER, 'if denied > spent["seq"] and self._latest_in(conn, "tool_intent", key) is not None:', "if False:", "tests.test_c4a_kit"),
     ("K17f the past-clause also admits new attempts", LEDGER, 'if denied > spent["seq"] and self._latest_in(conn, "tool_intent", key) is not None:', 'if denied > spent["seq"]:', "tests.test_c4a_kit"),
     ("K17 no unique index on a use", LEDGER, "CREATE UNIQUE INDEX IF NOT EXISTS one_use", "CREATE INDEX IF NOT EXISTS one_use", "tests.test_atomic_admission"),
+    # --- documented limits of 0.9.0 (tests/test_known_limits.py)
+    ("control (no-op)", LEDGER, "void = max(denied, self._cutoff_in(conn, run_id))", "void = max(denied, self._cutoff_in(conn, run_id))", "tests.test_known_limits"),
+    ("KL a no is ignored", LEDGER, 'denied = max(self._matching_in(conn, run_id, tool, args, "denial"), default=0)', "denied = 0", "tests.test_known_limits"),
+    ("KL a no blocks every later yes", LEDGER, "void = max(denied, self._cutoff_in(conn, run_id))", "void = max(10**12, self._cutoff_in(conn, run_id))", "tests.test_known_limits"),
+    ("KL a caller key compares numbers exactly", INIT, "if na is not None and nb is not None and (not isinstance(a, str) or not isinstance(b, str)):", "if False:", "tests.test_known_limits"),
     # --- K18: bugs found by an outside tester
     ("K18 keys from str() again", LEDGER, "default=_stable)", "default=str)", "tests.test_c4a_kit"),
     ("K18 tool name = function name", INIT, "tool = name or _tool_name(f)", "tool = name or f.__name__", "tests.test_c4a_kit"),
@@ -777,7 +782,7 @@ def copy_tree(dst: Path) -> None:
               "test_shared_record.py", "test_tickets.py", "test_crashtest.py", "test_audit.py", "test_atomic_admission.py",
               "test_pytest_plugin.py", "test_spans.py", "test_recipes.py", "test_properties.py",
               "test_formal_trace.py", "test_story.py", "test_multi_step.py", "test_action.py",
-              "test_lease_pause.py", "test_mcp_approval.py", "test_queued_runs.py"):
+              "test_lease_pause.py", "test_mcp_approval.py", "test_queued_runs.py", "test_known_limits.py"):
         shutil.copy(ROOT / "tests" / f, dst / "tests" / f)
     for f in ("action.yml", "pyproject.toml"):            # tests.test_action reads both
         shutil.copy(ROOT / f, dst / f)

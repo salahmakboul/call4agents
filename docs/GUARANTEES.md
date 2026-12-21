@@ -80,6 +80,10 @@ by @jabrailkhalil.
 
 **Not covered:**
 
+- The same value in another form, with the default key (0.9.0; fix planned for 0.9.1). Without `key=` or `c4a_key=`
+  the key uses the exact values, so `ship(1)`, `ship(1.0)` and `ship("1")` are three different calls and the body
+  runs for each. A caller key compares numbers by value (`1.0` and `"1"` count as `1`). If a model or client may
+  resend a number in another form, give a key. `tests/test_known_limits.py` D1-D4 pin both behaviours.
 - A `reconcile` that lies. If it says `None` although the action happened, the action runs again.
 - An attempt that runs longer than `lease=` (minus the clock skew between the machines) while its owner is
   alive on another machine or in another process.
@@ -296,13 +300,19 @@ attempt read (by the order check, and by `doubt`), "not done" counted as uncerta
 ## G3. A "no" wins
 
 **The promise.** `c4a.deny` cancels every earlier "yes" for the same arguments. This includes an action that is in
-doubt: its retry needs a new "yes".
+doubt. A "no" after the action's "yes" was used closes that action: a later "yes" for the same call does not reopen
+it (the attempt that already started may still ask `reconcile=` what happened, but it never runs again). To do it
+anyway, start a new action with a new `c4a_key` and its own "yes". A "no" given before any "yes" was used does not
+block a later "yes".
 
 **Checks:**
 
 - K17b: a "no" after the "yes" is enforced.
 - K17c: a "no" stops the retry of an approved action that is in doubt. As a control, without the "no" it retries
   once.
+- `tests/test_known_limits.py` N1-N3: a new "yes" after the "no" does not reopen the call, even when `reconcile=`
+  says the first attempt did not happen; a new `c4a_key` with its own "yes" runs; a "no" before any used "yes" does
+  not block a later one.
 - The atomic admission tests: a denial written while another process is admitting the action waits for that
   commit, so it cannot slip between the check and the write.
 
