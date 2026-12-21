@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+**Fix (tests): the property model knows the #44 rule (weekly long run, 21 Dec, seed 1076874618)**
+- The model still expected a "no" given after a spent yes to refuse the started attempt before `reconcile=` is asked,
+  the rule before #44. The library asked `reconcile=` first, as #44 intends; every safety property held (at most one
+  outside action per key, every action had a live yes). The model now predicts: found -> recorded result; not done ->
+  refused; cannot tell -> in doubt; once closed -> refused without asking. Two new mutation entries (the pre-#44 rule;
+  the past-clause admitting new attempts) are caught by the property suite; the control is missed.
+
 **Fix: two processes opening the same new run record at once no longer warn that it was deleted (P21c)**
 - Seen once in CI (macOS, Python 3.13, P3: 12 processes on a fresh folder): one process printed the
   "NEW EMPTY record" warning although nothing was deleted. Cause: the opener checked that the record file was

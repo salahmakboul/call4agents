@@ -375,7 +375,16 @@ def make_machine():
             if s["state"] == "fresh":
                 return ("runs", "admit") if self.live_unspent(item) else ("approval", None)
             if self.last_denial(item) > s["spend_ev"]:
-                return ("approval", None)       # a "no" since the yes was spent: refused before reconcile is asked
+                # A "no" since the yes was spent refuses every NEW attempt (#44). The attempt that already started
+                # may still ask reconcile, once: found -> its result is recorded and returned; not done -> closed and
+                # refused; cannot tell yet -> in doubt. Once closed (proven not done), it is refused without asking.
+                if s["proven"]:
+                    return ("approval", None)
+                if mode == "lagging":
+                    return ("doubt", "reconcile")
+                if self.provider.get(k):
+                    return ("reconciled", "reconcile")
+                return ("approval", "reconcile")
             if s["proven"]:
                 return ("runs", "admit")
             if mode == "lagging":
