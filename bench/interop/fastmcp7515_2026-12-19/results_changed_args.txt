@@ -1,0 +1,8 @@
+Call4Agents 0.8.0 at c1290d0 | Python 3.12.10 | first call: qty=1 -> receipt r-1
+second call (same run, same step id)       | step key                           | derived key
+same payload                               | returned r-1 (qty 1), body ran 1x  | returned r-1 (qty 1), body ran 1x
+default omitted (qty defaults to 1)        | returned r-1 (qty 1), body ran 1x  | returned r-1 (qty 1), body ran 1x
+qty=1.0 instead of 1                       | returned r-1 (qty 1), body ran 1x  | returned r-2 (qty 1.0), body ran 2x
+qty="1" (a string) instead of 1            | returned r-1 (qty 1), body ran 1x  | returned r-2 (qty 1), body ran 2x
+note dict with keys in another order       | returned r-1 (qty 1), body ran 1x  | returned r-1 (qty 1), body ran 1x
+qty=2 (a real change)                      | KeyConflict, body ran 1x           | returned r-2 (qty 2), body ran 2x

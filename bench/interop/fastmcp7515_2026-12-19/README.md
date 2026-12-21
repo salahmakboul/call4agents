@@ -12,6 +12,7 @@ saved). Windows 10, Python 3.12.10, stdlib only, 20 trials per cell. Lease 1.5 s
     python pending_lease.py 20                  # MUTANT=nolease | unknown_is_notfound to break the fix
     python late_owner.py 20                     # or: python late_owner.py 20 T4,T4c
     python delayed_visibility.py 20
+    python changed_args.py .                    # uses the Call4Agents checkout given
 
 ## 1. Crash after `pending` (`pending_lease.py`, results_pending_lease.txt)
 | Case | snippet as posted | + owner, lease and lookup |
@@ -60,6 +61,24 @@ returns `c4a.UNKNOWN` (the action stays in doubt); `None` is taken as "did not h
 
 The same scenarios are implemented independently in [AgentCrashLab](https://github.com/xmohamedtariq/AgentCrashLab)
 (T4-crash there is T4c here); its results agree with ours.
+
+## 4. Same step id, the arguments rebuilt differently (`changed_args.py`, results_changed_args.txt)
+Asked by alex09x and xmohamedtariq (20-21 Dec): after a crash the model rebuilds the call with the same step id. This
+one USES Call4Agents (main c1290d0): the first call `order("o-1", step="s-7", qty=1)` is recorded, then a second call in
+the same run:
+
+| Second call | key = the caller's step id | key derived from the arguments |
+|---|---|---|
+| same payload | first receipt, body ran once | first receipt, once |
+| `qty` omitted (defaults to 1) | first receipt, once | first receipt, once |
+| `qty=1.0` | first receipt, once | **new receipt, body ran twice** |
+| `qty="1"` (a string) | first receipt, once | new receipt, twice |
+| a dict argument with its keys in another order | first receipt, once | first receipt, once |
+| `qty=2` (a real change) | `KeyConflict`, once | new receipt, twice |
+
+Defaults are applied before comparing; mapping order does not count. With a caller key, numbers are compared by value,
+which also accepts the string `"1"` for `1`. A derived key treats `1.0` as a different call. Both are current behaviour,
+not a recommendation.
 
 ## Limits
 One machine, fake downstream, forced timings: the counts show what each design lets through, not how often each
