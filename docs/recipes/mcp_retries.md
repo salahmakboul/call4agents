@@ -9,8 +9,8 @@ repeat then returns the recorded result and the tool body does not run again.
 
 ## See it, offline
 
-`python -m call4agents.examples.mcp_retries` (in a checkout with `pip install -e .`; the file ships with the next
-release, not with 0.8.0) runs a fake MCP server (no network, no API keys). The first reply is
+`python -m call4agents.examples.mcp_retries` (ships with 0.9.0 and later; in a checkout,
+`pip install -e .` works too) runs a fake MCP server (no network, no API keys). The first reply is
 lost, so the client sends the same request again:
 
 ```text

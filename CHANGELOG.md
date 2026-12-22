@@ -1,6 +1,27 @@
 # Changelog
 
-## Unreleased
+## 0.9.0 (23 Dec 2026)
+
+**Behaviour changes from 0.8.0 (read before upgrading)**
+- Every yes now expires after 24 hours by default. `c4a.approve(..., ttl=None)` keeps the 0.8 behaviour. A yes
+  from a ticket expires 24 hours after the decision. A 0.7 process sharing the record does not accept the new
+  default yeses (they are signed with their expiry).
+- A "no" recorded while the agent was down no longer hides what already happened. The attempt that had already
+  started may still ask `reconcile=`: found -> recorded and returned (nothing runs); not done -> closed, and the
+  retry is refused (`ApprovalRequired`); `c4a.UNKNOWN` or no `reconcile=` -> `EffectInDoubt` (0.8: `ApprovalRequired`
+  at once). New attempts are refused as before, and a later "yes" for the same call does not reopen it.
+- `by` can no longer be a tool argument passed through `approve` / `deny` (it names who answered), like `ttl`.
+- MCP adapter: the default run id is unchanged (the `Mcp-Session-Id`), but it now logs one warning per tool when it
+  falls back to it; `run=c4a_mcp.session_id` silences it on purpose; `c4a_mcp.header("X-Caller-Id")` is new.
+- A run record deleted while its `secret` stayed now starts with a `RuntimeWarning` naming the file (only for a
+  record this secret was used with).
+- Text that is not valid Unicode in the arguments, the run id or the tool name now raises `TypeError` before anything
+  is written (0.8: a bare `UnicodeEncodeError`). Keys of valid text are unchanged; the record format is still 1.
+- Known limit, written down and pinned by `tests/test_known_limits.py`: the default key uses the exact values, so
+  `1`, `1.0` and `"1"` are three different calls. Give `c4a_key=` or `key=` when a number may come back in another
+  form. Fix planned for 0.9.1.
+- New and experimental: `c4a.stop()` / `c4a.reopen()` (`RunStopped`; a yes from before a stop never counts again),
+  `c4a.attempt()`, name-proof approval for MCP tools a client calls, `approve(by=)` / `deny(by=)`.
 
 **Fix (tests): the property model knows the #44 rule (weekly long run, 21 Dec, seed 1076874618)**
 - The model still expected a "no" given after a spent yes to refuse the started attempt before `reconcile=` is asked,
@@ -94,7 +115,7 @@
 - Limits: it cannot interrupt code already running; the stop row is not signed; the adapters do not call it for
   you.
 
-**JavaScript port (js/): reads 0.9 records (this change is not on npm yet)**
+**JavaScript port (js/): reads 0.9 records (in the npm package from 0.2.0, tag `experimental`)**
 - Before this, the JS port signed a "yes" over (tool, arguments) only, so it accepted no Python yes with an
   expiry. With the new 24 h default that is every Python yes: the cross-language test X2 failed. It also did not
   read the stop row, so a JS process sharing a record would have started new actions in a stopped run.
