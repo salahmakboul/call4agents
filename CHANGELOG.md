@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+**Fix (tests): the property model knows the #44 rule (weekly long run, 21 Dec, seed 1076874618)**
+- The model still expected a "no" given after a spent yes to refuse the started attempt before `reconcile=` is asked,
+  the rule before #44. The library asked `reconcile=` first, as #44 intends; every safety property held (at most one
+  outside action per key, every action had a live yes). The model now predicts: found -> recorded result; not done ->
+  refused; cannot tell -> in doubt; once closed -> refused without asking. Two new mutation entries (the pre-#44 rule;
+  the past-clause admitting new attempts) are caught by the property suite; the control is missed.
+
 **Docs: two limits written down, with a test that pins them (tests/test_known_limits.py)**
 - The default key (no `key=`, no `c4a_key=`) uses the exact values: `1`, `1.0` and `"1"` are three different calls,
   so the body runs for each. A caller key compares numbers by value. Measured on main (c1290d0) while answering a
