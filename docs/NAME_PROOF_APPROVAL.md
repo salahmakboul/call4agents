@@ -1,6 +1,6 @@
 # Name-proof approval for MCP tools you call (experimental)
 
-Status: experimental, added after 0.8.0. The API can still change in a 1.x release.
+Status: experimental, added in 0.9.0. The API can still change in a 1.x release.
 
 ## The problem
 

@@ -1,4 +1,4 @@
-# Call4Agents for JavaScript and TypeScript (0.1.0, experimental)
+# Call4Agents for JavaScript and TypeScript (0.2.0, experimental)
 
 **Experimental.** The API may change before 1.0, and it has less field use than the Python kit. Install with `npm install call4agents@experimental`.
 
@@ -14,7 +14,7 @@ No runtime dependencies. It needs Node.js 22.13 or newer (it uses the built-in `
 npm install call4agents@experimental
 ```
 
-The package is experimental (0.1.0): the API may change before 1.0. To build it from this repository instead:
+The package is experimental (0.2.0): the API may change before 1.0. To build it from this repository instead:
 
 ```sh
 git clone https://github.com/salahmakboul/call4agents.git

@@ -10,8 +10,8 @@ run right after it is queued, so an error or a cancel during the wait no longer 
 
 ## See it, offline
 
-`python -m call4agents.examples.queued_runs` (in a checkout with `pip install -e .`; the file ships with the next
-release, not with 0.8.0) runs a fake job service. The first wait loses its reply, so the agent calls the tool again
+`python -m call4agents.examples.queued_runs` (ships with 0.9.0 and later; in a checkout,
+`pip install -e .` works too) runs a fake job service. The first wait loses its reply, so the agent calls the tool again
 in the same request:
 
 ```text

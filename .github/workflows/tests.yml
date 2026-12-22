@@ -217,3 +217,11 @@ jobs:
           python -m pip install build
           python -m build
           python -m tests.check_release dist
+      - name: install the built wheel in a fresh venv and run it (not the checkout)
+        run: |
+          python -m venv "$RUNNER_TEMP/fresh"
+          "$RUNNER_TEMP/fresh/bin/python" -m pip install --no-cache-dir dist/*.whl
+          mkdir "$RUNNER_TEMP/run" && cd "$RUNNER_TEMP/run"
+          "$RUNNER_TEMP/fresh/bin/python" -c "import call4agents, importlib.util as u; print(call4agents.__version__, call4agents.__file__); assert 'site-packages' in call4agents.__file__; assert all(u.find_spec(m) for m in ('call4agents.examples.mcp_retries', 'call4agents.examples.queued_runs'))"
+          "$RUNNER_TEMP/fresh/bin/call4agents" quickstart
+          "$RUNNER_TEMP/fresh/bin/call4agents" crashtest --demo
