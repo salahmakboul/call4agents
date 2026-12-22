@@ -48,6 +48,8 @@ jobs:
       - run: python -m tests.test_mcp_approval
       - run: python -m tests.test_story
       - run: python -m tests.test_multi_step
+      - name: documented limits (default key and number forms; a no after a used yes)
+        run: python -m tests.test_known_limits
       - name: HaltBench regression (two tickets, one withdrawn; proposed by Sylvester Kaczmarek)
         run: python -m tests.test_haltbench_two_tickets
       - name: the API reference matches the code (signatures print the same way on one Python)
