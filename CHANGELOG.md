@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+**Docs and examples (no change to the library)**
+- New recipe `docs/recipes/stalled_worker.md`: a worker that stalls past its `lease=` and then pays, and the
+  receiver that refuses it. The example `python -m call4agents.examples.stalled_worker` runs one SQLite receiver in
+  three modes: plain (the stalled worker pays too: 2 payments), attempt number only (the stalled worker is refused,
+  but a later attempt 3 pays again), and attempt number plus the key's stored result (1 payment in every case, and
+  1 in 20/20 races of 8 callers). `tests/test_stalled_worker.py` (SW1-SW6) checks these numbers; two bug
+  re-insertions are caught. Credit: the AI Lounge review (Mas Boy and Christian Lamas) and tomosuai-admin on
+  a2aproject/A2A#2693.
+
 ## 0.9.0 (23 Dec 2026)
 
 **Behaviour changes from 0.8.0 (read before upgrading)**

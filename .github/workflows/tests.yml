@@ -45,6 +45,7 @@ jobs:
       - run: python -m tests.test_approvers_doc
       - run: python -m tests.test_mcp_retries
       - run: python -m tests.test_queued_runs
+      - run: python -m tests.test_stalled_worker
       - run: python -m tests.test_mcp_approval
       - run: python -m tests.test_story
       - run: python -m tests.test_multi_step
@@ -222,6 +223,6 @@ jobs:
           python -m venv "$RUNNER_TEMP/fresh"
           "$RUNNER_TEMP/fresh/bin/python" -m pip install --no-cache-dir dist/*.whl
           mkdir "$RUNNER_TEMP/run" && cd "$RUNNER_TEMP/run"
-          "$RUNNER_TEMP/fresh/bin/python" -c "import call4agents, importlib.util as u; print(call4agents.__version__, call4agents.__file__); assert 'site-packages' in call4agents.__file__; assert all(u.find_spec(m) for m in ('call4agents.examples.mcp_retries', 'call4agents.examples.queued_runs'))"
+          "$RUNNER_TEMP/fresh/bin/python" -c "import call4agents, importlib.util as u; print(call4agents.__version__, call4agents.__file__); assert 'site-packages' in call4agents.__file__; assert all(u.find_spec(m) for m in ('call4agents.examples.mcp_retries', 'call4agents.examples.queued_runs', 'call4agents.examples.stalled_worker'))"
           "$RUNNER_TEMP/fresh/bin/call4agents" quickstart
           "$RUNNER_TEMP/fresh/bin/call4agents" crashtest --demo

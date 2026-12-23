@@ -251,6 +251,12 @@ MUTATIONS = [
      "if \"version\" in p else {})", "tests.test_c4a_kit"),
     ("QR the start of a queued job is not recorded", "call4agents/examples/queued_runs.py",
      'start = c4a.effect(name="start_job")(start_job)', "start = start_job", "tests.test_queued_runs"),
+    # Stalled-worker recipe (docs/recipes/stalled_worker.md): the receiver's two checks and its one transaction
+    ("control (no-op)", "call4agents/examples/stalled_worker.py", 'db.execute("BEGIN IMMEDIATE")', 'db.execute("BEGIN IMMEDIATE")', "tests.test_stalled_worker"),
+    ("SWa the receiver keeps no result for the key", "call4agents/examples/stalled_worker.py",
+     'if row and self.mode == "fence+result" and row[1] is not None:', "if False:", "tests.test_stalled_worker"),
+    ("SWb the receiver does not check the epoch", "call4agents/examples/stalled_worker.py", "if row and epoch <= row[0]:", "if False:",
+     "tests.test_stalled_worker"),
     ("MS5 the ordered loop is not ordered", MULTI, 'ordered=mode == "guard_ordered"', "ordered=False", "tests.test_multi_step"),
     ("ST9 an expired yes is not shown", STORY, 'elif kind == "approval" and p.get("exp")', 'elif False and p.get("exp")',
      "tests.test_story"),
@@ -788,7 +794,8 @@ def copy_tree(dst: Path) -> None:
               "test_shared_record.py", "test_tickets.py", "test_crashtest.py", "test_audit.py", "test_atomic_admission.py",
               "test_pytest_plugin.py", "test_spans.py", "test_recipes.py", "test_properties.py",
               "test_formal_trace.py", "test_story.py", "test_multi_step.py", "test_action.py",
-              "test_lease_pause.py", "test_mcp_approval.py", "test_queued_runs.py", "test_known_limits.py"):
+              "test_lease_pause.py", "test_mcp_approval.py", "test_queued_runs.py", "test_known_limits.py",
+              "test_stalled_worker.py"):
         shutil.copy(ROOT / "tests" / f, dst / "tests" / f)
     for f in ("action.yml", "pyproject.toml"):            # tests.test_action reads both
         shutil.copy(ROOT / f, dst / f)
