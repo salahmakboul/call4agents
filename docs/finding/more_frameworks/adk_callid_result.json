@@ -1,0 +1,229 @@
+{
+ "adk": "2.15.1",
+ "python": "3.12.10",
+ "runs_per_row": 5,
+ "rows": {
+  "resume, provider key=none": {
+   "payments": [
+    2,
+    2,
+    2,
+    2,
+    2
+   ],
+   "tool_runs": [
+    2,
+    2,
+    2,
+    2,
+    2
+   ],
+   "same_call_id": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "asked_again": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "errors": [
+    "",
+    "",
+    "",
+    "",
+    ""
+   ]
+  },
+  "resume, provider key=session+call id": {
+   "payments": [
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "tool_runs": [
+    2,
+    2,
+    2,
+    2,
+    2
+   ],
+   "same_call_id": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "asked_again": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "errors": [
+    "",
+    "",
+    "",
+    "",
+    ""
+   ]
+  },
+  "reconfirm, provider key=none": {
+   "payments": [
+    2,
+    2,
+    2,
+    2,
+    2
+   ],
+   "tool_runs": [
+    2,
+    2,
+    2,
+    2,
+    2
+   ],
+   "same_call_id": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "asked_again": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "errors": [
+    "",
+    "",
+    "",
+    "",
+    ""
+   ]
+  },
+  "reconfirm, provider key=session+call id": {
+   "payments": [
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "tool_runs": [
+    2,
+    2,
+    2,
+    2,
+    2
+   ],
+   "same_call_id": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "asked_again": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "errors": [
+    "",
+    "",
+    "",
+    "",
+    ""
+   ]
+  },
+  "resend, provider key=none": {
+   "payments": [
+    2,
+    2,
+    2,
+    2,
+    2
+   ],
+   "tool_runs": [
+    2,
+    2,
+    2,
+    2,
+    2
+   ],
+   "same_call_id": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "asked_again": [
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "errors": [
+    "",
+    "",
+    "",
+    "",
+    ""
+   ]
+  },
+  "resend, provider key=session+call id": {
+   "payments": [
+    2,
+    2,
+    2,
+    2,
+    2
+   ],
+   "tool_runs": [
+    2,
+    2,
+    2,
+    2,
+    2
+   ],
+   "same_call_id": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "asked_again": [
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "errors": [
+    "",
+    "",
+    "",
+    "",
+    ""
+   ]
+  }
+ }
+}

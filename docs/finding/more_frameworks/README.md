@@ -53,6 +53,7 @@ docs say stored state must come from trusted storage; this case needs write acce
 | `adk_c4a_crash.py`, `adk_c4a_result_c4a.json`, `adk_c4a_result_c4a_check.json` | ADK with `c4a.effect` (`MODE=c4a` or `MODE=c4a+check`) |
 | `maf_approve_crash.py`, `maf_result.json`, `maf_result_guard.json` | Agent Framework: all cases, without and with `GUARD=1` |
 | `inspect_ckpt.py` | Decodes the Agent Framework checkpoints after the crash |
+| `adk_callid_key.py`, `adk_callid_result.json` | ADK 2.15.1, 24 Dec 2026: a provider key from session id + `function_call_id` (suggested by sekera-radim on google/adk-python#8039); see docs/frameworks/google_adk.md |
 
 ```bash
 pip install google-adk==2.14.0            # Python 3.11+

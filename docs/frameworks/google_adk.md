@@ -68,6 +68,41 @@ call, then returns the answer for ADK. When the tool runs, Call4Agents checks th
 arguments it really runs with. It refuses a tool not wrapped with `approval=True`, because the yes
 would then bind nothing.
 
+## Without Call4Agents: a key from the call id
+
+If the payment API takes an idempotency key, ADK already gives you a stable one. Suggested by
+[sekera-radim](https://github.com/google/adk-python/discussions/8039#discussioncomment-20695957) on
+google/adk-python discussion 8039: `tool_context.function_call_id` stays the same when ADK runs the confirmed call
+again, also in a new process, so a key built from the session id and that call id lets the provider refuse the
+second payment.
+
+```python
+def pay(amount: int, to: str, tool_context: ToolContext) -> dict:
+    key = f"{tool_context.session.id}:{tool_context.function_call_id}"
+    return bank.pay(amount, to, idempotency_key=key)
+```
+
+Measured on google-adk 2.15.1, Python 3.12.10, Windows 10, 24 Dec 2026: scripted model, `SqliteSessionService`,
+`FunctionTool(pay, require_confirmation=True)`, the process dies right after the payment, each step in its own
+process, 5 runs per row, every run in a row the same
+([script](../finding/more_frameworks/adk_callid_key.py), [results](../finding/more_frameworks/adk_callid_result.json)).
+
+| After the crash | Provider key | Payments | Tool ran | Same call id both times | Asked again |
+|---|---|---|---|---|---|
+| Resumable `App`, `run_async(..., invocation_id=...)` | none | 2 | 2 | yes | no |
+| Resumable `App`, `run_async(..., invocation_id=...)` | session id + call id | **1** | 2 | yes | no |
+| No `ResumabilityConfig`, the same `{"confirmed": true}` sent again | none | 2 | 2 | yes | no |
+| No `ResumabilityConfig`, the same `{"confirmed": true}` sent again | session id + call id | **1** | 2 | yes | no |
+| No `ResumabilityConfig`, the user's message sent again, new yes | session id + call id | 2 | 2 | no | yes |
+
+What this shows:
+
+- The tool itself still runs twice; the provider refuses the second payment. Anything the tool does before the API
+  call happens twice.
+- A retry that goes back through the model gets a new function call, so a new call id and a new key: 2 payments.
+  Call4Agents keys on the session, the tool and the exact arguments instead (see "Where the run id comes from").
+- For a provider without idempotency keys you still need a check of the provider's record, such as `reconcile=`.
+
 ## What is tested
 
 `python -m tests.test_adapters_more2 --require-frameworks` (real ADK, scripted model, offline; a
