@@ -30,7 +30,7 @@ def call(args, **env):
 
 def one(fw, crash, saves):
     if fw in NAME:
-        r = call([H / "three_frameworks.py", "one", NAME[fw], "approve_then_crash" if crash else "no_crash", 1], APP_SAVES=str(saves))
+        r = call([H / "three_frameworks.py", "one", NAME[fw], "approve_then_crash" if crash else "no_crash", 1], APP_SAVES=str(saves), LG_DURABILITY=saves if isinstance(saves, str) else "")
         paid = r.get("paid", [])
         before = sum(x["phase"] == "approve" for x in paid)
         again = r.get("asked_again")
@@ -61,6 +61,8 @@ def main():
             "os": platform.platform()}
     app = fw in ("pydantic_ai", "openai_agents")        # here the app stores the state; elsewhere the framework does
     cells = [(True, 1), (False, 1)] + ([(True, 0), (False, 0)] if app else [])
+    if fw == "langgraph":                               # the same with each of LangGraph's own save settings
+        cells += [(c, d) for d in ("sync", "async", "exit") for c in (True, False)]
     (H / "raw").mkdir(exist_ok=True)
     lines = [f"### {fw} {info['version']}, {info['os']}, Python {info['python']}", "",
              "| Crash | App saves after success | Valid runs | Payments: runs | Asked again | Not valid |", "|---|---|---|---|---|---|"]
@@ -69,11 +71,12 @@ def main():
             with ThreadPoolExecutor(3) as pool:         # three runs at a time; each has its own processes and folder
                 rows = list(pool.map(lambda _: one(fw, crash, saves), range(n)))
             for i, r in enumerate(rows):
-                f.write(json.dumps({**info, "crash": crash, "app_saves": bool(saves) if app else None, "run": i + 1, **r}) + "\n")
+                f.write(json.dumps({**info, "crash": crash, "app_saves": bool(saves) if app else None,
+                                    "durability": saves if isinstance(saves, str) else None, "run": i + 1, **r}) + "\n")
             f.flush()
             ok = [r for r in rows if r["valid"]]
             bad = [r for r in rows if not r["valid"]]
-            lines.append(f"| {'yes' if crash else 'no'} | {('yes' if saves else 'NO (rig)') if app else 'framework saves'} | {len(ok)}/{n} | "
+            lines.append(f"| {'yes' if crash else 'no'} | {('yes' if saves else 'NO (rig)') if app else ('durability=' + saves if isinstance(saves, str) else 'framework saves')} | {len(ok)}/{n} | "
                          f"{dict(Counter(r['payments'] for r in ok))} | {sum(bool(r['asked_again']) for r in ok)} | "
                          f"{(bad[0]['problem'] or 'wrong phase or exit') if bad else ''} |".replace("\n", " "))
             print(lines[-1], flush=True)

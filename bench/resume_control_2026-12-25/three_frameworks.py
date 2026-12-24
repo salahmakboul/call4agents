@@ -92,8 +92,10 @@ def langgraph(work: Path, case: str, use_kit: bool, phase: str):
     g.add_edge(START, "propose"); g.add_edge("propose", "approve"); g.add_edge("approve", "tools"); g.add_edge("tools", END)
     graph = g.compile(checkpointer=SqliteSaver(sqlite3.connect(work / "lg.sqlite", check_same_thread=False)))
     cfg = {"configurable": {"thread_id": "thread-1"}}
+    # LangGraph's own save setting: "sync", "async" (its default) or "exit"; unset = leave the default alone
+    how = {"durability": os.environ["LG_DURABILITY"]} if os.environ.get("LG_DURABILITY") else {}
     if phase == "start":
-        graph.invoke({}, cfg)                                      # stops at the approval interrupt
+        graph.invoke({}, cfg, **how)                                      # stops at the approval interrupt
         return
     if phase == "approve":
         if case == "edited_after_yes":
@@ -101,14 +103,14 @@ def langgraph(work: Path, case: str, use_kit: bool, phase: str):
         if c4a:
             with c4a.run("thread-1"):
                 c4a.approve("pay", amount=10, to="alice")          # the person said yes to what they SAW
-        graph.invoke(Command(resume="yes"), cfg)
+        graph.invoke(Command(resume="yes"), cfg, **how)
         return
     if phase == "resume":
-        out = graph.invoke(None, cfg)                              # the documented resume
+        out = graph.invoke(None, cfg, **how)                              # the documented resume
         if "__interrupt__" in (out or {}):
             (work / "asked_again.txt").write_text("yes")           # LangGraph asks for the approval again
         return
-    graph.invoke(Command(resume="yes"), cfg)                       # phase "reapprove": the person says yes again
+    graph.invoke(Command(resume="yes"), cfg, **how)                       # phase "reapprove": the person says yes again
 
 
 # ------------------------------------------------------------------ Pydantic AI
