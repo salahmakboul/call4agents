@@ -20,7 +20,10 @@ SSH_KEYGEN = "/usr/bin/ssh-keygen" if os.path.exists("/usr/bin/ssh-keygen") else
 
 def sign(key: Path, text: str) -> str:
     cmd = [SSH_KEYGEN, "-q", "-Y", "sign", "-f", str(key), "-n", NAMESPACE]
-    return subprocess.run(cmd, input=text.encode(), capture_output=True, check=True, timeout=20).stdout.decode("ascii")
+    done = subprocess.run(cmd, input=text.encode(), capture_output=True, timeout=20)
+    if done.returncode:
+        raise RuntimeError(f"ssh-keygen exited {done.returncode}: {done.stderr.decode(errors='replace').strip()}")
+    return done.stdout.decode("ascii")
 
 
 def main() -> int:
