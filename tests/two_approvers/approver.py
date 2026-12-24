@@ -33,6 +33,8 @@ def main() -> int:
         key.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         subprocess.run([SSH_KEYGEN, "-q", "-t", "ed25519", "-N", "", "-C", "", "-f", str(key)], check=True, timeout=20,
                        stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL)
+        os.chmod(key.parent, 0o700)
+        os.chmod(key, 0o600)                # a default ACL on /home replaces the umask, so set both modes explicitly
         print(" ".join(Path(f"{key}.pub").read_text(encoding="ascii").split()[:2]))
         return 0
     texts = json.load(sys.stdin)
