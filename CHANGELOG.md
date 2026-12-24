@@ -10,6 +10,10 @@
   1 in 20/20 races of 8 callers). `tests/test_stalled_worker.py` (SW1-SW6) checks these numbers; two bug
   re-insertions are caught. Credit: the AI Lounge review (Mas Boy and Christian Lamas) and tomosuai-admin on
   a2aproject/A2A#2693.
+- `docs/frameworks/google_adk.md`: a fix without Call4Agents for a provider that takes idempotency keys, a key
+  from the session id and `tool_context.function_call_id`, measured on google-adk 2.15.1 (crash after the payment:
+  1 payment with the key, 2 without, both after resume and after the same yes sent again; a retry that goes back
+  through the model gets a new call id and pays twice). Credit: sekera-radim on google/adk-python#8039.
 
 ## 0.9.0 (23 Dec 2026)
 
