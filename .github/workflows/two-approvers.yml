@@ -1,0 +1,31 @@
+name: two approvers (experimental)
+
+# Three OS users on a throwaway runner: the agent and two approvers. A fake payment needs 2 signatures.
+# A test, not a library feature: docs/APPROVERS.md, "Experimental test: two approvers".
+
+on:
+  pull_request:
+    paths:
+      - "tests/two_approvers/**"
+      - ".github/workflows/two-approvers.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  two-approvers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: make the three users (this runner is deleted after the job)
+        run: |
+          for u in c4a-agent c4a-approver1 c4a-approver2; do
+            sudo useradd --create-home --user-group --shell /usr/sbin/nologin "$u"
+            id "$u"
+          done
+      - name: cases, OS-user checks and mutations
+        run: /usr/bin/python3 tests/two_approvers/run.py --users c4a-agent,c4a-approver1,c4a-approver2
