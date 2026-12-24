@@ -56,6 +56,9 @@ jobs:
     name: pip install + quickstart on a clean ${{ matrix.os }} runner
     needs: publish
     runs-on: ${{ matrix.os }}
+    # macOS only: a runner that never comes must not hold back the GitHub release. The macOS TESTS still must
+    # pass before anything is built (job "tests"). Ubuntu and Windows still block here.
+    continue-on-error: ${{ matrix.os == 'macos-latest' }}
     strategy:
       fail-fast: false
       matrix:
