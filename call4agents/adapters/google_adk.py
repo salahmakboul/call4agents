@@ -75,6 +75,8 @@ def confirm(call: Any, confirmed: bool, *, tools: Any, session: Any = None) -> A
     `tools`: the agent's tools, wrapped with c4a_adk.effect(approval=True).
     After Stop, do not send a late confirm(call, True) for a dialog opened before it: the latest answer wins, so it
     also cancels a confirm(call, False) recorded at Stop, and the call runs (docs/APPROVERS.md, "A yes after Stop")."""
+    if type(confirmed) is not bool:         # "false", "no" and 1 are true-looking: never read them as a yes
+        raise TypeError(f"confirm() needs True or False as the person's answer, not {type(confirmed).__name__}")
     from google.genai import types
     if getattr(call, "name", None) != REQUEST:
         raise ValueError(f"confirm() takes the {REQUEST!r} function call ADK asked with")
@@ -91,4 +93,4 @@ def confirm(call: Any, confirmed: bool, *, tools: Any, session: Any = None) -> A
     with c4a.run(rid):
         (c4a.approve if confirmed else c4a.deny)(tool, **dict(original.get("args") or {}))
     return types.Content(role="user", parts=[types.Part(function_response=types.FunctionResponse(
-        id=call.id, name=REQUEST, response={"confirmed": bool(confirmed)}))])
+        id=call.id, name=REQUEST, response={"confirmed": confirmed}))])
