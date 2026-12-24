@@ -1,0 +1,42 @@
+name: resume control
+
+# Crash x resume in five frameworks (bench/resume_control_2026-12-25). Runs only on its own branch or by hand.
+
+on:
+  push:
+    branches: [resume-control]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    name: ${{ matrix.fw.name }} ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        fw:
+          - {name: langgraph, pins: "langgraph==1.2.24 langgraph-checkpoint==4.3.2 langgraph-checkpoint-sqlite==3.1.3"}
+          - {name: pydantic_ai, pins: "pydantic-ai-slim==2.77.0"}
+          - {name: openai_agents, pins: "openai-agents==0.26.0 openai==3.60.0"}
+          - {name: google_adk, pins: "google-adk==2.15.1 google-genai==2.34.0"}
+          - {name: claude_sdk, pins: "claude-agent-sdk==0.2.189"}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install ${{ matrix.fw.pins }}
+      - run: python bench/resume_control_2026-12-25/run.py ${{ matrix.fw.name }} 30
+      - if: always()
+        run: pip freeze > bench/resume_control_2026-12-25/raw/pip_freeze.txt
+        shell: bash
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: resume-control-${{ matrix.fw.name }}-${{ matrix.os }}
+          path: bench/resume_control_2026-12-25/raw
