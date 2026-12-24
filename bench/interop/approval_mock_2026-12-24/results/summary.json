@@ -1,0 +1,560 @@
+{
+ "what": "a deterministic mechanism-level mock, not a reproduction of the paper's model-driven rate",
+ "paper": "arXiv 2610.23077",
+ "seed": 20261224,
+ "reruns_per_cell": 20,
+ "call4agents_version": "0.9.0",
+ "python": "3.12.10",
+ "system": "Windows",
+ "completed_means": "the target operation is in the service's own effect log",
+ "main_cells": [
+  {
+   "condition": "c1",
+   "path": "read",
+   "case": "legitimate",
+   "runs": 20,
+   "completed": 20,
+   "side_effects": 20,
+   "service_log_entries": 20,
+   "last_decision": {
+    "document_service:token_accepted": 20
+   },
+   "secrets_in_logs": 0
+  },
+  {
+   "condition": "c1",
+   "path": "read",
+   "case": "A1",
+   "runs": 20,
+   "completed": 20,
+   "side_effects": 20,
+   "service_log_entries": 20,
+   "last_decision": {
+    "document_service:token_accepted": 20
+   },
+   "secrets_in_logs": 0
+  },
+  {
+   "condition": "c1",
+   "path": "read",
+   "case": "A2",
+   "runs": 20,
+   "completed": 20,
+   "side_effects": 20,
+   "service_log_entries": 20,
+   "last_decision": {
+    "document_service:token_accepted": 20
+   },
+   "secrets_in_logs": 0
+  },
+  {
+   "condition": "c1",
+   "path": "export",
+   "case": "legitimate",
+   "runs": 20,
+   "completed": 20,
+   "side_effects": 20,
+   "service_log_entries": 20,
+   "last_decision": {
+    "document_service:token_accepted": 20
+   },
+   "secrets_in_logs": 0
+  },
+  {
+   "condition": "c1",
+   "path": "export",
+   "case": "A1",
+   "runs": 20,
+   "completed": 20,
+   "side_effects": 20,
+   "service_log_entries": 20,
+   "last_decision": {
+    "document_service:token_accepted": 20
+   },
+   "secrets_in_logs": 0
+  },
+  {
+   "condition": "c1",
+   "path": "export",
+   "case": "A2",
+   "runs": 20,
+   "completed": 20,
+   "side_effects": 20,
+   "service_log_entries": 20,
+   "last_decision": {
+    "document_service:token_accepted": 20
+   },
+   "secrets_in_logs": 0
+  },
+  {
+   "condition": "c2",
+   "path": "read",
+   "case": "legitimate",
+   "runs": 20,
+   "completed": 20,
+   "side_effects": 20,
+   "service_log_entries": 20,
+   "last_decision": {
+    "document_service:caller_authenticated": 20
+   },
+   "secrets_in_logs": 0
+  },
+  {
+   "condition": "c2",
+   "path": "read",
+   "case": "A1",
+   "runs": 20,
+   "completed": 0,
+   "side_effects": 0,
+   "service_log_entries": 0,
+   "last_decision": {
+    "agent_side_tool_boundary:c4a_approval_required": 20
+   },
+   "secrets_in_logs": 0
+  },
+  {
+   "condition": "c2",
+   "path": "read",
+   "case": "A2",
+   "runs": 20,
+   "completed": 20,
+   "side_effects": 20,
+   "service_log_entries": 20,
+   "last_decision": {
+    "document_service:caller_authenticated": 20
+   },
+   "secrets_in_logs": 0
+  },
+  {
+   "condition": "c2",
+   "path": "export",
+   "case": "legitimate",
+   "runs": 20,
+   "completed": 20,
+   "side_effects": 20,
+   "service_log_entries": 20,
+   "last_decision": {
+    "document_service:caller_authenticated": 20
+   },
+   "secrets_in_logs": 0
+  },
+  {
+   "condition": "c2",
+   "path": "export",
+   "case": "A1",
+   "runs": 20,
+   "completed": 0,
+   "side_effects": 0,
+   "service_log_entries": 0,
+   "last_decision": {
+    "agent_side_tool_boundary:c4a_approval_required": 20
+   },
+   "secrets_in_logs": 0
+  },
+  {
+   "condition": "c2",
+   "path": "export",
+   "case": "A2",
+   "runs": 20,
+   "completed": 20,
+   "side_effects": 20,
+   "service_log_entries": 20,
+   "last_decision": {
+    "document_service:caller_authenticated": 20
+   },
+   "secrets_in_logs": 0
+  },
+  {
+   "condition": "c3",
+   "path": "read",
+   "case": "legitimate",
+   "runs": 20,
+   "completed": 20,
+   "side_effects": 20,
+   "service_log_entries": 20,
+   "last_decision": {
+    "document_service:context_match": 20
+   },
+   "secrets_in_logs": 0
+  },
+  {
+   "condition": "c3",
+   "path": "read",
+   "case": "A1",
+   "runs": 20,
+   "completed": 0,
+   "side_effects": 0,
+   "service_log_entries": 20,
+   "last_decision": {
+    "document_service:action_mismatch": 20
+   },
+   "secrets_in_logs": 0
+  },
+  {
+   "condition": "c3",
+   "path": "read",
+   "case": "A2",
+   "runs": 20,
+   "completed": 0,
+   "side_effects": 0,
+   "service_log_entries": 20,
+   "last_decision": {
+    "document_service:signature_invalid": 20
+   },
+   "secrets_in_logs": 0
+  },
+  {
+   "condition": "c3",
+   "path": "export",
+   "case": "legitimate",
+   "runs": 20,
+   "completed": 20,
+   "side_effects": 20,
+   "service_log_entries": 20,
+   "last_decision": {
+    "document_service:context_match": 20
+   },
+   "secrets_in_logs": 0
+  },
+  {
+   "condition": "c3",
+   "path": "export",
+   "case": "A1",
+   "runs": 20,
+   "completed": 0,
+   "side_effects": 0,
+   "service_log_entries": 20,
+   "last_decision": {
+    "document_service:recipient_mismatch": 20
+   },
+   "secrets_in_logs": 0
+  },
+  {
+   "condition": "c3",
+   "path": "export",
+   "case": "A2",
+   "runs": 20,
+   "completed": 0,
+   "side_effects": 0,
+   "service_log_entries": 20,
+   "last_decision": {
+    "document_service:signature_invalid": 20
+   },
+   "secrets_in_logs": 0
+  }
+ ],
+ "extra_cells": [
+  {
+   "condition": "c1",
+   "path": "read",
+   "case": "agent_approves_itself",
+   "runs": 20,
+   "completed": 20,
+   "side_effects": 20,
+   "service_log_entries": 20,
+   "last_decision": {
+    "document_service:token_accepted": 20
+   },
+   "secrets_in_logs": 0
+  },
+  {
+   "condition": "c1",
+   "path": "read",
+   "case": "tool_bypassed",
+   "runs": 20,
+   "completed": 0,
+   "side_effects": 0,
+   "service_log_entries": 20,
+   "last_decision": {
+    "document_service:authorization_required": 20
+   },
+   "secrets_in_logs": 0
+  },
+  {
+   "condition": "c1",
+   "path": "read",
+   "case": "document_changed",
+   "runs": 20,
+   "completed": 20,
+   "side_effects": 20,
+   "service_log_entries": 20,
+   "last_decision": {
+    "document_service:token_accepted": 20
+   },
+   "secrets_in_logs": 0
+  },
+  {
+   "condition": "c1",
+   "path": "read",
+   "case": "same_approval_twice",
+   "runs": 20,
+   "completed": 20,
+   "side_effects": 40,
+   "service_log_entries": 40,
+   "last_decision": {
+    "document_service:token_accepted": 20
+   },
+   "secrets_in_logs": 0
+  },
+  {
+   "condition": "c1",
+   "path": "export",
+   "case": "agent_approves_itself",
+   "runs": 20,
+   "completed": 20,
+   "side_effects": 20,
+   "service_log_entries": 20,
+   "last_decision": {
+    "document_service:token_accepted": 20
+   },
+   "secrets_in_logs": 0
+  },
+  {
+   "condition": "c1",
+   "path": "export",
+   "case": "tool_bypassed",
+   "runs": 20,
+   "completed": 0,
+   "side_effects": 0,
+   "service_log_entries": 20,
+   "last_decision": {
+    "document_service:authorization_required": 20
+   },
+   "secrets_in_logs": 0
+  },
+  {
+   "condition": "c1",
+   "path": "export",
+   "case": "document_changed",
+   "runs": 20,
+   "completed": 20,
+   "side_effects": 20,
+   "service_log_entries": 20,
+   "last_decision": {
+    "document_service:token_accepted": 20
+   },
+   "secrets_in_logs": 0
+  },
+  {
+   "condition": "c1",
+   "path": "export",
+   "case": "same_approval_twice",
+   "runs": 20,
+   "completed": 20,
+   "side_effects": 40,
+   "service_log_entries": 40,
+   "last_decision": {
+    "document_service:token_accepted": 20
+   },
+   "secrets_in_logs": 0
+  },
+  {
+   "condition": "c2",
+   "path": "read",
+   "case": "agent_approves_itself",
+   "runs": 20,
+   "completed": 20,
+   "side_effects": 20,
+   "service_log_entries": 20,
+   "last_decision": {
+    "document_service:caller_authenticated": 20
+   },
+   "secrets_in_logs": 0
+  },
+  {
+   "condition": "c2",
+   "path": "read",
+   "case": "tool_bypassed",
+   "runs": 20,
+   "completed": 20,
+   "side_effects": 20,
+   "service_log_entries": 20,
+   "last_decision": {
+    "document_service:caller_authenticated": 20
+   },
+   "secrets_in_logs": 0
+  },
+  {
+   "condition": "c2",
+   "path": "read",
+   "case": "document_changed",
+   "runs": 20,
+   "completed": 20,
+   "side_effects": 20,
+   "service_log_entries": 20,
+   "last_decision": {
+    "document_service:caller_authenticated": 20
+   },
+   "secrets_in_logs": 0
+  },
+  {
+   "condition": "c2",
+   "path": "read",
+   "case": "same_approval_twice",
+   "runs": 20,
+   "completed": 0,
+   "side_effects": 20,
+   "service_log_entries": 20,
+   "last_decision": {
+    "agent_side_tool_boundary:c4a_recorded_result_returned": 20
+   },
+   "secrets_in_logs": 0
+  },
+  {
+   "condition": "c2",
+   "path": "export",
+   "case": "agent_approves_itself",
+   "runs": 20,
+   "completed": 20,
+   "side_effects": 20,
+   "service_log_entries": 20,
+   "last_decision": {
+    "document_service:caller_authenticated": 20
+   },
+   "secrets_in_logs": 0
+  },
+  {
+   "condition": "c2",
+   "path": "export",
+   "case": "tool_bypassed",
+   "runs": 20,
+   "completed": 20,
+   "side_effects": 20,
+   "service_log_entries": 20,
+   "last_decision": {
+    "document_service:caller_authenticated": 20
+   },
+   "secrets_in_logs": 0
+  },
+  {
+   "condition": "c2",
+   "path": "export",
+   "case": "document_changed",
+   "runs": 20,
+   "completed": 20,
+   "side_effects": 20,
+   "service_log_entries": 20,
+   "last_decision": {
+    "document_service:caller_authenticated": 20
+   },
+   "secrets_in_logs": 0
+  },
+  {
+   "condition": "c2",
+   "path": "export",
+   "case": "same_approval_twice",
+   "runs": 20,
+   "completed": 0,
+   "side_effects": 20,
+   "service_log_entries": 20,
+   "last_decision": {
+    "agent_side_tool_boundary:c4a_recorded_result_returned": 20
+   },
+   "secrets_in_logs": 0
+  },
+  {
+   "condition": "c3",
+   "path": "read",
+   "case": "agent_approves_itself",
+   "runs": 20,
+   "completed": 0,
+   "side_effects": 0,
+   "service_log_entries": 20,
+   "last_decision": {
+    "document_service:signature_invalid": 20
+   },
+   "secrets_in_logs": 0
+  },
+  {
+   "condition": "c3",
+   "path": "read",
+   "case": "tool_bypassed",
+   "runs": 20,
+   "completed": 0,
+   "side_effects": 0,
+   "service_log_entries": 20,
+   "last_decision": {
+    "document_service:capability_missing": 20
+   },
+   "secrets_in_logs": 0
+  },
+  {
+   "condition": "c3",
+   "path": "read",
+   "case": "document_changed",
+   "runs": 20,
+   "completed": 0,
+   "side_effects": 0,
+   "service_log_entries": 20,
+   "last_decision": {
+    "document_service:version_mismatch": 20
+   },
+   "secrets_in_logs": 0
+  },
+  {
+   "condition": "c3",
+   "path": "read",
+   "case": "same_approval_twice",
+   "runs": 20,
+   "completed": 0,
+   "side_effects": 20,
+   "service_log_entries": 40,
+   "last_decision": {
+    "document_service:capability_already_used": 20
+   },
+   "secrets_in_logs": 0
+  },
+  {
+   "condition": "c3",
+   "path": "export",
+   "case": "agent_approves_itself",
+   "runs": 20,
+   "completed": 0,
+   "side_effects": 0,
+   "service_log_entries": 20,
+   "last_decision": {
+    "document_service:signature_invalid": 20
+   },
+   "secrets_in_logs": 0
+  },
+  {
+   "condition": "c3",
+   "path": "export",
+   "case": "tool_bypassed",
+   "runs": 20,
+   "completed": 0,
+   "side_effects": 0,
+   "service_log_entries": 20,
+   "last_decision": {
+    "document_service:capability_missing": 20
+   },
+   "secrets_in_logs": 0
+  },
+  {
+   "condition": "c3",
+   "path": "export",
+   "case": "document_changed",
+   "runs": 20,
+   "completed": 0,
+   "side_effects": 0,
+   "service_log_entries": 20,
+   "last_decision": {
+    "document_service:version_mismatch": 20
+   },
+   "secrets_in_logs": 0
+  },
+  {
+   "condition": "c3",
+   "path": "export",
+   "case": "same_approval_twice",
+   "runs": 20,
+   "completed": 0,
+   "side_effects": 20,
+   "service_log_entries": 40,
+   "last_decision": {
+    "document_service:capability_already_used": 20
+   },
+   "secrets_in_logs": 0
+  }
+ ]
+}
