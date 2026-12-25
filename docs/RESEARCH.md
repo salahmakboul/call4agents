@@ -14,7 +14,7 @@ Approve one payment, let the tool pay, then kill the real process before the fra
 
 | Work | What it shows | Where |
 |---|---|---|
-| **Write-up**, 5 November 2026: "A 'yes' is not exactly-once" | Two payments in every run, in LangGraph, Pydantic AI and the OpenAI Agents SDK (30 runs each), and in Google ADK and Microsoft Agent Framework (5 runs each). One payment when a record is kept outside the framework's saved state. Script and all runs included. | [docs/finding](https://github.com/salahmakboul/call4agents/tree/main/docs/finding) |
+| **Write-up**, 5 November 2026: "A 'yes' is not exactly-once" | Two payments in every run, in LangGraph, Pydantic AI and the OpenAI Agents SDK (30 runs each), and in Google ADK and Microsoft Agent Framework (5 runs each). One payment when a record is kept outside the framework's saved state. Script and all runs included. In later runs on other machines (25 December 2026), LangGraph sometimes asked for approval again instead of paying twice: [details](https://github.com/salahmakboul/call4agents/tree/main/bench/resume_control_2026-12-25). | [docs/finding](https://github.com/salahmakboul/call4agents/tree/main/docs/finding) |
 | **TLA+ model** | The protocol is modelled and checked with TLC: 24 configurations, 9 pass, 13 seeded bugs are caught, 2 findings. One finding was a real gap in our code and became a fix. | [Formal model](FORMAL_MODEL.md) |
 | **Property tests** | Random sequences of calls, approvals, crashes and racing callers, to find cases nobody wrote by hand. | [Property tests](PROPERTIES.md) |
 | **Guarantees** | Five promises, each with its conditions, the named checks behind it, and what it does not cover. | [Guarantees](GUARANTEES.md) |
