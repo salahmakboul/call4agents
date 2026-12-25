@@ -1,0 +1,73 @@
+name: npm install check
+
+# Installs call4agents from npm the way a user does (no checkout build) and runs it. Started by hand.
+
+on:
+  push:
+    branches: [npm-install-check]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    name: ${{ matrix.spec }} ${{ matrix.os }} node ${{ matrix.node }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        node: ["22", "24"]
+        spec: ["call4agents", "call4agents@experimental"]
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Install into an empty project
+        run: |
+          mkdir app && cd app && npm init -y >/dev/null
+          npm install "${{ matrix.spec }}"
+          npm ls call4agents
+          test "$(node -p "require('./node_modules/call4agents/package.json').version")" = "0.2.0"
+          npm audit signatures
+      - name: The README example, with a second call, a missing yes and a stopped effect
+        run: |
+          cd app
+          cat > t.mjs <<'EOF'
+          import assert from "node:assert/strict";
+          import * as c4a from "call4agents";
+          import * as oa from "call4agents/adapters/openai-agents";
+          import * as ai from "call4agents/adapters/ai-sdk";
+          assert.equal(typeof oa.effect, "function"); assert.equal(typeof ai.effect, "function");
+          c4a.init({ path: ".c4a/ledger.sqlite" });
+          let sent = 0;
+          const send = c4a.effect(async ({ to }) => { sent++; return `sent to ${to}`; }, { name: "send_email", approval: true });
+          await c4a.run("thread-42", async () => {
+            await assert.rejects(async () => send({ to: "bob" }), c4a.ApprovalRequired);
+            assert.equal(sent, 0);
+            c4a.approve("send_email", { to: "bob" });
+            assert.equal(await send({ to: "bob" }), "sent to bob");
+            assert.equal(await send({ to: "bob" }), "sent to bob");
+            assert.equal(sent, 1);
+            await assert.rejects(async () => send({ to: "mallory" }), c4a.ApprovalRequired);
+            assert.equal(sent, 1);
+          });
+          let paid = 0;
+          const pay = c4a.effect(async () => { paid++; throw new Error("reply lost"); }, { name: "pay" });
+          await c4a.run("thread-43", async () => {
+            await assert.rejects(async () => pay({ amount: 5 }), /reply lost/);
+            await assert.rejects(async () => pay({ amount: 5 }), c4a.EffectInDoubt);
+          });
+          assert.equal(paid, 1);
+          console.log("ok: 1 email for one yes, 1 payment after a lost reply");
+          EOF
+          node t.mjs
+      - name: The crash test demo from the installed package
+        run: |
+          cd app
+          npx --no-install call4agents crashtest --demo | tee demo.txt
