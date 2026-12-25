@@ -32,7 +32,7 @@
 <nav aria-label="breadcrumb" class="crumbs"><ul><li><a href="https://salahmakboul.github.io/call4agents/">Home</a></li><li><a href="https://salahmakboul.github.io/call4agents/docs/">Docs</a></li><li>Scoreboard</li></ul></nav>
 <article class="doc"><h1>Scoreboard</h1>
 <p><strong>In short:</strong> we break agent tools on purpose (a crash, a lost reply, damaged saved state, a tool with a misleading name) and count what really happened on a fake bank. Each row says what was measured, on what setup, and where the script and raw data are, so you can run it yourself. Our own library is measured with the same harness, including where it does not help.</p>
-<p>Every number on this page is for the setup written next to it: one Windows 10 machine, fake servers, a scripted model (no API key), and the versions named. It is not a claim about production systems.</p>
+<p>Every number on this page is for the setup written next to it: one Windows 10 machine (section 5 names others), fake servers, a scripted model (no API key), and the versions named. It is not a claim about production systems.</p>
 <h2>1. Lost reply: does the client send the call again? (LRR, 10-11 Dec 2026)</h2>
 <p>An MCP tool runs, then its reply is lost: held past the client's timeout, a dropped connection, or HTTP 500. We count writes on the fake bank (20 runs per cell). "Default" uses the client's default settings; "documented" uses the retry setting the client's own docs show.</p>
 <div class="table-wrap"><table>
@@ -227,9 +227,10 @@
 <p>Data: <a href="https://github.com/salahmakboul/call4agents/tree/main/bench/interop/amep_adr0030_2026-12-11">bench/interop/amep_adr0030_2026-12-11</a>, <a href="https://github.com/salahmakboul/call4agents/tree/main/bench/interop/amep_s2_2026-12-12">bench/interop/amep_s2_2026-12-12</a>.</p>
 <h2>5. Crash after approval in the frameworks themselves</h2>
 <p>The 5 November write-up and the open benchmark kill a real process after the tool paid and before the framework saved its state, then resume the documented way. See <a href="https://salahmakboul.github.io/call4agents/research/">Research</a> and the <a href="https://salahmakboul.github.io/call4agents/benchmark/results/">benchmark results</a>.</p>
+<p><strong>25 December 2026, on GitHub's Linux and Windows machines</strong>, with a resume in every run, crash or not: the OpenAI Agents SDK, Pydantic AI, Google ADK and the Claude Agent SDK paid twice after a crash in 120 of 120 runs each. LangGraph paid twice in 53 of 120 and asked for approval again in the other 67; which one happens depends on its <code>durability</code> setting. Without a crash, all 600 runs with default settings paid once. <a href="https://github.com/salahmakboul/call4agents/tree/main/bench/resume_control_2026-12-25">Data, scripts and limits</a>.</p>
 <h2>What this page does not show</h2>
 <ul>
-<li>Other operating systems: every number is from one Windows 10 PC.</li>
+<li>Other operating systems, except in the 25 December runs of section 5: the other numbers are from one Windows 10 PC.</li>
 <li>Real payment providers, real networks and real models.</li>
 <li>Forged state, or an attacker who can write the record.</li>
 <li>Frameworks and rows we have measured but not listed yet.</li>
