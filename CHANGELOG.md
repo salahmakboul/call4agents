@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+**Fixed**
+- Google ADK `confirm()` and Agent Framework `respond()` accept only `True` or `False` as the person's answer. In
+  0.9.0 and earlier, any true-looking value was recorded as a yes and the tool ran, also the texts `"false"` and
+  `"no"`. Now they raise `TypeError` and record nothing. If your app passes a text or a number (for example `"true"` or
+  `1` from a web form), turn it into `True` or `False` yourself first. This was a mistake in our adapters, not in the
+  frameworks. `c4a.decide()` already accepted only exact answers. (K40al)
+
 **Docs and examples (no change to the library)**
 - `docs/RESEARCH.md`, "Earlier work by others": added ProvMem, CATP, budget conservation for delegated agents and
   execution fidelity.

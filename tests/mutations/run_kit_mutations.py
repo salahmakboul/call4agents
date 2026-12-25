@@ -719,6 +719,8 @@ ADAPTERS_MORE2 = [
      '        opts = {k: v for k, v in options.items() if k != "approval"}\n', MORE2),
     ("ADK glue records a no as a yes", ADK, "(c4a.approve if confirmed else c4a.deny)", "(c4a.approve)", MORE2),
     ("ADK glue takes an unguarded tool", ADK, 'if not getattr(tool, "c4a_needs_yes", False):', "if False:", MORE2),
+    ("K40al ADK glue takes any answer", ADK, "if type(confirmed) is not bool:", "if False:", MORE2),
+    ("K40al MAF glue takes any answer", MAF, "if type(approved) is not bool:", "if False:", MORE2),
     ("MAF context not excluded", MAF, "                            _context_name(f))",
      "                            None)", MORE2),
     ("MAF run id = service session id", MAF, 'return run_id(session) if getattr(session, "session_id", None) else None',
