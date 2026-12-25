@@ -625,6 +625,7 @@ Places where this work was taken up, with links. Each line says only what the li
 Thanks to the people who reported bugs or sent code:
 - @krivonosoff161: issue #1 and PR #3, atomic admission.
 - @jabrailkhalil: cancellation during admission, and the clock margin on leases.
+- @joaorabuge: 120 LangGraph crash-test runs on macOS ([PR #53](https://github.com/salahmakboul/call4agents/pull/53)), which showed that LangGraph sometimes asks for approval again.
 
 The details are in [CHANGELOG.md](CHANGELOG.md). If you use Call4Agents or the crash test and want to be listed, open an issue.
 
