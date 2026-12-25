@@ -14,7 +14,7 @@ The result for a user: two payments, two emails, two bookings, for one yes.
 
 ## What we measured
 
-One approved payment, a crash right after it, and the documented way to resume. Result: **2 payments, in every run**, in LangGraph, Pydantic AI and the OpenAI Agents SDK (30 runs each, 21 October to 5 November 2026), and in Google ADK and Microsoft Agent Framework (5 runs each). With a record of the action kept outside the framework's saved state: 1 payment, in every run. The script and every run's data are in [the write-up](finding/).
+One approved payment, a crash right after it, and the documented way to resume. Result: **2 payments, in every run**, in LangGraph, Pydantic AI and the OpenAI Agents SDK (30 runs each, 21 October to 5 November 2026), and in Google ADK and Microsoft Agent Framework (5 runs each). With a record of the action kept outside the framework's saved state: 1 payment, in every run. The script and every run's data are in [the write-up](finding/). In later runs on other machines (25 December 2026), LangGraph sometimes asked for approval again instead of paying twice: [details](../bench/resume_control_2026-12-25/README.md).
 
 Other people have reproduced the same shape in other projects, and some have fixed it. Two examples from November 2026: a fix in a calendar tool for duplicate invites after a timeout (google-calendar-mcp PR 227), and a change to a web client that stopped it from silently re-sending writes (Mastra PR 30434).
 

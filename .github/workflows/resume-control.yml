@@ -1,10 +1,8 @@
 name: resume control
 
-# Crash x resume in five frameworks (bench/resume_control_2026-12-25). Runs only on its own branch or by hand.
+# Crash x resume in five frameworks (bench/resume_control_2026-12-25). Started by hand; it takes about 10 minutes.
 
 on:
-  push:
-    branches: [resume-control]
   workflow_dispatch:
 
 permissions:
