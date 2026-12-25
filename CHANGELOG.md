@@ -3,6 +3,10 @@
 ## Unreleased
 
 **Docs and examples (no change to the library)**
+- `docs/RESEARCH.md`, "Earlier work by others": added ProvMem, CATP, budget conservation for delegated agents and
+  execution fidelity.
+- Release workflow: the macOS "install from PyPI" check no longer holds back the GitHub release when GitHub has no
+  macOS runner free. The macOS tests must still pass before anything is built.
 - New recipe `docs/recipes/stalled_worker.md`: a worker that stalls past its `lease=` and then pays, and the
   receiver that refuses it. The example `python -m call4agents.examples.stalled_worker` runs one SQLite receiver in
   three modes: plain (the stalled worker pays too: 2 payments), attempt number only (the stalled worker is refused,
