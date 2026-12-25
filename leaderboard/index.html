@@ -64,6 +64,17 @@ decides. It does not finish the payment by itself.</p>
 2026-11-30 00:16 UTC. 545 run files, all published below.</small></p>
 <p>Compared with the 19 November 2026 run: every result is the same with the newer releases. The earlier table is <a href="#earlier">below</a>.</p>
 
+<h3>Update, 25 December 2026: other machines</h3>
+<p>The LangGraph row above is right for our Windows PC, but not for every machine. We ran five frameworks again on GitHub's Linux
+and Windows machines, 120 crash runs each, and nobody answered a second question. The OpenAI Agents SDK, Pydantic AI, Google ADK
+and the Claude Agent SDK paid twice in 120 of 120 each. LangGraph paid twice in <strong>53 of 120</strong> and asked for approval
+again in the other 67; its <code>durability</code> setting decides which is more likely. The same resume without a crash paid once in
+every run. <a href="https://github.com/salahmakboul/call4agents/tree/main/bench/resume_control_2026-12-25">Scripts, raw runs and
+limits</a>.</p>
+<p><strong>macOS, by joaorabuge:</strong> 120 LangGraph runs on their own Mac (arm64), same versions. Crash: 2 payments in 30 of 30;
+in 3 of those, LangGraph asked again and the test answered yes. With Call4Agents 0.7.3: 1 payment in 30 of 30. Without a crash:
+1 payment in all 60. <a href="https://github.com/salahmakboul/call4agents/tree/main/bench/results/my-rerun-langgraph-20261223-191519">Run files</a>.</p>
+
 <h3>Notes on single rows</h3>
 <ul>
 <li><strong>LangGraph</strong> asked for the approval again in 0 of 30 crash
