@@ -14,6 +14,10 @@
   execution fidelity.
 - Release workflow: the macOS "install from PyPI" check no longer holds back the GitHub release when GitHub has no
   macOS runner free. The macOS tests must still pass before anything is built.
+- New recipe `docs/recipes/repeat_after_error.md`: a refund tool pays, loses the reply and raises, and the model calls it
+  again. If the model rewords a free-text argument, the default key (all the arguments) sends 2 refunds; `key=` on the
+  order sends 1 (`KeyConflict`). `tests/test_repeat_after_error.py` (RE1-RE3) checks the counts. Credit: shmindmaster on
+  vercel/ai#26220.
 - New recipe `docs/recipes/stalled_worker.md`: a worker that stalls past its `lease=` and then pays, and the
   receiver that refuses it. The example `python -m call4agents.examples.stalled_worker` runs one SQLite receiver in
   three modes: plain (the stalled worker pays too: 2 payments), attempt number only (the stalled worker is refused,
