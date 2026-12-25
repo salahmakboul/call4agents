@@ -20,7 +20,7 @@ smolagents, an MCP server, or plain Python. It does not replace any of them.
 
 **Write-up, 5 November 2026:** [A "yes" is not exactly-once](docs/finding/). One approved payment, a crash
 right after it, a documented resume: 2 payments in LangGraph, Pydantic AI and the OpenAI Agents SDK, and later in
-Google ADK and Microsoft Agent Framework too. Script and every run's data included.
+Google ADK and Microsoft Agent Framework too. Script and every run's data included. In later runs on other machines (25 December 2026), LangGraph sometimes asked for approval again instead of paying twice: [details](bench/resume_control_2026-12-25/README.md).
 
 **Taken up by others:**
 - the [hitl-spec](https://github.com/hitly-net/hitl-spec) draft (a human-in-the-loop specification) merged our
