@@ -1,7 +1,7 @@
-"""Two documented limits of 0.9.0, pinned so a change to either is noticed. Run: python -m tests.test_known_limits
+"""Two documented limits of 0.9.1, pinned so a change to either is noticed. Run: python -m tests.test_known_limits
 
 D1-D3, the derived key (no key= and no c4a_key=) uses the exact values, so `1`, `1.0` and `"1"` are three different
-calls and the body runs again for each (docs/GUARANTEES.md G1, "Not covered"). Planned fix: 0.9.1. When it lands,
+calls and the body runs again for each (docs/GUARANTEES.md G1, "Not covered"). Planned fix: a later release. When it lands,
 D2/D3 fail here on purpose: change them, the docs line and the CHANGELOG together.
 D4, a caller key accepts `1.0` and `"1"` as `1` (the recorded result comes back, the body does not run).
 
@@ -43,9 +43,9 @@ def derived_key(d):
         ship(1)
         check("D1 same value again: recorded result, body ran once", len(ran) == 1, ran)
         ship(1.0)
-        check("D2 derived key: 1.0 after 1 runs the body again (known limit, fix planned for 0.9.1)", len(ran) == 2, ran)
+        check("D2 derived key: 1.0 after 1 runs the body again (known limit, fix planned for a later release)", len(ran) == 2, ran)
         ship("1")
-        check("D3 derived key: '1' after 1 runs the body again (known limit, fix planned for 0.9.1)", len(ran) == 3, ran)
+        check("D3 derived key: '1' after 1 runs the body again (known limit, fix planned for a later release)", len(ran) == 3, ran)
 
     fresh(d, 2)
     ran.clear()

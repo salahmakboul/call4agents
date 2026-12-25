@@ -35,7 +35,7 @@ MUTATIONS = [
     ("K17e a no blocks reconciling the past again", LEDGER, 'if denied > spent["seq"] and self._latest_in(conn, "tool_intent", key) is not None:', "if False:", "tests.test_c4a_kit"),
     ("K17f the past-clause also admits new attempts", LEDGER, 'if denied > spent["seq"] and self._latest_in(conn, "tool_intent", key) is not None:', 'if denied > spent["seq"]:', "tests.test_c4a_kit"),
     ("K17 no unique index on a use", LEDGER, "CREATE UNIQUE INDEX IF NOT EXISTS one_use", "CREATE INDEX IF NOT EXISTS one_use", "tests.test_atomic_admission"),
-    # --- documented limits of 0.9.0 (tests/test_known_limits.py)
+    # --- documented limits of 0.9.1 (tests/test_known_limits.py)
     ("control (no-op)", LEDGER, "void = max(denied, self._cutoff_in(conn, run_id))", "void = max(denied, self._cutoff_in(conn, run_id))", "tests.test_known_limits"),
     ("KL a no is ignored", LEDGER, 'denied = max(self._matching_in(conn, run_id, tool, args, "denial"), default=0)', "denied = 0", "tests.test_known_limits"),
     ("KL a no blocks every later yes", LEDGER, "void = max(denied, self._cutoff_in(conn, run_id))", "void = max(10**12, self._cutoff_in(conn, run_id))", "tests.test_known_limits"),
@@ -726,6 +726,9 @@ ADAPTERS_MORE2 = [
      '        opts = {k: v for k, v in options.items() if k != "approval"}\n', MORE2),
     ("ADK glue records a no as a yes", ADK, "(c4a.approve if confirmed else c4a.deny)", "(c4a.approve)", MORE2),
     ("ADK glue takes an unguarded tool", ADK, 'if not getattr(tool, "c4a_needs_yes", False):', "if False:", MORE2),
+    ("K46 approval= takes any value", INIT, "if type(approval) is not bool:", "if False:", "tests.test_exact_option"),
+    ("K46 only None is refused", INIT, "if type(approval) is not bool:", "if approval is None:", "tests.test_exact_option"),
+    ("control (no-op)", INIT, "if type(approval) is not bool:", "if type(approval) is not bool:", "tests.test_exact_option"),
     ("K40al ADK glue takes any answer", ADK, "if type(confirmed) is not bool:", "if False:", MORE2),
     ("K40al MAF glue takes any answer", MAF, "if type(approved) is not bool:", "if False:", MORE2),
     ("MAF context not excluded", MAF, "                            _context_name(f))",
@@ -804,7 +807,7 @@ def copy_tree(dst: Path) -> None:
               "test_pytest_plugin.py", "test_spans.py", "test_recipes.py", "test_properties.py",
               "test_formal_trace.py", "test_story.py", "test_multi_step.py", "test_action.py",
               "test_lease_pause.py", "test_mcp_approval.py", "test_queued_runs.py", "test_known_limits.py",
-              "test_stalled_worker.py", "test_repeat_after_error.py"):
+              "test_stalled_worker.py", "test_repeat_after_error.py", "test_exact_option.py"):
         shutil.copy(ROOT / "tests" / f, dst / "tests" / f)
     for f in ("action.yml", "pyproject.toml"):            # tests.test_action reads both
         shutil.copy(ROOT / f, dst / f)
