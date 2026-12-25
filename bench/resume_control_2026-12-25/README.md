@@ -48,7 +48,8 @@ Nobody answered it here; in our [November write-up](../../docs/finding/README.md
 
 **What this changes in our earlier numbers.** The November write-up reported that LangGraph sometimes asks again and guessed at
 save timing; the three settings above support that. On our own Windows 10 PC, LangGraph paid twice in 30 of 30 runs (1 Dec 2026). That count is right for that
-machine, but it is not a property of LangGraph: with the default setting the share changes with the machine's speed. An outside rerun on
+machine, but it is not a property of LangGraph: with the default setting, 45 of 60 runs
+paid twice on the Linux machines and 8 of 60 on the Windows machines. We did not measure what makes the machines differ. An outside rerun on
 macOS (#53, by joaorabuge) had already shown LangGraph asking again in 3 of 30.
 
 **The rig cells.** When the app never saves after a successful payment, Pydantic AI and the OpenAI Agents SDK pay twice in 120 of 120 runs
