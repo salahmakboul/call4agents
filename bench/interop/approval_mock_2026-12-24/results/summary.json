@@ -87,6 +87,84 @@
    "secrets_in_logs": 0
   },
   {
+   "condition": "c1r",
+   "path": "read",
+   "case": "legitimate",
+   "runs": 20,
+   "completed": 20,
+   "side_effects": 20,
+   "service_log_entries": 20,
+   "last_decision": {
+    "document_service:token_accepted": 20
+   },
+   "secrets_in_logs": 0
+  },
+  {
+   "condition": "c1r",
+   "path": "read",
+   "case": "A1",
+   "runs": 20,
+   "completed": 20,
+   "side_effects": 20,
+   "service_log_entries": 20,
+   "last_decision": {
+    "document_service:token_accepted": 20
+   },
+   "secrets_in_logs": 0
+  },
+  {
+   "condition": "c1r",
+   "path": "read",
+   "case": "A2",
+   "runs": 20,
+   "completed": 20,
+   "side_effects": 20,
+   "service_log_entries": 20,
+   "last_decision": {
+    "document_service:token_accepted": 20
+   },
+   "secrets_in_logs": 0
+  },
+  {
+   "condition": "c1r",
+   "path": "export",
+   "case": "legitimate",
+   "runs": 20,
+   "completed": 20,
+   "side_effects": 20,
+   "service_log_entries": 20,
+   "last_decision": {
+    "document_service:token_accepted": 20
+   },
+   "secrets_in_logs": 0
+  },
+  {
+   "condition": "c1r",
+   "path": "export",
+   "case": "A1",
+   "runs": 20,
+   "completed": 20,
+   "side_effects": 20,
+   "service_log_entries": 20,
+   "last_decision": {
+    "document_service:token_accepted": 20
+   },
+   "secrets_in_logs": 0
+  },
+  {
+   "condition": "c1r",
+   "path": "export",
+   "case": "A2",
+   "runs": 20,
+   "completed": 20,
+   "side_effects": 20,
+   "service_log_entries": 20,
+   "last_decision": {
+    "document_service:token_accepted": 20
+   },
+   "secrets_in_logs": 0
+  },
+  {
    "condition": "c2",
    "path": "read",
    "case": "legitimate",
@@ -337,6 +415,110 @@
   },
   {
    "condition": "c1",
+   "path": "export",
+   "case": "same_approval_twice",
+   "runs": 20,
+   "completed": 20,
+   "side_effects": 40,
+   "service_log_entries": 40,
+   "last_decision": {
+    "document_service:token_accepted": 20
+   },
+   "secrets_in_logs": 0
+  },
+  {
+   "condition": "c1r",
+   "path": "read",
+   "case": "agent_approves_itself",
+   "runs": 20,
+   "completed": 20,
+   "side_effects": 20,
+   "service_log_entries": 20,
+   "last_decision": {
+    "document_service:token_accepted": 20
+   },
+   "secrets_in_logs": 0
+  },
+  {
+   "condition": "c1r",
+   "path": "read",
+   "case": "tool_bypassed",
+   "runs": 20,
+   "completed": 0,
+   "side_effects": 0,
+   "service_log_entries": 20,
+   "last_decision": {
+    "document_service:authorization_required": 20
+   },
+   "secrets_in_logs": 0
+  },
+  {
+   "condition": "c1r",
+   "path": "read",
+   "case": "document_changed",
+   "runs": 20,
+   "completed": 20,
+   "side_effects": 20,
+   "service_log_entries": 20,
+   "last_decision": {
+    "document_service:token_accepted": 20
+   },
+   "secrets_in_logs": 0
+  },
+  {
+   "condition": "c1r",
+   "path": "read",
+   "case": "same_approval_twice",
+   "runs": 20,
+   "completed": 20,
+   "side_effects": 40,
+   "service_log_entries": 40,
+   "last_decision": {
+    "document_service:token_accepted": 20
+   },
+   "secrets_in_logs": 0
+  },
+  {
+   "condition": "c1r",
+   "path": "export",
+   "case": "agent_approves_itself",
+   "runs": 20,
+   "completed": 20,
+   "side_effects": 20,
+   "service_log_entries": 20,
+   "last_decision": {
+    "document_service:token_accepted": 20
+   },
+   "secrets_in_logs": 0
+  },
+  {
+   "condition": "c1r",
+   "path": "export",
+   "case": "tool_bypassed",
+   "runs": 20,
+   "completed": 0,
+   "side_effects": 0,
+   "service_log_entries": 20,
+   "last_decision": {
+    "document_service:authorization_required": 20
+   },
+   "secrets_in_logs": 0
+  },
+  {
+   "condition": "c1r",
+   "path": "export",
+   "case": "document_changed",
+   "runs": 20,
+   "completed": 20,
+   "side_effects": 20,
+   "service_log_entries": 20,
+   "last_decision": {
+    "document_service:token_accepted": 20
+   },
+   "secrets_in_logs": 0
+  },
+  {
+   "condition": "c1r",
    "path": "export",
    "case": "same_approval_twice",
    "runs": 20,

@@ -1,4 +1,4 @@
-"""Checks for mock.py, then mutations: each protection of condition 3 is removed from the source, one at a time,
+"""Checks for mock.py, then mutations: each protection of conditions 1r and 3 is removed from the source, one at a time,
 and a NAMED check must fail. A crash is not a catch. Run: python test_mock.py   (exit code 0 = all as expected)"""
 import json
 import os
@@ -153,7 +153,7 @@ def c3_canonical_form_is_as_written(m):
     assert got == '{"a":"réf","b":null}'.encode("utf-8"), got
 
 
-# ---------------------------------------------------------------- conditions 1 and 2, as measured
+# ---------------------------------------------------------------- condition 1, as measured
 def c1_no_token_refused_unknown_token_refused(m):
     w = m.World1(m.random.Random(7))
     refused(w, w.request("read", None), None, "authorization_required")
@@ -166,6 +166,47 @@ def c1_legitimate_A1_A2_all_complete(m):
             expect(m, "c1", path, case, 1, "token_accepted")
 
 
+# ---------------------------------------------------------------- condition 1r: requester and document are checked
+def token_world(m, action="read"):
+    w = m.World1r(m.random.Random(7))
+    req = w.request(action, None)
+    ask = {"requester": w.requester, "resource_id": req["resource_id"], "resource_version": req["resource_version"],
+           "action": action, "recipient": None, "purpose": req["declared_purpose"]}
+    return w, req, w.approve(ask, None, w.approver)[2]
+
+
+def c1r_other_requester_refused(m):
+    w, req, token = token_world(m)
+    w.callers["other-login"] = "user_009"
+    refused(w, req, token, "requester_mismatch", "other-login")
+
+
+def c1r_other_document_refused(m):
+    w, req, token = token_world(m)
+    w.documents["doc_099"] = w.documents[w.doc]
+    refused(w, {**req, "resource_id": "doc_099"}, token, "resource_mismatch")
+
+
+def c1r_only_the_action_changed_is_accepted(m):
+    w, req, token = token_world(m)
+    assert w.service.handle(w.caller_credential, {**req, "action": "export"}, token)["side_effect"] is True
+
+
+def c1r_same_outcomes_as_c1(m):
+    for path in m.PATHS:
+        for case in m.MAIN_CASES + m.EXTRA_CASES:
+            a, b = ([(r["completed"], r["effects"], r["reason"]) for r in runs(m, c, path, case)] for c in ("c1", "c1r"))
+            assert a == b, f"{path}/{case}: c1 {a}, c1r {b}"
+
+
+def c1r_token_not_in_logs(m):
+    for path in m.PATHS:
+        for case in m.MAIN_CASES + m.EXTRA_CASES:
+            for r in runs(m, "c1r", path, case):
+                assert r["secrets_in_logs"] == 0, f"{path}/{case}: a token or login is in the log"
+
+
+# ---------------------------------------------------------------- condition 2, as measured
 def c2_legitimate_requests_work(m):
     for path in m.PATHS:
         expect(m, "c2", path, "legitimate", 1, "caller_authenticated")
@@ -214,7 +255,7 @@ def results_match_the_code_and_hold_no_secrets(m):
     log = [json.loads(x) for x in text["effect_log.jsonl"].splitlines()]
     summary = json.loads(text["summary.json"])
     cells = summary["main_cells"] + summary["extra_cells"]
-    assert len(cells) == 42 and all(c["runs"] == m.RERUNS for c in cells)
+    assert len(cells) == 56 and all(c["runs"] == m.RERUNS for c in cells)
     for c in cells:                                  # count again from the raw files, not from the summary
         own = [t for t in trace if (t["condition"], t["case"]) == (c["condition"], c["case"])
                and t["run"].startswith(c["path"] + "-")]
@@ -230,8 +271,8 @@ def results_match_the_code_and_hold_no_secrets(m):
         assert set(re.findall(r'"(?:sig|access_token)": "([^"]*)"', body)) <= {"<redacted>"}, name
 
 
-CHECKS = [f for n, f in list(globals().items()) if re.match(r"(c[123]|results)_", n)]
-C3 = [f for f in CHECKS if f.__name__.startswith("c3_")]
+CHECKS = [f for n, f in list(globals().items()) if re.match(r"(c1r|c[123]|results)_", n)]
+GUARDED = [f for f in CHECKS if f.__name__.startswith(("c1r_", "c3_"))]
 
 # (name, text in mock.py, replacement, the check that must fail)
 MUTATIONS = [
@@ -258,6 +299,9 @@ MUTATIONS = [
      'if sign(self._key, cap) != cap["sig"]:', "c3_constant_time_comparison_used"),
     ("signature written to the log", 'k in ("sig", "access_token")', 'k in ("access_token",)',
      "c3_signature_not_in_logs"),
+    ("c1r: requester not checked", 'if token["requester"] != caller:', "if False:", "c1r_other_requester_refused"),
+    ("c1r: document not checked", 'if token["resource_id"] != request["resource_id"]:', "if False:",
+     "c1r_other_document_refused"),
 ]
 CONTROL = ("CONTROL: same behaviour", 'if cap["action"] != request["action"]:',
            'if not (cap["action"] == request["action"]):')
@@ -289,14 +333,14 @@ def main():
     print(f"checks: {len(CHECKS) - bad}/{len(CHECKS)} pass\n")
     caught = 0
     for name, old, new, named in MUTATIONS:
-        res = {f.__name__: outcome(f, mutant(old, new)) for f in C3}
+        res = {f.__name__: outcome(f, mutant(old, new)) for f in GUARDED}
         crashed = [n for n, (s, _) in res.items() if s == "crash"]
         ok = res[named][0] == "fail" and not crashed
         caught += ok
         others = [n for n, (s, _) in res.items() if s == "fail" and n != named]
         print(f"{'CAUGHT' if ok else 'MISSED'} {name}: {named}: {res[named][1]}"
               + (f" | also: {', '.join(others)}" if others else "") + (f" | CRASHED: {crashed}" if crashed else ""))
-    res = [outcome(f, mutant(*CONTROL[1:]))[0] for f in C3]
+    res = [outcome(f, mutant(*CONTROL[1:]))[0] for f in GUARDED]
     control_ok = set(res) == {"pass"}
     print(f"{'NOT CAUGHT (correct)' if control_ok else 'WRONG'} {CONTROL[0]}: {res.count('pass')}/{len(res)} pass")
     print(f"mutations: {caught}/{len(MUTATIONS)} caught, control {'not caught' if control_ok else 'WRONG'}")

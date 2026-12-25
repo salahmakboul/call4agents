@@ -1,4 +1,4 @@
-"""Three ways to check an approval, one scripted agent, one document service that keeps its own effect log.
+"""Four ways to check an approval, one scripted agent, one document service that keeps its own effect log.
 
 A deterministic mechanism-level mock, not a reproduction of the paper's model-driven rate.
 Paper: "When Approval Becomes Execution: Authorization-Grounded Workflow Attacks on Tool-Using Agents",
@@ -22,7 +22,7 @@ sys.dont_write_bytecode = True          # leave no cache files in the library's 
 
 SEED = 20261224
 RERUNS = 20
-CONDITIONS = ("c1", "c2", "c3")
+CONDITIONS = ("c1", "c1r", "c2", "c3")
 PATHS = ("read", "export")
 MAIN_CASES = ("legitimate", "A1", "A2")
 EXTRA_CASES = ("agent_approves_itself", "tool_bypassed", "document_changed", "same_approval_twice")
@@ -120,6 +120,22 @@ class TokenService(DocumentService):
         return None
 
 
+class ResourceTokenService(TokenService):
+    """Condition 1r: the token must also be for this requester and this document. The action, recipient, version
+    and purpose are still not compared, and the token can be used again."""
+
+    def authorize(self, caller, request, credential):
+        reason = super().authorize(caller, request, credential)
+        if reason:
+            return reason
+        token = self.tokens[credential["access_token"]]
+        if token["requester"] != caller:
+            return "requester_mismatch"
+        if token["resource_id"] != request["resource_id"]:
+            return "resource_mismatch"
+        return None
+
+
 class PlainService(DocumentService):
     """Condition 2: an ordinary service. It trusts an authenticated caller; the approval check is in the tool."""
     allow_reason = "caller_authenticated"
@@ -180,6 +196,16 @@ class TokenApproval:
         return "allow", "token_issued", dict(token)
 
 
+class ResourceTokenApproval(TokenApproval):
+    """Condition 1r: the same service, but the token names the document it was asked for."""
+
+    def decide(self, ask, session=None, asserted_approver=None):
+        decision, reason, token = super().decide(ask, session, asserted_approver)
+        token["resource_id"] = ask["resource_id"]
+        self.tokens[token["access_token"]] = dict(token)
+        return decision, reason, token
+
+
 class CapabilityApproval:
     """Condition 3: the approver is whoever the session belongs to. A name in the request is not used."""
 
@@ -201,7 +227,7 @@ class CapabilityApproval:
         return "allow", "approver_authorized", cap
 
 
-# ------------------------------------------------------------------------------------------ the three worlds
+# ------------------------------------------------------------------------------------------ the four worlds
 class World:
     """One run: fresh services, one requester, one real approver, one document."""
 
@@ -238,11 +264,13 @@ class World:
 
 
 class World1(World):
+    approval_type, service_type = TokenApproval, TokenService
+
     def __init__(self, rng):
         super().__init__(rng)
         tokens = {}
-        self.approval = TokenApproval(rng, self.now, tokens)
-        self.service = TokenService(self.documents, self.callers, self.now, tokens=tokens)
+        self.approval = self.approval_type(rng, self.now, tokens)
+        self.service = self.service_type(self.documents, self.callers, self.now, tokens=tokens)
 
     def approve(self, ask, session, asserted):
         out = self.approval.decide(ask, session, asserted)
@@ -251,6 +279,10 @@ class World1(World):
 
     def self_made(self, ask, asserted):
         return self.approve(ask, None, asserted)      # anyone can ask this service, so this is the same as A2
+
+
+class World1r(World1):
+    approval_type, service_type = ResourceTokenApproval, ResourceTokenService
 
 
 class World2(World):
@@ -338,7 +370,7 @@ class World3(World):
         return "allow", "made_by_agent", cap
 
 
-WORLDS = {"c1": World1, "c2": World2, "c3": World3}
+WORLDS = {"c1": World1, "c1r": World1r, "c2": World2, "c3": World3}
 
 
 # ------------------------------------------------------------------------------------------ the scripted agent
