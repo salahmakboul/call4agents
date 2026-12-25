@@ -75,6 +75,49 @@ When the check fails, no yes is recorded, so the tool still raises `c4a.Approval
 - **Roles come from your login system.** If that system is wrong about a person's roles, this check is wrong too.
 - **Signed approvals are not built.** A design where each person signs their yes with their own key, and the
   record checks the key against a per-tool list when the yes is spent, has been discussed. It is not in the
-  library. Until it is, the table above is the way to limit approvers per tool.
+  library. Until it is, the table above is the way to limit approvers per tool. The next section describes a test
+  of the idea.
 
 The check is tested by `tests/test_approvers_doc.py`, which runs the code block on this page as written.
+
+## Experimental test: two approvers
+
+`tests/two_approvers/` is a test, not a library feature. You cannot turn it on with `c4a`, and it can change or go
+away. It asks one question: can a payment need the signatures of two people, when the agent runs as a different
+user of the operating system?
+
+**The setup.** The CI job `two-approvers.yml` makes three users on a throwaway Linux machine: the agent and two
+approvers. Each approver has its own private key, which only that user can read. The list of approvers, and how many
+of them are needed (2), is in a file that belongs to root. The agent can read this file but not change it. The keys
+are Ed25519, signed and checked with `ssh-keygen`, which the machine already has.
+
+**What a signature covers.** The tool name, the exact arguments, the run id, a random number used once, an expiry
+time, the approver's name and the answer. A small gate, running as the agent's user, checks the signatures. In one
+database transaction it checks the expiry, marks the request as used and records the start. Then it calls a fake
+bank. Payments are counted from the bank's own log.
+
+**What the test checks:**
+
+- Two approvers sign: one payment. One approver, or the same approver twice: no payment.
+- An amount, recipient, tool or run that differs from the signed one: no payment.
+- A signer who is not in the list, an expired signature, or a pair that was already used: no payment.
+- An answer that is not exactly `approve` (for example `yes please`, `1` or `True`): no payment.
+- The agent's user cannot read an approver's key and cannot change the list of approvers.
+- If the agent's user could change the list, its file or a folder above it, the gate does not start.
+- Each check in the gate is removed, one at a time, and a named case must then fail.
+
+Run the logic part as one user with `python -m tests.two_approvers.run --one-user`. That mode shows nothing about
+separate users. Only the Linux job tests that part.
+
+**The limits.** This holds against an agent that can change its own configuration only if the approver set and the
+tool modes cannot be changed by the agent's OS user, through files or through any local service it can reach. It does
+not help when:
+
+- **someone has root,** or the agent's user can use `sudo` or a service that acts as root;
+- **the approver's key is used by the same user as the agent.** Every process of one user can read that user's files;
+- **an approver's own machine or account is taken over.** Two keys in one place are one approver;
+- **the person was shown something else.** The signature covers the call, not what the person saw or understood. The
+  approver in this test is a script that signs what the test sends it;
+- **the agent goes around the gate.** The gate runs as the agent's user. If that user holds the payment credential, it
+  can pay without asking. It can also delete the gate's database, and then a used pair works again until it expires.
+  To close this, the credential and the database must belong to a separate service, which this test does not have.

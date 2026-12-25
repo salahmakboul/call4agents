@@ -80,6 +80,8 @@ def respond(request: Any, approved: bool, *, tools: Any, session: Any = None) ->
     """The person's answer to a function_approval_request, as the response Content to send back.
     First records c4a.approve (or c4a.deny) for exactly the arguments in that request, in this session.
     `tools`: the agent's tools, wrapped with c4a_maf.effect(approval=True)."""
+    if type(approved) is not bool:         # "false", "no" and 1 are true-looking: never read them as a yes
+        raise TypeError(f"respond() needs True or False as the person's answer, not {type(approved).__name__}")
     if getattr(request, "type", None) != "function_approval_request":
         raise ValueError("respond() takes a function_approval_request from result.user_input_requests")
     call = request.function_call
@@ -94,4 +96,4 @@ def respond(request: Any, approved: bool, *, tools: Any, session: Any = None) ->
         raise RuntimeError("no run id: pass session= (the AgentSession) or wrap this in `with c4a.run(<id>):`")
     with c4a.run(rid):
         (c4a.approve if approved else c4a.deny)(tool, **dict(call.parse_arguments() or {}))
-    return request.to_function_approval_response(approved=bool(approved))
+    return request.to_function_approval_response(approved=approved)

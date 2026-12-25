@@ -49,6 +49,16 @@ Others published parts of these ideas before us. We list the ones we know; tell 
 - **CapProof** (Zheng et al., [arXiv 2612.28569](https://arxiv.org/abs/2612.28569), December 2026): authority bound to
   the exact action, a durable record that reserves it, a lease for the attempt, and an "unknown outcome" state after a
   crash.
+- **ProvMem** (Zheng et al., [arXiv 2612.31089](https://arxiv.org/abs/2612.31089), December 2026): runs only the exact
+  authorized action, and rechecks the approval and the idempotency key in the same database transaction that records
+  the outcome. A changed action needs a fresh confirmation.
+- **CATP** (Zhou, [arXiv 2609.38223](https://arxiv.org/abs/2609.38223), September 2026): a local hook for coding agents
+  that writes its decision down before it gives permission, and evidence that can be checked later.
+- **Budget conservation for delegated agents** (Zhu and Wang, [arXiv 2610.00349](https://arxiv.org/abs/2610.00349),
+  September 2026): an operation is reserved with an idempotency key before it is sent, and an uncertain one stays
+  charged until its outcome is settled. Checked with a bounded TLA+ model and injected crashes.
+- **Execution fidelity** (Yin, [arXiv 2608.00783](https://arxiv.org/abs/2608.00783), August 2026): the effect is either
+  nothing or exactly what the user was shown, once, even with retries and unknown outcomes (on public ledgers).
 
 ## What we have not shown
 
