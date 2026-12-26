@@ -1,8 +1,17 @@
 # Changelog
 
-## Unreleased
+## 0.9.1 (26 Dec 2026)
+
+A security fix. Upgrade if you use the Google ADK or Microsoft Agent Framework adapter with approvals, or the npm
+package from plain JavaScript.
 
 **Fixed**
+- npm package (fixed in 0.2.1): `approval` accepts only `true` or `false`. In 0.1.0 and 0.2.0 any other value, such as
+  `"true"` or `1`, switched the approval check off, and the tool ran without a yes. Now it throws `TypeError` when the
+  tool is made. TypeScript already reported this mistake; plain JavaScript did not. (K46)
+- Python: `approval=` accepts only `True` or `False`. Before, `None`, `""` and `0` switched the check off without a
+  warning (for example a setting missing from a config file). Now they raise `TypeError` when the tool is made. Texts
+  and `1` already asked for a yes; they are refused too, so an app that passes them must change them. (K46)
 - Google ADK `confirm()` and Agent Framework `respond()` accept only `True` or `False` as the person's answer. In
   0.9.0 and earlier, any true-looking value was recorded as a yes and the tool ran, also the texts `"false"` and
   `"no"`. Now they raise `TypeError` and record nothing. If your app passes a text or a number (for example `"true"` or

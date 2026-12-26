@@ -47,6 +47,7 @@ jobs:
       - run: python -m tests.test_queued_runs
       - run: python -m tests.test_stalled_worker
       - run: python -m tests.test_repeat_after_error
+      - run: python -m tests.test_exact_option
       - run: python -m tests.test_mcp_approval
       - run: python -m tests.test_story
       - run: python -m tests.test_multi_step

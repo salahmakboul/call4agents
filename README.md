@@ -378,7 +378,7 @@ In GitHub Actions (experimental; it installs the published 0.7.3 by default). Pi
 
 ```yaml
 - uses: actions/checkout@v4
-- uses: salahmakboul/call4agents@v0.9.0
+- uses: salahmakboul/call4agents@v0.9.1
   with:
     script: agents/refund_agent.py
     test-accounts: "true"      # required: every action really runs, many times
