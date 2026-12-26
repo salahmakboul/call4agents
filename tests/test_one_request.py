@@ -174,6 +174,27 @@ def requests(d):
     check("R14 eight runs work on one request at once: one refund", len(rows(w)) == 1 and set(out) == {"refunded 20"}, (out, rows(w)))
 
 
+def limits(d):
+    """What the recipe says this does NOT stop. If one of these starts to pass, the recipe must change too."""
+    w = d / "two-ids"; w.mkdir(); tool = build(w)
+    for rid in ("MAIL-1", "CHAT-9"):
+        with c4a.run("run-1"), c4a.request(rid):
+            attempt(tool, **CALL)
+    check("R16 limit: one request under two ids is paid twice", len(rows(w)) == 2, rows(w))
+    w = d / "early-hand"; w.mkdir(); tool = build(w)
+    pay_row(w, "A-1", 20, None)                         # support refunds before the tool's first try
+    with c4a.run("run-1"), c4a.request("REQ-1"):
+        attempt(tool, **{**CALL, "order_id": "A-1"})
+    check("R17 limit: a refund by hand before the first try is not seen", len(rows(w)) == 2, rows(w))
+    n = []
+    with c4a.run("run-1"), c4a.request("REQ-2"):
+        for name in ("refund", "refund_v2"):
+            c4a.effect(lambda amount: n.append(amount), name=name, request=True)(amount=20)
+        lines = c4a.effect(lambda line, amount: n.append(line), name="lines", request=True, key=lambda **a: a["line"])
+        lines(line="1", amount=20); lines(line="line 1", amount=20)
+    check("R18 limit: two tools, or a line id in other words, each pay", n == [20, 20, "1", "line 1"], n)
+
+
 def approvals(d):
     w = d / "yes"; w.mkdir()
     tool = build(w, "clean failure", approval=True)
@@ -186,7 +207,7 @@ def approvals(d):
 
 def main() -> int:
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
-        for group in (crashes, lost_replies, requests, approvals):
+        for group in (crashes, lost_replies, requests, limits, approvals):
             group(Path(d))
     print("test_one_request:", "FAILED " + ", ".join(FAILED) if FAILED else "all passed")
     return 1 if FAILED else 0

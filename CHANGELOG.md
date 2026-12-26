@@ -6,7 +6,7 @@
 - One request, one payment: `with c4a.request("REQ-1"):` and `@c4a.effect(request=True)` run an action once per request
   id that your app gives, in any run and whatever words the model uses. `same=` names the arguments that must not
   change on a repeat. `unchanged=` reads the outside state before the first try and again before any later one, and
-  stops for a person if it differs. Recipe: `docs/recipes/one_request.md`. `tests/test_one_request.py` (R1-R15).
+  stops for a person if it differs. Recipe: `docs/recipes/one_request.md`. `tests/test_one_request.py` (R1-R18; R16-R18 show what it does not stop).
   The cases follow Ravjot03/guard-bench, which found both gaps in 0.8.0.
 
 **Fixed (our own checks)**
