@@ -121,3 +121,10 @@ not help when:
 - **the agent goes around the gate.** The gate runs as the agent's user. If that user holds the payment credential, it
   can pay without asking. It can also delete the gate's database, and then a used pair works again until it expires.
   To close this, the credential and the database must belong to a separate service, which this test does not have.
+
+**Two rules for a library version, decided on 25 Dec 2026.** Nothing of this is built into `c4a` yet.
+
+- `init` refuses to start when the agent's OS user could change the list of approvers. A setting can switch this off,
+  and its name must state the risk. The test above already works this way, without such a setting.
+- There is no signing endpoint: no local web page, socket or API that signs a yes on request. An approver signs only by
+  an action of their own, in their own process. An endpoint that signs would let anything that reaches it say yes.

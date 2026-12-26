@@ -35,7 +35,8 @@ from call4agents.proof import prove  # noqa: F401  (module named proof: a 'prove
 __all__ = ["init", "run", "effect", "approve", "deny", "current_ledger", "idempotency_key", "idempotency_headers", "attempt", "recorded", "diff", "prove",
            "undo", "UndoFailed", "ReplayMismatch", "ReplayMissing", "ApprovalRequired", "EffectInDoubt", "Ledger",
            "pause", "decide", "TicketRefused", "KeyConflict", "UNKNOWN", "Limit", "LimitReached",
-           "Rules", "RuleRefused", "OrderRefused", "RunIsOrdered", "stop", "reopen", "RunStopped"]
+           "Rules", "RuleRefused", "OrderRefused", "RunIsOrdered", "stop", "reopen", "RunStopped",
+           "request", "RequestMissing"]
 __version__ = "0.9.1"
 
 _LEDGER: Optional[Ledger] = None
@@ -52,6 +53,28 @@ def current_run() -> str:
         raise RuntimeError("no current run: call this inside `with c4a.run(<your thread/session id>):` "
                            "(new threads do not inherit it: use contextvars.copy_context().run or enter c4a.run there)")
     return run_id
+
+
+_REQUEST: contextvars.ContextVar[Optional[str]] = contextvars.ContextVar("c4a_request", default=None)
+
+
+class RequestMissing(RuntimeError):
+    """A tool declared with request=True was called without `with c4a.request(<id>):`. Nothing ran."""
+
+
+@contextlib.contextmanager
+def request(request_id: str):
+    """Experimental. `with c4a.request("REQ-1"):` - the id of the customer request the agent is working on, given by
+    YOUR APP (a ticket, order or message id), never by the model. Tools declared with request=True run once per
+    request, also in another run and also when the model changes its words. Two customers' equal requests have two
+    ids, so both run. Like c4a.run, new threads do not inherit it."""
+    if not isinstance(request_id, str) or not request_id.strip():
+        raise ValueError("request_id must be a non-empty string that your app gives to this request")
+    token = _REQUEST.set(request_id)
+    try:
+        yield
+    finally:
+        _REQUEST.reset(token)
 
 
 class _Unknown:
@@ -390,7 +413,8 @@ def effect(fn: Optional[Callable] = None, *, approval: bool = False, name: Optio
            wait: float = 2.0, idempotent_for: Optional[float] = None, retry_on: tuple = (),
            exclude: tuple = (), undo: Optional[Callable[..., Any]] = None, retries: int = 0,
            backoff: float = 0.5, limit: Optional["Limit"] = None, rules: Any = None, lease: float = 600.0,
-           version: Optional[str] = None):
+           version: Optional[str] = None, request: bool = False, same: Optional[tuple] = None,
+           unchanged: Optional[Callable[..., Any]] = None):
     """Mark a function that changes the outside world.
 
     - Once-only per (run, tool, exact arguments): a repeat returns the recorded result.
@@ -451,6 +475,16 @@ def effect(fn: Optional[Callable] = None, *, approval: bool = False, name: Optio
       action's key: a finished action returns its recorded result under any version, and an action admitted under
       another version's yes and still in doubt is not continued by this one (ApprovalRequired; resolve it by hand).
       Without version= nothing changes, and 0.7 approvals keep working.
+    - request=True (experimental): the action is named by the id in `with c4a.request(id):` (plus the key, if you give
+      one: an order line, say), not by the run and the model's arguments. Without an active request: RequestMissing,
+      nothing runs. The run id is not part of the name, so ids must be unique in this record.
+    - same=("order_id", "amount") (experimental; needs request=True, key= or c4a_key=): the arguments that must stay
+      the same for a repeat. Another value there is a KeyConflict; the others (a free-text reason) may change.
+      Approvals are not loosened: a new attempt still needs a yes for its exact arguments.
+    - unchanged=fn (experimental): fn(**args) returns what the outside world looks like for this action (the order's
+      refunded total). It is recorded before the first attempt and read again before any later one; if it differs,
+      someone may have acted by hand: EffectInDoubt, nothing runs. After a person resolves the action as not done,
+      the next attempt runs. A small gap stays between this check and the action: only the provider can close it.
     """
     def wrap(f: Callable) -> Callable:
         if inspect.isgeneratorfunction(f) or inspect.isasyncgenfunction(f):
@@ -461,6 +495,12 @@ def effect(fn: Optional[Callable] = None, *, approval: bool = False, name: Optio
         tool = name or _tool_name(f)
         if type(approval) is not bool:      # None or "" would switch the check off without a word (K46)
             raise TypeError(f"{tool}: approval= must be True or False, not {approval!r}")
+        if type(request) is not bool:
+            raise TypeError(f"{tool}: request= must be True or False, not {request!r}")
+        if same is not None:
+            names = [p for p in inspect.signature(f).parameters if p not in exclude and p not in ("self", "cls")]
+            if isinstance(same, str) or not same or [n for n in same if n not in names]:
+                raise ValueError(f"{tool}: same= must be a tuple of its argument names {names}, not {same!r}")
         if version is not None and (not isinstance(version, str) or not version):
             raise ValueError("version= must be a non-empty string, such as \"2\"")
         bound_version = {} if version is None else {"version": version}   # unchanged calls when no version is set
@@ -488,6 +528,14 @@ def effect(fn: Optional[Callable] = None, *, approval: bool = False, name: Optio
         def base_key(run_id: str, call_args: Dict[str, Any], explicit: Optional[str]) -> str:
             if explicit is None and key is not None:
                 explicit = str(key(**call_args))
+            if request:
+                rid = _REQUEST.get()
+                if rid is None:
+                    raise RequestMissing(f"{tool} runs once per request: call it inside `with c4a.request(<the id your "
+                                         "app gave this request>):`. Nothing ran.")
+                return effect_key("", tool, {"__c4a_request__": rid, "__c4a_key__": explicit})
+            if same is not None and explicit is None:
+                raise ValueError(f"{tool}: same= needs request=True, key= or c4a_key=. Nothing ran.")
             if explicit is not None:
                 return effect_key(run_id, tool, {"__c4a_key__": explicit})
             return effect_key(run_id, tool, call_args)
@@ -495,11 +543,16 @@ def effect(fn: Optional[Callable] = None, *, approval: bool = False, name: Optio
         def refuse_conflict(lg: Any, run_id: str, call_args: Dict[str, Any], explicit: Optional[str]) -> None:
             # A named action (c4a_key= or key=) reused with arguments that mean something else is a
             # conflict, not a cache hit: the caller must not get another call's result (K21, issue #1).
-            if (explicit is None and key is None) or _replay.SOURCE is not None:
+            if (explicit is None and key is None and not request) or _replay.SOURCE is not None:
                 return
             first = lg.latest("tool_intent", intent_key(base_key(run_id, call_args, explicit), 1))
-            if first is not None and not _same_args(first["payload"]["args"], json.loads(canonical(call_args))):
-                named = explicit if explicit is not None else str(key(**call_args))
+            if first is None:
+                return
+            was, now = first["payload"]["args"], json.loads(canonical(call_args))
+            if same is not None:
+                was, now = {n: was.get(n) for n in same}, {n: now.get(n) for n in same}
+            if not _same_args(was, now):
+                named = explicit if explicit is not None else str(key(**call_args)) if key is not None else _REQUEST.get()
                 raise KeyConflict(tool, named, first["payload"]["args"], call_args)
 
         def check(call_args: Dict[str, Any], explicit: Optional[str]) -> Dict[str, Any]:
@@ -614,12 +667,27 @@ def effect(fn: Optional[Callable] = None, *, approval: bool = False, name: Optio
                     _owner.finished(running)
                 return won
 
+            def changed(attempt: int) -> Any:
+                """The state for this attempt's record; EffectInDoubt if it differs from the attempt before it."""
+                state = json.loads(canonical(unchanged(**call_args)))
+                before = (lg.latest("tool_intent", intent_key(k, attempt - 1)) or {}).get("payload") or {}
+                closed = [e["payload"] for e in lg.entries_for_key(k, "tool_abandoned")
+                          if e["payload"].get("attempt") == attempt - 1]
+                checked = any(c.get("resolved_by") == "operator" for c in closed)     # a person looked: go on
+                if "state" in before and before["state"] != state and not checked:
+                    raise EffectInDoubt(tool, call_args, "the outside state changed since the first try (someone may "
+                                                         "have done it by hand); a person must check")
+                return {"state": state}
+
             for _ in range(2):
                 done = lg.latest("tool_done", k)
                 if done is not None:
                     return {"replay": _codec.decode(done["payload"]["result"])}
                 attempt = lg.next_attempt(k)
-                if owned(attempt, {"tool": tool, "args": call_args, "owner": _owner.me()}):
+                seen = {}
+                if unchanged is not None and lg.latest("tool_intent", intent_key(k, attempt)) is None:
+                    seen = changed(attempt)
+                if owned(attempt, {"tool": tool, "args": call_args, "owner": _owner.me(), **seen}):
                     return {"key": k, "run_id": run_id, "attempt": attempt}
                 err = lg.latest("tool_error", k)
                 failed = err is not None and err["payload"].get("attempt") == attempt
@@ -642,10 +710,11 @@ def effect(fn: Optional[Callable] = None, *, approval: bool = False, name: Optio
                     if first is not None and time.time() - first <= idempotent_for:
                         # The outside API still remembers this key: resending with the SAME key cannot
                         # create a second effect. Close this attempt once, then claim the next one.
+                        seen = changed(attempt + 1) if unchanged is not None else {}
                         if not lg.give_up(run_id, k, attempt, "tool_retry_same_key"):
                             continue                # another caller closed it first and owns the resend
                         if owned(attempt + 1, {"tool": tool, "args": call_args, "same_key_retry": True,
-                                               "owner": _owner.me()}):
+                                               "owner": _owner.me(), **seen}):
                             return {"key": k, "run_id": run_id, "attempt": attempt + 1}
                     raise EffectInDoubt(tool, call_args, why)
                 if reconcile is None:
@@ -656,6 +725,8 @@ def effect(fn: Optional[Callable] = None, *, approval: bool = False, name: Optio
                 if found is not None:
                     lg.append(run_id, "tool_done", k, {"result": _codec.encode(found), "reconciled": True})
                     return {"replay": found}
+                if unchanged is not None:
+                    changed(attempt + 1)        # before closing it, so that a person can still resolve this attempt
                 # It did not happen: close this attempt and give its holds back, ONCE. Whoever closes it is
                 # not special: the next loop claims attempt + 1, and the unique intent lets one caller win.
                 lg.give_up(run_id, k, attempt, release=tuple(held_names(run_id)))

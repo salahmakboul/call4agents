@@ -55,7 +55,7 @@ MUTATIONS = [
      "plan = admit()", "tests.test_c4a_kit"),
     # --- K21: a named action reused with other arguments is a conflict (issue #1)
     ("K21 a reused key returns another call's result", INIT,
-     "if first is not None and not _same_args(first", "if False and first is not None and not _same_args(first",
+     "if not _same_args(was, now):", "if False and not _same_args(was, now):",
      "tests.test_c4a_kit"),
     ("K21 numbers compared as text", INIT, "        return na == nb" + chr(10), "        return a == b" + chr(10), "tests.test_c4a_kit"),
     # --- K22: a spent "yes" covers only its own arguments; a losing caller gets a conflict
@@ -263,7 +263,7 @@ MUTATIONS = [
     ("REa key= is ignored", "call4agents/__init__.py", "if explicit is None and key is not None:", "if False:",
      "tests.test_repeat_after_error"),
     ("REb the same key with other arguments is not a conflict", "call4agents/__init__.py",
-     "if (explicit is None and key is None) or _replay.SOURCE is not None:", "if True:", "tests.test_repeat_after_error"),
+     "if (explicit is None and key is None and not request) or _replay.SOURCE is not None:", "if True:", "tests.test_repeat_after_error"),
     ("MS5 the ordered loop is not ordered", MULTI, 'ordered=mode == "guard_ordered"', "ordered=False", "tests.test_multi_step"),
     ("ST9 an expired yes is not shown", STORY, 'elif kind == "approval" and p.get("exp")', 'elif False and p.get("exp")',
      "tests.test_story"),
@@ -646,6 +646,19 @@ MUTATIONS = [
      "tests.test_formal_trace"),
     ("TR reconcile's result ignored", INIT, "                if found is not None:", "                if False:",
      "tests.test_formal_trace"),
+    # --- one request, one payment (tests/test_one_request.py)
+    ("control (no-op)", INIT, "def changed(attempt: int) -> Any:", "def changed(attempt: int) -> Any:", "tests.test_one_request"),
+    ("OR the run id is part of the request's name", INIT, 'return effect_key("", tool, {"__c4a_request__"', 'return effect_key(run_id, tool, {"__c4a_request__"', "tests.test_one_request"),
+    ("OR the request id is ignored", INIT, '{"__c4a_request__": rid,', '{"__c4a_request__": "x",', "tests.test_one_request"),
+    ("OR a missing request id is let through", INIT, "if rid is None:" + chr(10) + "                    raise RequestMissing(", "if False:" + chr(10) + "                    raise RequestMissing(", "tests.test_one_request"),
+    ("OR same= is ignored", INIT, "if same is not None:" + chr(10) + "                was, now", "if False:" + chr(10) + "                was, now", "tests.test_one_request"),
+    ("OR no conflict check for a request", INIT, "(explicit is None and key is None and not request)", "(explicit is None and key is None)", "tests.test_one_request"),
+    ("OR a changed state is ignored", INIT, 'before["state"] != state and not checked', "False", "tests.test_one_request"),
+    ("OR a person's answer does not count", INIT, 'before["state"] != state and not checked', 'before["state"] != state', "tests.test_one_request"),
+    ("OR no state check after a clean failure", INIT, "seen = changed(attempt)" + chr(10), "seen = {}" + chr(10), "tests.test_one_request"),
+    ("K46 approval= takes any value", INIT, "if type(approval) is not bool:", "if False:", "tests.test_exact_option"),
+    ("K46 only None is refused", INIT, "if type(approval) is not bool:", "if approval is None:", "tests.test_exact_option"),
+    ("control (no-op)", INIT, "if type(approval) is not bool:", "if type(approval) is not bool:", "tests.test_exact_option"),
 ]
 
 # Opt-in batch (--bench): the open benchmark must see a duplicate, a wrong amount, a count kept per process and a
@@ -726,9 +739,6 @@ ADAPTERS_MORE2 = [
      '        opts = {k: v for k, v in options.items() if k != "approval"}\n', MORE2),
     ("ADK glue records a no as a yes", ADK, "(c4a.approve if confirmed else c4a.deny)", "(c4a.approve)", MORE2),
     ("ADK glue takes an unguarded tool", ADK, 'if not getattr(tool, "c4a_needs_yes", False):', "if False:", MORE2),
-    ("K46 approval= takes any value", INIT, "if type(approval) is not bool:", "if False:", "tests.test_exact_option"),
-    ("K46 only None is refused", INIT, "if type(approval) is not bool:", "if approval is None:", "tests.test_exact_option"),
-    ("control (no-op)", INIT, "if type(approval) is not bool:", "if type(approval) is not bool:", "tests.test_exact_option"),
     ("K40al ADK glue takes any answer", ADK, "if type(confirmed) is not bool:", "if False:", MORE2),
     ("K40al MAF glue takes any answer", MAF, "if type(approved) is not bool:", "if False:", MORE2),
     ("MAF context not excluded", MAF, "                            _context_name(f))",
@@ -807,7 +817,7 @@ def copy_tree(dst: Path) -> None:
               "test_pytest_plugin.py", "test_spans.py", "test_recipes.py", "test_properties.py",
               "test_formal_trace.py", "test_story.py", "test_multi_step.py", "test_action.py",
               "test_lease_pause.py", "test_mcp_approval.py", "test_queued_runs.py", "test_known_limits.py",
-              "test_stalled_worker.py", "test_repeat_after_error.py", "test_exact_option.py"):
+              "test_stalled_worker.py", "test_repeat_after_error.py", "test_exact_option.py", "test_one_request.py"):
         shutil.copy(ROOT / "tests" / f, dst / "tests" / f)
     for f in ("action.yml", "pyproject.toml"):            # tests.test_action reads both
         shutil.copy(ROOT / f, dst / f)
@@ -834,6 +844,14 @@ def main() -> int:
         print("usage: python -m tests.mutations.run_kit_mutations [--postgres-admission | --adapters-more2 | "
               "--adapters-more | --bench | --suite NAME [--match PREFIX,...]]")
         return 2
+    if only is not None and not any(m[4].startswith(only) and not m[0].startswith("control") for m in MUTATIONS):
+        print(f"no mutation entry for suite {only!r}: nothing was checked")     # an empty run must not look like a pass
+        return 2
+    # Look at every entry first: a stale one must show in seconds, not at the end of a two-hour run.
+    stale = [m[0] for m in MUTATIONS if (ROOT / m[1]).read_text(encoding="utf-8").count(m[2]) != 1]
+    if stale:
+        print("pattern not found once (the code moved: update this script): " + "; ".join(stale))
+        return 1
     bad = 0
     for name, rel, old, new, suite in MUTATIONS:
         if only is not None and not suite.startswith(only):
