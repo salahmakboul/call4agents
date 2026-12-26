@@ -55,6 +55,10 @@ every payment.
 ## Limits
 
 - A request id must be unique in the run record, for all time. The run id is not part of the name.
+- Request ids are compared exactly. `REQ-1` and `req-1` are two requests and pay twice.
+- Put every argument that matters in `same=`. If you leave out `amount`, a repeat with another amount is not paid and
+  returns the first receipt, without an error. Without `same=`, all arguments must stay the same.
+- If `unchanged=` cannot read the state, let it raise. Nothing runs then.
 - `unchanged=` leaves a small gap between the check and the payment. A person who refunds by hand in that moment is not
   seen. Only the payment service can close this gap, for example with an idempotency key.
 - `unchanged=` reports any change of the value you return, also a harmless one. Return only what matters.
