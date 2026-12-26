@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+**Added (experimental)**
+- One request, one payment: `with c4a.request("REQ-1"):` and `@c4a.effect(request=True)` run an action once per request
+  id that your app gives, in any run and whatever words the model uses. `same=` names the arguments that must not
+  change on a repeat. `unchanged=` reads the outside state before the first try and again before any later one, and
+  stops for a person if it differs. Recipe: `docs/recipes/one_request.md`. `tests/test_one_request.py` (R1-R15).
+  The cases follow Ravjot03/guard-bench, which found both gaps in 0.8.0.
+
+**Fixed (our own checks)**
+- `run_kit_mutations --suite NAME` said "all mutations behave as expected" when no entry matched, so nothing had run.
+  It now exits with an error. The K46 entries were in the wrong list; they moved and were run again (both caught).
+
 ## 0.9.1 (26 Dec 2026)
 
 A security fix. Upgrade if you use the Google ADK or Microsoft Agent Framework adapter with approvals, or the npm

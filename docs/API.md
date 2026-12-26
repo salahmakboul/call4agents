@@ -46,7 +46,7 @@ flag out (None) follows the record. A nested `with c4a.run(same id)` keeps the o
 ### `effect`
 
 ```python
-effect(fn: Optional[Callable] = None, *, approval: bool = False, name: Optional[str] = None, reconcile: Optional[Callable[..., Any]] = None, key: Optional[Callable[..., str]] = None, wait: float = 2.0, idempotent_for: Optional[float] = None, retry_on: tuple = (), exclude: tuple = (), undo: Optional[Callable[..., Any]] = None, retries: int = 0, backoff: float = 0.5, limit: Optional[ForwardRef('Limit')] = None, rules: Any = None, lease: float = 600.0, version: Optional[str] = None)
+effect(fn: Optional[Callable] = None, *, approval: bool = False, name: Optional[str] = None, reconcile: Optional[Callable[..., Any]] = None, key: Optional[Callable[..., str]] = None, wait: float = 2.0, idempotent_for: Optional[float] = None, retry_on: tuple = (), exclude: tuple = (), undo: Optional[Callable[..., Any]] = None, retries: int = 0, backoff: float = 0.5, limit: Optional[ForwardRef('Limit')] = None, rules: Any = None, lease: float = 600.0, version: Optional[str] = None, request: bool = False, same: Optional[tuple] = None, unchanged: Optional[Callable[..., Any]] = None)
 ```
 
 Mark a function that changes the outside world.
@@ -109,6 +109,16 @@ Mark a function that changes the outside world.
   action's key: a finished action returns its recorded result under any version, and an action admitted under
   another version's yes and still in doubt is not continued by this one (ApprovalRequired; resolve it by hand).
   Without version= nothing changes, and 0.7 approvals keep working.
+- request=True (experimental): the action is named by the id in `with c4a.request(id):` (plus the key, if you give
+  one: an order line, say), not by the run and the model's arguments. Without an active request: RequestMissing,
+  nothing runs. The run id is not part of the name, so ids must be unique in this record.
+- same=("order_id", "amount") (experimental; needs request=True, key= or c4a_key=): the arguments that must stay
+  the same for a repeat. Another value there is a KeyConflict; the others (a free-text reason) may change.
+  Approvals are not loosened: a new attempt still needs a yes for its exact arguments.
+- unchanged=fn (experimental): fn(**args) returns what the outside world looks like for this action (the order's
+  refunded total). It is recorded before the first attempt and read again before any later one; if it differs,
+  someone may have acted by hand: EffectInDoubt, nothing runs. After a person resolves the action as not done,
+  the next attempt runs. A small gap stays between this check and the action: only the provider can close it.
 
 ### `approve`
 
@@ -351,6 +361,25 @@ class RunStopped(run_id: str, what: str, stop: Dict[str, Any]) -> None
 The run was stopped (c4a.stop) and not reopened: nothing new may start in it. Nothing ran and nothing was
 recorded. A finished action still returns its recorded result; an action in doubt can still be resolved.
 To go on in the same run, c4a.reopen(run_id); every "yes" given before the stop stays void.
+
+### `request`
+
+```python
+request(request_id: str)
+```
+
+Experimental. `with c4a.request("REQ-1"):` - the id of the customer request the agent is working on, given by
+YOUR APP (a ticket, order or message id), never by the model. Tools declared with request=True run once per
+request, also in another run and also when the model changes its words. Two customers' equal requests have two
+ids, so both run. Like c4a.run, new threads do not inherit it.
+
+### `RequestMissing`
+
+```python
+class RequestMissing
+```
+
+A tool declared with request=True was called without `with c4a.request(<id>):`. Nothing ran.
 
 ## Testing and inspection tools
 
