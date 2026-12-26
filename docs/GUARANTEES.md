@@ -80,7 +80,7 @@ by @jabrailkhalil.
 
 **Not covered:**
 
-- The same value in another form, with the default key (0.9.1; fix planned for a later release). Without `key=` or `c4a_key=`
+- The same value in another form, with the default key (0.10.0; fix planned for a later release). Without `key=` or `c4a_key=`
   the key uses the exact values, so `ship(1)`, `ship(1.0)` and `ship("1")` are three different calls and the body
   runs for each. A caller key compares numbers by value (`1.0` and `"1"` count as `1`). If a model or client may
   resend a number in another form, give a key. `tests/test_known_limits.py` D1-D4 pin both behaviours.

@@ -37,7 +37,7 @@ __all__ = ["init", "run", "effect", "approve", "deny", "current_ledger", "idempo
            "pause", "decide", "TicketRefused", "KeyConflict", "UNKNOWN", "Limit", "LimitReached",
            "Rules", "RuleRefused", "OrderRefused", "RunIsOrdered", "stop", "reopen", "RunStopped",
            "request", "RequestMissing"]
-__version__ = "0.9.1"
+__version__ = "0.10.0"
 
 _LEDGER: Optional[Ledger] = None
 _RUN: contextvars.ContextVar[Optional[str]] = contextvars.ContextVar("c4a_run", default=None)
@@ -439,7 +439,7 @@ def effect(fn: Optional[Callable] = None, *, approval: bool = False, name: Optio
       ApprovalRequired (nothing runs twice).
     - Explicit key: pass c4a_key="..." at call time, or key=lambda **args: ... here.
       A deliberate second identical action uses a new key. Default: same run + tool + arguments.
-      Known limit (0.9.1, fix planned for a later release): the default key uses the exact values, so 1, 1.0
+      Known limit (0.10.0, fix planned for a later release): the default key uses the exact values, so 1, 1.0
       and "1" are three different calls and the body runs for each. A caller key (c4a_key= or
       key=) compares numbers by value. Give one if callers may send a number in another form.
     - Callers racing on the same effect: exactly one runs it; the others wait up to `wait`

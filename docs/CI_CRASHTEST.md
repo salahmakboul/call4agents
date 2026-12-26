@@ -33,7 +33,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: salahmakboul/call4agents@v0.9.1   # pin a release tag or a commit SHA
+      - uses: salahmakboul/call4agents@v0.10.0   # pin a release tag or a commit SHA
         with:
           script: agents/refund_agent.py
           test-accounts: "true"      # required: every action really runs, many times
