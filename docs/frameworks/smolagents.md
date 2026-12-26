@@ -65,6 +65,26 @@ with c4a.run("order-42"):
     agent.run("Email bob.")
 ```
 
+## Two calls in one step, and one of them fails
+
+In a `ToolCallingAgent`, if one of several calls in a step fails, the results of the other calls are missing from the
+agent's memory. A payment that ran leaves no trace for the model, so it may pay again
+([smolagents#3566](https://github.com/huggingface/smolagents/issues/3566), found by ahmedessouaied).
+
+Measured on smolagents 1.26.2 and on `main` of 26 Dec 2026 (e31bf18). The model is a script that pays again when it
+finds no receipt in its messages, and the payment is fake. Each case ran 10 times, always with the same result:
+
+| The other call | Payments |
+|---|---|
+| raises, after or during the payment | 2 |
+| has a wrong argument, or names an unknown tool | 2 |
+| is `final_answer` | 2 |
+
+With this adapter on the payment tool, the second call returns the stored receipt: 1 payment, also when the script
+pays again without looking (tested with a call that raises). This holds only for the same arguments in the same run. If the model words
+an argument differently, give a [`key=`](../recipes/repeat_after_error.md). A way to keep the record in smolagents itself,
+without this library, is in [our comment](https://github.com/huggingface/smolagents/issues/3566#issuecomment-8095286593).
+
 ## What is tested
 
 `python -m tests.test_adapters_more --require-frameworks` (real smolagents agents, scripted models,
@@ -77,6 +97,7 @@ offline; a socket guard refuses and counts any connection or name lookup that le
   arguments sends 1;
 - CodeAgent: 2 without the kit (control); `with c4a.run` is lost in its worker thread and the adapter
   refuses with a message naming the fix; with `run=` it sends 1;
+- two calls in one step, the other one fails, and the model pays again: 2 without the kit (control), 1 with the adapter;
 - `call4agents crashtest` on `tests/crashtest_agents/smol_agent.py`: the repeat is found without the
   guard, none with it.
 

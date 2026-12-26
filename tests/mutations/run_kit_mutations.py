@@ -781,6 +781,8 @@ ADAPTERS_MORE = [
      NO_APPROVAL + ", context=_context_param(f))", MORE),
     ("smolagents silent shared run", SMOL, "def _no_run() -> Optional[str]:\n    return None",
      'def _no_run() -> Optional[str]:\n    return "smolagents-default"', MORE),
+    ("smolagents adapter does not guard the tool", SMOL, "return wrap_plain_tool(f, _no_run, _WHY, dict(options))",
+     "return f", MORE),
     ("smolagents approval option dropped", SMOL, "wrap_plain_tool(f, _no_run, _WHY, dict(options))",
      "wrap_plain_tool(f, _no_run, _WHY, " + NO_APPROVAL + ")", MORE),
     ("smolagents approve does not unwrap forward", SMOL, 'inner = getattr(tool, "forward", None)', "inner = None", MORE),

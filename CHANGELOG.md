@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+**Docs and tests (no change to the library)**
+- smolagents page: when one of two calls in a step fails, the other call's result is missing from the agent's memory and
+  the model may repeat it (2 payments; 1 with the adapter). Checked in `tests/test_adapters_more.py`. Credit: ahmedessouaied,
+  huggingface/smolagents#3566.
+
 ## 0.10.0 (26 Dec 2026)
 
 Adds one experimental feature. Nothing changes for code that does not use it.
