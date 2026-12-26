@@ -3,7 +3,8 @@
 Status: experimental. `c4a.request`, `request=True`, `same=` and `unchanged=` can still change in a 1.x release.
 
 A customer asks for a refund. Your app gives that request an id. The refund should be paid once for that id, also
-when the program dies, the reply is lost, the model uses other words, or a person already refunded by hand.
+when the program dies, the reply is lost or the model uses other words. If a person refunds by hand after the tool's
+first try, the tool stops and asks. Some cases still pay twice: see [Limits](#limits).
 
 ```python
 import call4agents as c4a

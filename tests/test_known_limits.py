@@ -1,4 +1,4 @@
-"""Two documented limits of 0.9.1, pinned so a change to either is noticed. Run: python -m tests.test_known_limits
+"""Two documented limits of 0.10.0, pinned so a change to either is noticed. Run: python -m tests.test_known_limits
 
 D1-D3, the derived key (no key= and no c4a_key=) uses the exact values, so `1`, `1.0` and `"1"` are three different
 calls and the body runs again for each (docs/GUARANTEES.md G1, "Not covered"). Planned fix: a later release. When it lands,

@@ -1,6 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.10.0 (26 Dec 2026)
+
+Adds one experimental feature. Nothing changes for code that does not use it.
+
+Still pays twice, with `request=True` too: one request that gets two different ids, a refund made by hand before the
+tool's first try, and two different tools that can both pay. A `key=` written by the model has the same problem. The recipe explains
+each case.
 
 **Added (experimental)**
 - One request, one payment: `with c4a.request("REQ-1"):` and `@c4a.effect(request=True)` run an action once per request
