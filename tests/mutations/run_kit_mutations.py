@@ -55,7 +55,7 @@ MUTATIONS = [
      "plan = admit()", "tests.test_c4a_kit"),
     # --- K21: a named action reused with other arguments is a conflict (issue #1)
     ("K21 a reused key returns another call's result", INIT,
-     "if first is not None and not _same_args(first", "if False and first is not None and not _same_args(first",
+     "if not _same_args(was, now):", "if False and not _same_args(was, now):",
      "tests.test_c4a_kit"),
     ("K21 numbers compared as text", INIT, "        return na == nb" + chr(10), "        return a == b" + chr(10), "tests.test_c4a_kit"),
     # --- K22: a spent "yes" covers only its own arguments; a losing caller gets a conflict
@@ -263,7 +263,7 @@ MUTATIONS = [
     ("REa key= is ignored", "call4agents/__init__.py", "if explicit is None and key is not None:", "if False:",
      "tests.test_repeat_after_error"),
     ("REb the same key with other arguments is not a conflict", "call4agents/__init__.py",
-     "if (explicit is None and key is None) or _replay.SOURCE is not None:", "if True:", "tests.test_repeat_after_error"),
+     "if (explicit is None and key is None and not request) or _replay.SOURCE is not None:", "if True:", "tests.test_repeat_after_error"),
     ("MS5 the ordered loop is not ordered", MULTI, 'ordered=mode == "guard_ordered"', "ordered=False", "tests.test_multi_step"),
     ("ST9 an expired yes is not shown", STORY, 'elif kind == "approval" and p.get("exp")', 'elif False and p.get("exp")',
      "tests.test_story"),
@@ -847,6 +847,11 @@ def main() -> int:
     if only is not None and not any(m[4].startswith(only) and not m[0].startswith("control") for m in MUTATIONS):
         print(f"no mutation entry for suite {only!r}: nothing was checked")     # an empty run must not look like a pass
         return 2
+    # Look at every entry first: a stale one must show in seconds, not at the end of a two-hour run.
+    stale = [m[0] for m in MUTATIONS if (ROOT / m[1]).read_text(encoding="utf-8").count(m[2]) != 1]
+    if stale:
+        print("pattern not found once (the code moved: update this script): " + "; ".join(stale))
+        return 1
     bad = 0
     for name, rel, old, new, suite in MUTATIONS:
         if only is not None and not suite.startswith(only):
