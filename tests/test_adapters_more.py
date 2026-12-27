@@ -189,6 +189,61 @@ def smolagents_checks():
     check("smolagents CodeAgent: its worker thread loses `with c4a.run`; the adapter refuses and names the fix",
           lost.get("emails_sent") == 0 and "worker thread" in errors_of(lost), lost)
     check("smolagents CodeAgent: with run= the retry sends once", given.get("emails_sent") == 1, given)
+    lost_sibling = smolagents_lost_sibling()
+    check("smolagents: a sibling call fails and the model pays again: twice without the kit (control)",
+          lost_sibling["none"] == 2, lost_sibling)
+    check("smolagents: the same with the adapter pays once", lost_sibling["adapter"] == 1, lost_sibling)
+
+
+def smolagents_lost_sibling():
+    """huggingface/smolagents#3566 (ahmedessouaied): two calls in one step, the other one fails, and the payment that
+    ran is missing from the agent's memory. This script pays again in step 2 whatever it reads, so the control stays 2
+    also after a fix in smolagents. -> {guard: payments}"""
+    import call4agents as c4a
+    from call4agents.adapters import smolagents as c4a_smol
+    from smolagents import LogLevel, ToolCallingAgent, tool
+    from smolagents.models import (ChatMessage, ChatMessageToolCall, ChatMessageToolCallFunction, MessageRole, Model)
+
+    def call(i, name, args):
+        return ChatMessageToolCall(id=i, type="function", function=ChatMessageToolCallFunction(name=name, arguments=args))
+
+    class Script(Model):
+        steps = 0
+
+        def generate(self, messages, **_):
+            self.steps += 1
+            pay = call(f"p{self.steps}", "pay", {"order_id": "12"})
+            calls = {1: [pay, call("n", "notify", {"who": "bob"})], 2: [pay]}.get(
+                self.steps, [call("f", "final_answer", {"answer": "done"})])
+            return ChatMessage(role=MessageRole.ASSISTANT, content="", tool_calls=calls)
+
+    def run(guard):
+        paid = []
+
+        def pay(order_id: str) -> str:
+            """Pay an order.
+
+            Args:
+                order_id: the order
+            """
+            paid.append(order_id)
+            return "receipt"
+
+        def notify(who: str) -> str:
+            """Notify a person.
+
+            Args:
+                who: the person
+            """
+            raise RuntimeError("mail server down")
+        agent = ToolCallingAgent(tools=[tool(guard(pay)), tool(notify)], model=Script(model_id="s"),
+                                 verbosity_level=LogLevel.OFF, max_steps=4)
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:   # Windows: the record is still open
+            c4a.init(os.path.join(d, "ledger.sqlite"))
+            with c4a.run("order-12"):
+                agent.run("Pay order 12 and tell bob.")
+        return len(paid)
+    return {"none": run(lambda f: f), "adapter": run(c4a_smol.effect)}
 
 
 def crash_checks(label, file):

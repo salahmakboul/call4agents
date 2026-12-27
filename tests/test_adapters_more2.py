@@ -87,6 +87,10 @@ def swap(value, old="bob", new="eve"):
     return value.replace(old, new) if isinstance(value, str) else value
 
 
+# K40al: answers that are not exactly True or False. All but the last three look true to Python.
+NOT_EXACT = ["false", "no", "deny", "yes please", "true", 1, ["approve"], {"confirmed": False}, 0, "", None]
+
+
 def basic(label, example):
     mod = __import__(example, fromlist=["main"])
     none, plain, adapter = (outcome(mod.main, m) for m in ("none", "plain", "adapter"))
@@ -180,6 +184,21 @@ def adk_checks():
     r = confirmed_flow(guarded, change_mind=True)
     check("ADK confirmation + confirm(): a no after the yes, then the old yes reaches ADK -> refused",
           r.get("refused") and r.get("sent") == [], r)
+    wrong = []
+    for value in NOT_EXACT:                  # the glue must raise and record nothing; ADK itself is then told yes
+        fresh()
+        outbox.clear()
+        ftool = FunctionTool(guarded, require_confirmation=True)
+        runner, service = build([ftool])
+        call, session = asked(send(runner, "email bob"))[0], session_of(service)
+        err = caught(lambda: c4a_adk.confirm(call, value, tools=[ftool], session=session))
+        from google.genai import types
+        yes = types.Content(role="user", parts=[types.Part(function_response=types.FunctionResponse(
+            id=call.id, name=c4a_adk.REQUEST, response={"confirmed": True}))])
+        after = caught(lambda: send(runner, yes))
+        if not (isinstance(err, TypeError) and isinstance(after, c4a.ApprovalRequired) and outbox == []):
+            wrong.append((value, repr(err)[:60], repr(after)[:60], list(outbox)))
+    check("K40al ADK confirm(): an answer that is not True or False raises, and no yes is recorded", not wrong, wrong)
     fresh()
     ftool = FunctionTool(c4a_adk.effect(send_email), require_confirmation=True)
     runner, service = build([ftool])
@@ -276,6 +295,20 @@ def maf_checks():
     r = approval_flow(guarded, change_mind=True)
     check("Agent Framework approval_mode + respond(): a no after the yes, then the old yes is delivered -> refused",
           r.get("refused") and r.get("sent") == [], r)
+    wrong = []
+    for value in NOT_EXACT:                  # the glue must raise and record nothing; the framework is then told yes
+        fresh()
+        outbox.clear()
+        errors.clear()
+        ftool = tool(watched(guarded), approval_mode="always_require")
+        agent, session = build([ftool])
+        request = send(agent, session, "email bob").user_input_requests[0]
+        err = caught(lambda: c4a_maf.respond(request, value, tools=[ftool], session=session))
+        send(agent, session, [request.to_function_approval_response(approved=True)])
+        if not (isinstance(err, TypeError) and refused() and outbox == []):
+            wrong.append((value, repr(err)[:60], [repr(e)[:60] for e in errors], list(outbox)))
+    check("K40al Agent Framework respond(): an answer that is not True or False raises, and no yes is recorded",
+          not wrong, wrong)
     fresh()
     ftool = tool(c4a_maf.effect(send_email), approval_mode="always_require")
     agent, session = build([ftool])

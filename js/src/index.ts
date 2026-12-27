@@ -227,6 +227,10 @@ export function effect<A extends object | undefined, R>(
   if (fn.constructor?.name === "AsyncGeneratorFunction" || fn.constructor?.name === "GeneratorFunction") {
     throw new TypeError(`c4a.effect cannot wrap the generator ${tool}: its work would run after the result is recorded`);
   }
+  // Only true switches the check on, so any other value ("true", 1, null) must stop here, not run unasked (K46).
+  if (options.approval !== undefined && typeof options.approval !== "boolean") {
+    throw new TypeError(`${tool}: approval must be true or false, not ${JSON.stringify(options.approval)}`);
+  }
   const approval = options.approval === true;
   const { reconcile, key, idempotentFor, retryOn } = options;
   const wait = options.wait ?? 2;

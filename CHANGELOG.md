@@ -2,7 +2,57 @@
 
 ## Unreleased
 
+**Docs and tests (no change to the library)**
+- smolagents page: when one of two calls in a step fails, the other call's result is missing from the agent's memory and
+  the model may repeat it (2 payments; 1 with the adapter). Checked in `tests/test_adapters_more.py`. Credit: ahmedessouaied,
+  huggingface/smolagents#3566.
+
+## 0.10.0 (26 Dec 2026)
+
+Adds one experimental feature. Nothing changes for code that does not use it.
+
+Still pays twice, with `request=True` too: one request that gets two different ids, a refund made by hand before the
+tool's first try, and two different tools that can both pay. A `key=` written by the model has the same problem. The recipe explains
+each case.
+
+**Added (experimental)**
+- One request, one payment: `with c4a.request("REQ-1"):` and `@c4a.effect(request=True)` run an action once per request
+  id that your app gives, in any run and whatever words the model uses. `same=` names the arguments that must not
+  change on a repeat. `unchanged=` reads the outside state before the first try and again before any later one, and
+  stops for a person if it differs. Recipe: `docs/recipes/one_request.md`. `tests/test_one_request.py` (R1-R18; R16-R18 show what it does not stop).
+  The cases follow Ravjot03/guard-bench, which found both gaps in 0.8.0.
+
+**Fixed (our own checks)**
+- `run_kit_mutations --suite NAME` said "all mutations behave as expected" when no entry matched, so nothing had run.
+  It now exits with an error. The K46 entries were in the wrong list; they moved and were run again (both caught).
+
+## 0.9.1 (26 Dec 2026)
+
+A security fix. Upgrade if you use the Google ADK or Microsoft Agent Framework adapter with approvals, or the npm
+package from plain JavaScript.
+
+**Fixed**
+- npm package (fixed in 0.2.1): `approval` accepts only `true` or `false`. In 0.1.0 and 0.2.0 any other value, such as
+  `"true"` or `1`, switched the approval check off, and the tool ran without a yes. Now it throws `TypeError` when the
+  tool is made. TypeScript already reported this mistake; plain JavaScript did not. (K46)
+- Python: `approval=` accepts only `True` or `False`. Before, `None`, `""` and `0` switched the check off without a
+  warning (for example a setting missing from a config file). Now they raise `TypeError` when the tool is made. Texts
+  and `1` already asked for a yes; they are refused too, so an app that passes them must change them. (K46)
+- Google ADK `confirm()` and Agent Framework `respond()` accept only `True` or `False` as the person's answer. In
+  0.9.0 and earlier, any true-looking value was recorded as a yes and the tool ran, also the texts `"false"` and
+  `"no"`. Now they raise `TypeError` and record nothing. If your app passes a text or a number (for example `"true"` or
+  `1` from a web form), turn it into `True` or `False` yourself first. This was a mistake in our adapters, not in the
+  frameworks. `c4a.decide()` already accepted only exact answers. (K40al)
+
 **Docs and examples (no change to the library)**
+- `docs/RESEARCH.md`, "Earlier work by others": added ProvMem, CATP, budget conservation for delegated agents and
+  execution fidelity.
+- Release workflow: the macOS "install from PyPI" check no longer holds back the GitHub release when GitHub has no
+  macOS runner free. The macOS tests must still pass before anything is built.
+- New recipe `docs/recipes/repeat_after_error.md`: a refund tool pays, loses the reply and raises, and the model calls it
+  again. If the model rewords a free-text argument, the default key (all the arguments) sends 2 refunds; `key=` on the
+  order sends 1 (`KeyConflict`). `tests/test_repeat_after_error.py` (RE1-RE3) checks the counts. Credit: shmindmaster on
+  vercel/ai#26220.
 - New recipe `docs/recipes/stalled_worker.md`: a worker that stalls past its `lease=` and then pays, and the
   receiver that refuses it. The example `python -m call4agents.examples.stalled_worker` runs one SQLite receiver in
   three modes: plain (the stalled worker pays too: 2 payments), attempt number only (the stalled worker is refused,

@@ -109,6 +109,11 @@ know the first went through. When it doesn't, the resume pays again without aski
 either way. We haven't verified why the runs differ. Our guess is checkpoint timing under the default durability
 mode.
 
+*Update, 25 December 2026:* tested on GitHub's Linux and Windows machines with LangGraph 1.2.24, and the results fit that guess. Saving
+before each step (`sync`): 2 payments without asking in 60 of 60 runs. Saving only at the end (`exit`): it asked again in 60 of 60.
+The default: 2 payments without asking in 53 of 120, asked again in 67. The same runs add a control this page did not have, a resume
+without a crash: 1 payment in every run. [Data and scripts](../../bench/resume_control_2026-12-25/README.md).
+
 **The OpenAI SDK deserves credit.** Its refusal is real protection against changed arguments under the same call id,
 and our guard did nothing in that case. It does not stop a call replaced with a new call id; a ticket does (T12 in Call4Agents'
 `tests/test_tickets.py`).

@@ -331,3 +331,18 @@ test("K30 (Fix 19) a pause right after the claim: a second caller (wait 0) does 
   assert.ok(out.includes("paid"));
   assert.ok(out.some((o) => /still running in this process/.test(o)), JSON.stringify(out));
 });
+
+test("K46 approval must be true or false: any other value is refused before the tool exists", () => {
+  fresh();
+  for (const approval of ["true", "yes", "false", "", 1, 0, null, {}, []]) {
+    assert.throws(() => c4a.effect(async () => "ran", { name: "k46", approval }), TypeError, JSON.stringify(approval));
+  }
+  for (const approval of [true, false, undefined]) c4a.effect(async () => "ran", { name: "k46", approval });
+});
+
+test("K46 the adapters refuse it too", async () => {
+  for (const file of ["ai-sdk", "openai-agents"]) {
+    const { effect } = await import(`../dist/adapters/${file}.js`);
+    assert.throws(() => effect(async () => "ran", { name: "k46", approval: "true" }), TypeError, file);
+  }
+});

@@ -6,7 +6,7 @@ one problem, the line that handles it, what we measured, and a command you can r
 
 | Problem | What goes wrong | The line | Measured | See it |
 |---|---|---|---|---|
-| Crash right after an approved action | The documented resume runs it again | `@c4a.effect(approval=True)` | 2 payments in LangGraph, Pydantic AI, OpenAI Agents SDK (30/30 runs each), Google ADK and Microsoft Agent Framework (5/5 each); 1 with Call4Agents in the first four ([finding](finding/README.md)) | `call4agents crashtest --demo` |
+| Crash right after an approved action | The documented resume runs it again | `@c4a.effect(approval=True)` | 2 payments in LangGraph, Pydantic AI, OpenAI Agents SDK (30/30 runs each), Google ADK and Microsoft Agent Framework (5/5 each); 1 with Call4Agents in the first four ([finding](finding/README.md)). In later runs on other machines (25 December 2026), LangGraph sometimes asked for approval again instead of paying twice: [details](../bench/resume_control_2026-12-25/README.md). | `call4agents crashtest --demo` |
 | The stored call is changed after the yes | The changed call runs with the old yes | `approval=True` (the yes is an HMAC over the exact arguments) | LangGraph and Pydantic AI paid 9999 to mallory; with the guard nothing was paid | `call4agents incident` |
 | One yes, many callers | Several workers spend the same yes | `approval=True` (one yes = one use) | 8 simultaneous actions on one yes: exactly 1 runs (K17d) | `python -m tests.test_c4a_kit` |
 | Timeouts and retries against a payment API | The retry charges again | `@c4a.effect(idempotent_for=3600)` (how long the API keeps keys) | 12 processes killed at random over 300 orders: 0 double charges; without it, 244 of 300 charged twice or more | `python -m tests.bigtest_c4a` |

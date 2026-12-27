@@ -20,6 +20,7 @@ const ALL = ["core", "process", "canonical", "crosslang", "crashtest", "adapters
 // [name, file in dist, [[old, new], ...], test files]
 const MUTATIONS = [
   ["control (no-op)", "index.js", [["// marked running by its claim (Fix 19)", "// marked running by its claim (Fix 19)"]], ALL],
+  ["K46 any approval value is taken", "index.js", [['options.approval !== undefined && typeof options.approval !== "boolean"', "false"]], ["core"]],
   ["approval not spent", "ledger.js", [['this.append(runId, "approval_used", usedKey, { effect });', 'this.append(runId, "approval_used_x", usedKey, { effect });']], ["core"]],
   ["deny ignored", "ledger.js", [['const denied = Math.max(0, ...this.matching(runId, tool, args, "denial"));\n                const expires', "const denied = 0;\n                const expires"]], ["core"]],
   ["a yes covers any arguments", "ledger.js", [["update(`${tool}\\x00${canonical(args)}${extra}`, \"utf8\")", "update(`${tool}${extra}`, \"utf8\")"]], ["core"]],

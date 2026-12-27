@@ -2,7 +2,7 @@
 
 **In short:** we break agent tools on purpose (a crash, a lost reply, damaged saved state, a tool with a misleading name) and count what really happened on a fake bank. Each row says what was measured, on what setup, and where the script and raw data are, so you can run it yourself. Our own library is measured with the same harness, including where it does not help.
 
-Every number on this page is for the setup written next to it: one Windows 10 machine, fake servers, a scripted model (no API key), and the versions named. It is not a claim about production systems.
+Every number on this page is for the setup written next to it: one Windows 10 machine (section 5 names others), fake servers, a scripted model (no API key), and the versions named. It is not a claim about production systems.
 
 ## 1. Lost reply: does the client send the call again? (LRR, 10-11 Dec 2026)
 
@@ -83,9 +83,11 @@ Data: [bench/interop/amep_adr0030_2026-12-11](https://github.com/salahmakboul/ca
 
 The 5 November write-up and the open benchmark kill a real process after the tool paid and before the framework saved its state, then resume the documented way. See [Research](RESEARCH.md) and the [benchmark results](../bench/RESULTS.md).
 
+**25 December 2026, on GitHub's Linux and Windows machines**, with a resume in every run, crash or not: the OpenAI Agents SDK, Pydantic AI, Google ADK and the Claude Agent SDK paid twice after a crash in 120 of 120 runs each. LangGraph paid twice in 53 of 120 and asked for approval again in the other 67; which one happens depends on its `durability` setting. Without a crash, all 600 runs with default settings paid once. [Data, scripts and limits](https://github.com/salahmakboul/call4agents/tree/main/bench/resume_control_2026-12-25).
+
 ## What this page does not show
 
-- Other operating systems: every number is from one Windows 10 PC.
+- Other operating systems, except in the 25 December runs of section 5: the other numbers are from one Windows 10 PC.
 - Real payment providers, real networks and real models.
 - Forged state, or an attacker who can write the record.
 - Frameworks and rows we have measured but not listed yet.

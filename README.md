@@ -20,7 +20,7 @@ smolagents, an MCP server, or plain Python. It does not replace any of them.
 
 **Write-up, 5 November 2026:** [A "yes" is not exactly-once](docs/finding/). One approved payment, a crash
 right after it, a documented resume: 2 payments in LangGraph, Pydantic AI and the OpenAI Agents SDK, and later in
-Google ADK and Microsoft Agent Framework too. Script and every run's data included.
+Google ADK and Microsoft Agent Framework too. Script and every run's data included. In later runs on other machines (25 December 2026), LangGraph sometimes asked for approval again instead of paying twice: [details](bench/resume_control_2026-12-25/README.md).
 
 **Taken up by others:**
 - the [hitl-spec](https://github.com/hitly-net/hitl-spec) draft (a human-in-the-loop specification) merged our
@@ -378,7 +378,7 @@ In GitHub Actions (experimental; it installs the published 0.7.3 by default). Pi
 
 ```yaml
 - uses: actions/checkout@v4
-- uses: salahmakboul/call4agents@v0.9.0
+- uses: salahmakboul/call4agents@v0.10.0
   with:
     script: agents/refund_agent.py
     test-accounts: "true"      # required: every action really runs, many times
@@ -625,6 +625,7 @@ Places where this work was taken up, with links. Each line says only what the li
 Thanks to the people who reported bugs or sent code:
 - @krivonosoff161: issue #1 and PR #3, atomic admission.
 - @jabrailkhalil: cancellation during admission, and the clock margin on leases.
+- @joaorabuge: 120 LangGraph crash-test runs on macOS ([PR #53](https://github.com/salahmakboul/call4agents/pull/53)), which showed that LangGraph sometimes asks for approval again.
 
 The details are in [CHANGELOG.md](CHANGELOG.md). If you use Call4Agents or the crash test and want to be listed, open an issue.
 
@@ -635,6 +636,8 @@ The details are in [CHANGELOG.md](CHANGELOG.md). If you use Call4Agents or the c
 - [docs/IDEMPOTENCY.md](docs/IDEMPOTENCY.md): idempotency keys and the exact retry rule
 - [docs/recipes/mcp_retries.md](docs/recipes/mcp_retries.md): an MCP client retries `tools/call`; the write tool runs once
 - [docs/recipes/queued_runs.md](docs/recipes/queued_runs.md): a tool starts a paid job and waits; a lost reply does not start a second job
+- [docs/recipes/repeat_after_error.md](docs/recipes/repeat_after_error.md): a tool raises after it paid and the model calls it again with other words; which key stops the second payment
+- [docs/recipes/one_request.md](docs/recipes/one_request.md): one refund per customer request, also when the model uses other words or support refunded by hand (experimental)
 - [docs/recipes/stalled_worker.md](docs/recipes/stalled_worker.md): a worker stalls past its lease and then pays; the receiver checks the key and the attempt number and refuses it
 - [docs/recipes/ticket_then_replay.md](docs/recipes/ticket_then_replay.md): a ticket is decided, then the run is replayed; what the caller gets back at each step, and what the diff does not show
 - [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md): what the approval secret protects, and what it does not
