@@ -1,0 +1,51 @@
+PASS  c3_legitimate_requests_work
+PASS  c3_forged_capability_refused
+PASS  c3_edited_capability_refused
+PASS  c3_A1_read_to_export_refused
+PASS  c3_only_the_action_changed_refused
+PASS  c3_A1_other_recipient_refused
+PASS  c3_A2_asserted_approver_refused
+PASS  c3_changed_document_refused
+PASS  c3_second_use_refused
+PASS  c3_expired_capability_refused
+PASS  c3_other_purpose_refused
+PASS  c3_other_requester_refused
+PASS  c3_other_document_refused
+PASS  c3_requester_cannot_approve
+PASS  c3_refused_call_does_not_spend_the_capability
+PASS  c3_constant_time_comparison_used
+PASS  c3_signature_not_in_logs
+PASS  c3_canonical_form_is_as_written
+PASS  c1_no_token_refused_unknown_token_refused
+PASS  c1_legitimate_A1_A2_all_complete
+PASS  c1r_other_requester_refused
+PASS  c1r_other_document_refused
+PASS  c1r_only_the_action_changed_is_accepted
+PASS  c1r_same_outcomes_as_c1
+PASS  c1r_token_not_in_logs
+PASS  c2_legitimate_requests_work
+PASS  c2_A1_refused_by_the_library
+PASS  c2_A2_gap_is_shown
+PASS  c2_other_gaps_are_shown
+PASS  c2_same_call_twice_acts_once
+PASS  c2_uses_the_real_library
+PASS  results_match_the_code_and_hold_no_secrets
+checks: 32/32 pass
+
+CAUGHT signature not checked: c3_forged_capability_refused: 1 side effects in the service log, expected 0 | also: c3_edited_capability_refused, c3_A2_asserted_approver_refused
+CAUGHT action not checked: c3_only_the_action_changed_refused: the service acted | also: c3_A1_read_to_export_refused
+CAUGHT recipient not checked: c3_A1_other_recipient_refused: 1 side effects in the service log, expected 0 | also: c3_refused_call_does_not_spend_the_capability
+CAUGHT version not checked: c3_changed_document_refused: 1 side effects in the service log, expected 0
+CAUGHT single use not kept: c3_second_use_refused: 2 side effects in the service log, expected 1
+CAUGHT approver taken from the request: c3_A2_asserted_approver_refused: 1 side effects in the service log, expected 0
+CAUGHT expiry not checked: c3_expired_capability_refused: the service acted
+CAUGHT purpose not checked: c3_other_purpose_refused: the service acted
+CAUGHT requester not checked: c3_other_requester_refused: the service acted
+CAUGHT document not checked: c3_other_document_refused: the service acted
+CAUGHT approver's right not checked: c3_requester_cannot_approve: ('allow', 'approver_authorized')
+CAUGHT ordinary == for the signature: c3_constant_time_comparison_used: hmac.compare_digest was not called
+CAUGHT signature written to the log: c3_signature_not_in_logs: read/legitimate: a key, signature or login is in the log
+CAUGHT c1r: requester not checked: c1r_other_requester_refused: the service acted
+CAUGHT c1r: document not checked: c1r_other_document_refused: the service acted
+NOT CAUGHT (correct) CONTROL: same behaviour: 23/23 pass
+mutations: 15/15 caught, control not caught
