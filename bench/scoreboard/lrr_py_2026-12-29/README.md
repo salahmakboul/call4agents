@@ -8,7 +8,8 @@ Same fake server and same faults as [lrr_2026-12-10](../lrr_2026-12-10): the rep
 `none` and `noop` are controls. No model is real and no key is needed.
 
 **Setup:** GitHub's `windows-latest` and `ubuntu-latest` machines, Python 3.12, versions in `requirements.txt`, 20 runs
-per cell on each system. Workflow: `.github/workflows/scoreboard-lrr.yml`, run 52549236896.
+per cell on each system. Workflow: `.github/workflows/scoreboard-lrr.yml`, runs 52549236896 and
+52550512146 (LlamaIndex with a retry policy). Raw lines: `results_*.txt`.
 
 ## Results (writes per run; Windows and Linux gave the same counts)
 
