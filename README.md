@@ -42,6 +42,9 @@ call4agents crashtest --demo          # a small agent, without and with the one-
 call4agents crashtest your_agent.py --test-accounts   # yours (experimental; every action really runs: test accounts only)
 ```
 
+**Do you use Claude Code?** `call4agents hook` asks you before the same comment, deploy or payment runs again after a resume or a
+compaction (experimental): [docs/CODING_AGENTS.md](docs/CODING_AGENTS.md).
+
 For Node.js and TypeScript there is an experimental port of the core on npm, sharing the same run record: `npm install call4agents@experimental` ([js/README.md](js/README.md)).
 
 ![call4agents crashtest: a small agent is killed at every step and restarted. Without the guard its refund runs twice; with one line added it does not.](docs/crashtest.svg)

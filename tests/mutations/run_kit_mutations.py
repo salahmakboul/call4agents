@@ -19,6 +19,7 @@ PYT = "call4agents/adapters/pytest_plugin.py"
 RULES = "call4agents/rules.py"
 MCPC = "call4agents/adapters/mcp.py"
 SPANS = "call4agents/spans.py"
+HOOK = "call4agents/hook.py"
 STORY = "call4agents/story.py"
 MULTI = "call4agents/examples/multi_step.py"
 BENCH, BENCH_ENV = "bench/run.py", "bench/subject.py"
@@ -35,6 +36,17 @@ MUTATIONS = [
     ("K17e a no blocks reconciling the past again", LEDGER, 'if denied > spent["seq"] and self._latest_in(conn, "tool_intent", key) is not None:', "if False:", "tests.test_c4a_kit"),
     ("K17f the past-clause also admits new attempts", LEDGER, 'if denied > spent["seq"] and self._latest_in(conn, "tool_intent", key) is not None:', 'if denied > spent["seq"]:', "tests.test_c4a_kit"),
     ("K17 no unique index on a use", LEDGER, "CREATE UNIQUE INDEX IF NOT EXISTS one_use", "CREATE INDEX IF NOT EXISTS one_use", "tests.test_atomic_admission"),
+    # --- the coding-agent hook (tests/test_hook.py)
+    ("control (no-op)", HOOK, "a refused line claims nothing", "a refused line claims nothing", "tests.test_hook"),
+    ("HK a finished action is not remembered", HOOK, 'state = ("done" if', 'state = ("failed" if', "tests.test_hook"),
+    ("HK a lost connection counts as a plain failure", HOOK, 'event.get("is_interrupt") or LOST.search(error)', "False", "tests.test_hook"),
+    ("HK the claim is not atomic", HOOK, '            db.execute("BEGIN IMMEDIATE")            # two copies of one session: only one can claim\n            for key, label in keys:\n                row = db.execute("SELECT state, at, session, call FROM action WHERE key=?", (key,)).fetchone()\n',
+     '            seen = {k: db.execute("SELECT state, at, session, call FROM action WHERE key=?", (k,)).fetchone() for k, _ in keys}\n            time.sleep(0.5)\n            db.execute("BEGIN IMMEDIATE")\n            for key, label in keys:\n                row = seen[key]\n', "tests.test_hook"),
+    ("HK a deploy ignores the code", HOOK, 'code if kind == "code" else ""', '""', "tests.test_hook"),
+    ("HK a body file is not read", HOOK, "_with_files(text, cwd)", "text", "tests.test_hook"),
+    ("HK it allows by itself", HOOK, '== "deny" else "ask"', '== "deny" else "allow"', "tests.test_hook"),
+    ("HK the command is stored", HOOK, 'out.append((hashlib.sha256(raw.encode()).hexdigest(), label))', 'out.append((raw, label))', "tests.test_hook"),
+    ("HK the same call counts as a repeat", HOOK, 'row[3] and row[3] == event.get("tool_use_id")', "False", "tests.test_hook"),
     # --- documented limits of 0.10.0 (tests/test_known_limits.py)
     ("control (no-op)", LEDGER, "void = max(denied, self._cutoff_in(conn, run_id))", "void = max(denied, self._cutoff_in(conn, run_id))", "tests.test_known_limits"),
     ("KL a no is ignored", LEDGER, 'denied = max(self._matching_in(conn, run_id, tool, args, "denial"), default=0)', "denied = 0", "tests.test_known_limits"),
@@ -825,7 +837,7 @@ def copy_tree(dst: Path) -> None:
               "test_formal_trace.py", "test_story.py", "test_multi_step.py", "test_action.py",
               "test_lease_pause.py", "test_mcp_approval.py", "test_queued_runs.py", "test_known_limits.py",
               "test_stalled_worker.py", "test_repeat_after_error.py", "test_step_retry.py",
-              "test_exact_option.py", "test_one_request.py"):
+              "test_exact_option.py", "test_one_request.py", "test_hook.py"):
         shutil.copy(ROOT / "tests" / f, dst / "tests" / f)
     for f in ("action.yml", "pyproject.toml"):            # tests.test_action reads both
         shutil.copy(ROOT / f, dst / f)

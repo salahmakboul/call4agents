@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+**Added (experimental)**
+- `call4agents hook`: a Claude Code hook that asks before the same outside action (a comment, a deploy, a payment) runs again after a
+  resume, a compaction or in a second copy of the session. `docs/CODING_AGENTS.md`, `tests/test_hook.py` (HK1-HK11).
+
 **Docs and tests (no change to the library)**
 - smolagents page: when one of two calls in a step fails, the other call's result is missing from the agent's memory and
   the model may repeat it (2 payments; 1 with the adapter). Checked in `tests/test_adapters_more.py`. Credit: ahmedessouaied,

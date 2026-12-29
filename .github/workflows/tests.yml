@@ -53,6 +53,8 @@ jobs:
       - run: python -m tests.test_mcp_approval
       - run: python -m tests.test_story
       - run: python -m tests.test_multi_step
+      - name: The coding-agent hook (HK1-HK11), each hook call in its own process
+        run: python -m tests.test_hook
       - name: documented limits (default key and number forms; a no after a used yes)
         run: python -m tests.test_known_limits
       - name: HaltBench regression (two tickets, one withdrawn; proposed by Sylvester Kaczmarek)
