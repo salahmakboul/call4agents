@@ -13,6 +13,7 @@ import call4agents as c4a
     request=True,                              # one action per request id, not per wording
     same=("order_id", "amount"),               # these must not change on a repeat; `reason` may
     reconcile=find_refund,                     # ask the payment service: did it happen?
+    settles=120,                               # a refund can still arrive this long after a timeout (your provider's number)
     unchanged=refunded_total,                  # did anyone touch the order meanwhile?
     retry_on=(NothingWasPaid,),                # errors that prove nothing was paid
 )
@@ -24,7 +25,7 @@ def find_refund(order_id, amount, reason):
         found = payments.find(metadata={"request": current_request_id()})
     except ServiceDown:
         return c4a.UNKNOWN                     # cannot tell: stay in doubt
-    return found.receipt if found else None    # None means: it really did not happen
+    return found.receipt if found else None    # None: not there (believed only after `settles`)
 
 def refunded_total(order_id, amount, reason):
     return payments.order(order_id).refunded_total

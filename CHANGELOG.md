@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+**New (experimental): `settles=SECONDS`, for a payment that arrives late**
+- A call times out, the payment is still on its way, and `reconcile=` honestly says "not found": the retry paid again
+  (5 of 5 runs, scripted bank). With `settles=`, "not found" counts as "cannot tell yet" for that long. After it, the
+  action runs. A payment that arrives even later is still paid twice; a key checked by the provider closes that.
+  `tests/test_settles.py` SE1-SE9. Earlier work: "Where Does Exactly-Once Live?" (arXiv 2609.29095) shows that checking
+  alone is not enough while a request is in flight, and that waiting works when the longest delay is known.
+
 **Docs and tests (no change to the library)**
 - smolagents page: when one of two calls in a step fails, the other call's result is missing from the agent's memory and
   the model may repeat it (2 payments; 1 with the adapter). Checked in `tests/test_adapters_more.py`. Credit: ahmedessouaied,

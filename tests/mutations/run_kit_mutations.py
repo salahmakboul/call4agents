@@ -651,6 +651,15 @@ MUTATIONS = [
      "tests.test_formal_trace"),
     ("TR reconcile's result ignored", INIT, "                if found is not None:", "                if False:",
      "tests.test_formal_trace"),
+    # --- a payment that arrives late (tests/test_settles.py)
+    ("control (no-op)", INIT, "early = may_still_arrive(attempt)", "early = may_still_arrive(attempt)", "tests.test_settles"),
+    ("SE the window is ignored", INIT, "                if early:", "                if False:", "tests.test_settles"),
+    ("SE the window never ends", INIT, "                if early:", "                if settles is not None:", "tests.test_settles"),
+    ("SE the window also hides a payment that arrived", INIT, "                found = reconcile(**call_args)" + chr(10), "                found = UNKNOWN if early else reconcile(**call_args)" + chr(10), "tests.test_settles"),
+    ("SE counted from the start, not from the error", INIT, 'last = lg.latest("tool_error", k)', "last = None", "tests.test_settles"),
+    ("SE a crash leaves no error, so no window", INIT, "last = lg.latest(\"tool_intent\", intent_key(k, attempt))" + chr(10) + "                return settles", "last = None" + chr(10) + "                return settles", "tests.test_settles"),
+    ("SE the age is read after the lookup", INIT, "                if early:", "                if may_still_arrive(attempt):", "tests.test_settles"),
+    ("SE settles= without a lookup is accepted", INIT, 'raise ValueError(f"{tool}: settles= needs', 'str(f"{tool}: settles= needs', "tests.test_settles"),
     # --- one request, one payment (tests/test_one_request.py)
     ("control (no-op)", INIT, "def changed(attempt: int) -> Any:", "def changed(attempt: int) -> Any:", "tests.test_one_request"),
     ("OR the run id is part of the request's name", INIT, 'return effect_key("", tool, {"__c4a_request__"', 'return effect_key(run_id, tool, {"__c4a_request__"', "tests.test_one_request"),
@@ -825,7 +834,7 @@ def copy_tree(dst: Path) -> None:
               "test_formal_trace.py", "test_story.py", "test_multi_step.py", "test_action.py",
               "test_lease_pause.py", "test_mcp_approval.py", "test_queued_runs.py", "test_known_limits.py",
               "test_stalled_worker.py", "test_repeat_after_error.py", "test_step_retry.py",
-              "test_exact_option.py", "test_one_request.py"):
+              "test_exact_option.py", "test_one_request.py", "test_settles.py"):
         shutil.copy(ROOT / "tests" / f, dst / "tests" / f)
     for f in ("action.yml", "pyproject.toml"):            # tests.test_action reads both
         shutil.copy(ROOT / f, dst / f)

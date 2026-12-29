@@ -46,7 +46,7 @@ flag out (None) follows the record. A nested `with c4a.run(same id)` keeps the o
 ### `effect`
 
 ```python
-effect(fn: Optional[Callable] = None, *, approval: bool = False, name: Optional[str] = None, reconcile: Optional[Callable[..., Any]] = None, key: Optional[Callable[..., str]] = None, wait: float = 2.0, idempotent_for: Optional[float] = None, retry_on: tuple = (), exclude: tuple = (), undo: Optional[Callable[..., Any]] = None, retries: int = 0, backoff: float = 0.5, limit: Optional[ForwardRef('Limit')] = None, rules: Any = None, lease: float = 600.0, version: Optional[str] = None, request: bool = False, same: Optional[tuple] = None, unchanged: Optional[Callable[..., Any]] = None)
+effect(fn: Optional[Callable] = None, *, approval: bool = False, name: Optional[str] = None, reconcile: Optional[Callable[..., Any]] = None, key: Optional[Callable[..., str]] = None, wait: float = 2.0, idempotent_for: Optional[float] = None, retry_on: tuple = (), exclude: tuple = (), undo: Optional[Callable[..., Any]] = None, retries: int = 0, backoff: float = 0.5, limit: Optional[ForwardRef('Limit')] = None, rules: Any = None, lease: float = 600.0, version: Optional[str] = None, request: bool = False, same: Optional[tuple] = None, unchanged: Optional[Callable[..., Any]] = None, settles: Optional[float] = None)
 ```
 
 Mark a function that changes the outside world.
@@ -119,6 +119,11 @@ Mark a function that changes the outside world.
   refunded total). It is recorded before the first attempt and read again before any later one; if it differs,
   someone may have acted by hand: EffectInDoubt, nothing runs. After a person resolves the action as not done,
   the next attempt runs. A small gap stays between this check and the action: only the provider can close it.
+- settles=SECONDS (experimental; needs reconcile=): how long a request can still arrive after the call failed. For
+  that long, None from reconcile counts as "cannot tell yet": EffectInDoubt, nothing runs. It counts from the
+  attempt's error, or from its start if it left none (a crash), so set it to the longest attempt PLUS the longest
+  delay PLUS the clock skew between machines. A request that arrives even later is still paid twice; only a key
+  that the provider checks closes that (c4a.idempotency_key()).
 
 ### `approve`
 

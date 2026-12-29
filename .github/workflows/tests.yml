@@ -50,6 +50,7 @@ jobs:
       - run: python -m tests.test_step_retry
       - run: python -m tests.test_exact_option
       - run: python -m tests.test_one_request
+      - run: python -m tests.test_settles
       - run: python -m tests.test_mcp_approval
       - run: python -m tests.test_story
       - run: python -m tests.test_multi_step
