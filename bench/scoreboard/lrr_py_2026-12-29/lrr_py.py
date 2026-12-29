@@ -8,7 +8,7 @@ Settings:
   smolagents  default:    MCPClient, the tool is called directly (no documented retry setting for a tool call).
               A 3.0 s client timeout is set in every cell; LRR_SMOL_TIMEOUT=0 leaves the default.
   llamaindex  default:    BasicMCPClient + McpToolSpec, the tool is called directly.
-              documented: the call inside a workflow step with a retry policy (3 retries).
+              documented: the call inside a workflow step with retry_policy(stop=stop_after_attempt(4)).
 Timeout: the client's read timeout is set to 3 s and the server holds the reply 5 s. No retry setting changes by that.
 Usage: python lrr_py.py <client> <default|documented> <none|noop|timeout|drop|500> [runs]"""
 import asyncio, os, subprocess, sys, warnings
@@ -67,10 +67,10 @@ async def llamaindex(url, documented, slow):
         return "is_error" if out.is_error else "ok"
     from workflows import Workflow, step
     from workflows.events import StartEvent, StopEvent
-    from workflows.retry_policy import ConstantDelayRetryPolicy
+    from workflows.retry_policy import retry_policy, stop_after_attempt, wait_fixed
 
     class Pay(Workflow):
-        @step(retry_policy=ConstantDelayRetryPolicy(maximum_attempts=4, delay=0.05))
+        @step(retry_policy=retry_policy(wait=wait_fixed(0.05), stop=stop_after_attempt(4)))
         async def pay(self, ev: StartEvent) -> StopEvent:
             out = await tool.acall(**CALL)
             return StopEvent(result="is_error" if out.is_error else "ok")
