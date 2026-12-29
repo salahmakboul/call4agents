@@ -1,10 +1,10 @@
 # Coding agents: ask before the same outside action runs again (experimental)
 
-A coding agent can repeat something it already finished. It happens after a resume, after the conversation is compacted,
-or when a second copy of the session is still alive. Tests and builds can run twice without harm. A comment, a deploy or
+A coding agent can repeat something it already finished, for example when a second session gets the same task, when a second copy
+of a session is still alive, or when a compaction drops what was done. Tests and builds can run twice without harm. A comment, a deploy or
 a payment can't.
 
-People have reported it:
+People have reported it (some of these versions are older, and some reports are closed):
 - resumed agents that made commits nobody approved: [claude-code #77684](https://github.com/anthropics/claude-code/issues/77684)
 - two live copies of one session, both committing and pushing: [claude-code #75761](https://github.com/anthropics/claude-code/issues/75761)
 - Slack messages sent again after compaction: [hermes-agent #48855](https://github.com/NousResearch/hermes-agent/issues/48855)
@@ -47,6 +47,19 @@ Without the plugin: `call4agents hook --config` prints a `hooks` block for `.cla
   asked 12 times. We found no harmful repeat among those 12: most were a test workflow started again on purpose. So we know that it
   is quiet. We don't yet know how often it saves someone.
 - `python -m tests.test_hook`: 12 checks, each hook call in its own process, including 10 pairs of simultaneous starts.
+
+## When you do not need it
+
+Claude Code 2.1.358 already handles a plain crash well. We tested it with a scripted model and a command that leaves one file per start:
+
+| What happened | Runs | Command started | What the model is told |
+|---|---|---|---|
+| connection reset or closed after the tool call arrived | 8 | once in each | the result |
+| killed after the command finished, then `--continue` | 3 | once in each | the result |
+| killed while the command was running, then `--continue` | 5 | once in each | "its outcome is unknown. Check whether it took effect" |
+
+So for one session that crashes and continues, Claude Code itself gives the model what it needs. This hook is for what it cannot know: another
+session, or a history that no longer holds the action. We have not measured how often a compaction causes a repeat.
 
 ## What it does not catch
 

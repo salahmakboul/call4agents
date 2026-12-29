@@ -855,6 +855,13 @@ def main() -> int:
         return adapter_batch(ADAPTERS_MORE, "test_adapters_more.py")
     if sys.argv[1:] == ["--bench"]:
         return bench_batch()
+    shard = None             # --shard I/N: entries I, I+N, I+2N, ... of the full list; the N shards together run every entry
+    if len(sys.argv) == 3 and sys.argv[1] == "--shard":
+        i, n = (int(x) for x in sys.argv[2].split("/"))
+        if not 1 <= i <= n <= 20:                       # 20: every shard must hold a real entry
+            print(f"no such shard: {sys.argv[2]}")
+            return 2
+        shard, sys.argv[1:] = (i - 1, n), []
     only = None              # --suite NAME: only the entries whose suite starts with NAME (default: all)
     match = None             # --suite NAME --match A,B: only entries whose name starts with A or B, and the controls
     if len(sys.argv) in (3, 5) and sys.argv[1] == "--suite" and (len(sys.argv) == 3 or sys.argv[3] == "--match"):
@@ -862,7 +869,7 @@ def main() -> int:
         match = tuple(sys.argv[4].split(",")) if len(sys.argv) == 5 else None
     elif len(sys.argv) != 1:
         print("usage: python -m tests.mutations.run_kit_mutations [--postgres-admission | --adapters-more2 | "
-              "--adapters-more | --bench | --suite NAME [--match PREFIX,...]]")
+              "--adapters-more | --bench | --shard I/N | --suite NAME [--match PREFIX,...]]")
         return 2
     if only is not None and not any(m[4].startswith(only) and not m[0].startswith("control") for m in MUTATIONS):
         print(f"no mutation entry for suite {only!r}: nothing was checked")     # an empty run must not look like a pass
@@ -872,8 +879,10 @@ def main() -> int:
     if stale:
         print("pattern not found once (the code moved: update this script): " + "; ".join(stale))
         return 1
-    bad = 0
-    for name, rel, old, new, suite in MUTATIONS:
+    bad, todo = 0, MUTATIONS if shard is None else MUTATIONS[shard[0]::shard[1]]
+    if shard is not None:
+        print(f"shard {shard[0] + 1}/{shard[1]}: {len(todo)} of {len(MUTATIONS)} entries")
+    for name, rel, old, new, suite in todo:
         if only is not None and not suite.startswith(only):
             continue
         if match is not None and not name.startswith(match + ("control",)):
