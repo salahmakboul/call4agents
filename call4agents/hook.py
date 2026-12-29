@@ -2,8 +2,8 @@
 # Copyright 2026 Salah Eddine Makboul
 """Experimental. A hook for coding agents (Claude Code): the same outside action does not run again without a question.
 
-A coding agent can repeat a finished action after a resume, a compaction, or in a second copy of the same session: the
-comment is posted twice, the deploy starts twice. This hook keeps a small record outside the conversation:
+A coding agent can repeat a finished action when another session gets the same task, or when a compaction drops what was
+done: the comment is posted twice, the deploy starts twice. This hook keeps a small record outside the conversation:
 
   PreToolUse          an outside action (a comment, a deploy, an HTTP POST, a tool that sends or pays) is claimed.
                       Never seen: the hook says nothing and the normal permission rules apply.

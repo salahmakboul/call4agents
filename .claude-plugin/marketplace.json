@@ -11,7 +11,7 @@
     {
       "name": "ask-before-repeat",
       "source": "./plugins/ask-before-repeat",
-      "description": "Asks before the same outside action (a comment, a deploy, a payment) runs again after a resume, a compaction or in a second session. Experimental."
+      "description": "Asks before the same outside action (a comment, a deploy, a payment) runs again in another session or after a compaction. Experimental."
     }
   ]
 }

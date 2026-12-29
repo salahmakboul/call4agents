@@ -1,6 +1,6 @@
 # ask-before-repeat (experimental)
 
-Claude Code can repeat something it already finished: after a resume, after a compaction, or in a second copy of the session.
+Two Claude Code sessions do not know what the other one did, and a compacted session can lose what it did itself.
 This plugin remembers outside actions (comments, deploys, API writes, payments, mail) and asks you before the same one runs again.
 It never allows anything by itself, stores a hash instead of the command, and sends nothing anywhere.
 

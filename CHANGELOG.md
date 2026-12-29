@@ -3,8 +3,8 @@
 ## Unreleased
 
 **Added (experimental)**
-- `call4agents hook`: a Claude Code hook that asks before the same outside action (a comment, a deploy, a payment) runs again after a
-  resume, a compaction or in a second copy of the session. Also as a plugin, `ask-before-repeat`. `docs/CODING_AGENTS.md`,
+- `call4agents hook`: a Claude Code hook that asks before the same outside action (a comment, a deploy, a payment) runs again in
+  another session or after a compaction. Also as a plugin, `ask-before-repeat`. `docs/CODING_AGENTS.md`,
   `tests/test_hook.py` (HK1-HK12).
 
 **Docs and tests (no change to the library)**
