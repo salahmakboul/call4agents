@@ -265,6 +265,11 @@ MUTATIONS = [
      "tests.test_repeat_after_error"),
     ("REb the same key with other arguments is not a conflict", "call4agents/__init__.py",
      "if (explicit is None and key is None and not request) or _replay.SOURCE is not None:", "if True:", "tests.test_repeat_after_error"),
+    # Step-retry recipe (docs/recipes/step_retry.md): the runner repeats the whole step
+    ("control (no-op)", "call4agents/__init__.py", "if explicit is None and key is not None:", "if explicit is None and key is not None:",
+     "tests.test_step_retry"),
+    ("SRa key= is ignored", "call4agents/__init__.py", "if explicit is None and key is not None:", "if False:",
+     "tests.test_step_retry"),
     ("MS5 the ordered loop is not ordered", MULTI, 'ordered=mode == "guard_ordered"', "ordered=False", "tests.test_multi_step"),
     ("ST9 an expired yes is not shown", STORY, 'elif kind == "approval" and p.get("exp")', 'elif False and p.get("exp")',
      "tests.test_story"),
@@ -820,7 +825,8 @@ def copy_tree(dst: Path) -> None:
               "test_pytest_plugin.py", "test_spans.py", "test_recipes.py", "test_properties.py",
               "test_formal_trace.py", "test_story.py", "test_multi_step.py", "test_action.py",
               "test_lease_pause.py", "test_mcp_approval.py", "test_queued_runs.py", "test_known_limits.py",
-              "test_stalled_worker.py", "test_repeat_after_error.py", "test_exact_option.py", "test_one_request.py"):
+              "test_stalled_worker.py", "test_repeat_after_error.py", "test_step_retry.py",
+              "test_exact_option.py", "test_one_request.py"):
         shutil.copy(ROOT / "tests" / f, dst / "tests" / f)
     for f in ("action.yml", "pyproject.toml"):            # tests.test_action reads both
         shutil.copy(ROOT / f, dst / f)
