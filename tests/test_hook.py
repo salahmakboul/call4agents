@@ -9,7 +9,8 @@ HK7 the same command with a new body file or a new heredoc is a new action;
 HK8 a sending MCP tool: same arguments ask, other arguments pass; a reading one is not recorded;
 HK9 the record holds no command text (a token in the command is not in the file);
 HK10 broken input: no decision, exit 0, a note on stderr;
-HK11 the hook fires twice for one call (same tool_use_id): not a repeat."""
+HK11 the hook fires twice for one call (same tool_use_id): not a repeat;
+HK12 the plugin ships the same hook file, and its settings match `call4agents hook --config`."""
 import itertools
 import json
 import os
@@ -126,6 +127,13 @@ def main() -> int:
 
         p = raw("not json")
         check("HK10 broken input: no decision", p.returncode == 0 and not p.stdout and "no decision" in p.stderr, (p.stdout, p.stderr))
+    plugin = Path(__file__).resolve().parents[1] / "plugins" / "ask-before-repeat"
+    if plugin.exists():                              # not in the reduced copy the planted-bug runner makes
+        shipped = json.loads((plugin / "hooks" / "hooks.json").read_text(encoding="utf-8"))["hooks"]
+        want = hook.config()["hooks"]
+        same = (plugin / "hook.py").read_text(encoding="utf-8") == Path(hook.__file__).read_text(encoding="utf-8")
+        check("HK12 the plugin ships the same hook", same and {e: m[0]["matcher"] for e, m in shipped.items()}
+              == {e: m[0]["matcher"] for e, m in want.items()}, (same, list(shipped)))
     print("test_hook:", "FAILED " + ", ".join(FAILED) if FAILED else "all passed")
     return 1 if FAILED else 0
 

@@ -14,12 +14,13 @@ have to remember. When the same outside action comes again, it stops and asks yo
 
 ## Set it up
 
+In Claude Code 2.1.275 or later:
+
 ```
-pip install call4agents
-call4agents hook --config
+/plugin install ask-before-repeat --marketplace salahmakboul/call4agents
 ```
 
-The second command prints a `hooks` block. Add it to `.claude/settings.json` in your project. To turn it off, remove it.
+Without the plugin: `call4agents hook --config` prints a `hooks` block for `.claude/settings.json` in your project.
 
 ## What it does
 
@@ -41,11 +42,11 @@ The second command prints a `hooks` block. Add it to `.claude/settings.json` in 
 ## What we measured
 
 - **In Claude Code 2.1.358** (Windows, one run each): two sessions were told to post the same comment with a fake `gh`. Without
-  the hook, 2 comments. With it, 1, and the second session said that the comment was already there.
+  the hook, 2 comments. With it, 1, and the second session said that the comment was already there. The plugin gave the same result.
 - **On our own log:** 13,620 tool calls over four months, replayed through the rules. 381 were outside actions, and the hook would have
   asked 12 times. We found no harmful repeat among those 12: most were a test workflow started again on purpose. So we know that it
   is quiet. We don't yet know how often it saves someone.
-- `python -m tests.test_hook`: 11 checks, each hook call in its own process, including 10 pairs of simultaneous starts.
+- `python -m tests.test_hook`: 12 checks, each hook call in its own process, including 10 pairs of simultaneous starts.
 
 ## What it does not catch
 
