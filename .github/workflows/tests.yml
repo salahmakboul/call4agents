@@ -50,9 +50,12 @@ jobs:
       - run: python -m tests.test_step_retry
       - run: python -m tests.test_exact_option
       - run: python -m tests.test_one_request
+      - run: python -m tests.test_settles
       - run: python -m tests.test_mcp_approval
       - run: python -m tests.test_story
       - run: python -m tests.test_multi_step
+      - name: The coding-agent hook (HK1-HK12), each hook call in its own process
+        run: python -m tests.test_hook
       - name: documented limits (default key and number forms; a no after a used yes)
         run: python -m tests.test_known_limits
       - name: HaltBench regression (two tickets, one withdrawn; proposed by Sylvester Kaczmarek)
@@ -188,10 +191,14 @@ jobs:
           test "$REFUSED" = "failure/"
           test "$LIVE" = "failure/2"
 
-  mutations:
-    name: bug re-insertion checks
+  mutation-shards:
+    name: bug re-insertion checks ${{ matrix.shard }}/8
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     runs-on: ubuntu-latest
-    timeout-minutes: 150          # main took 39-44 min before story/multi-step added ~6 min; 45 cancelled it
+    timeout-minutes: 60           # all of them in one job took about 2 hours (Dec 2026)
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -199,9 +206,19 @@ jobs:
           python-version: "3.12"
       - name: what the shared-record, ticket and property checks need (PostgreSQL, the real frameworks, Hypothesis)
         run: python -m pip install "psycopg[binary]" pgserver pydantic-ai openai-agents openai langgraph langgraph-checkpoint-sqlite pytest "hypothesis==6.170.15"
-      - run: python -m tests.mutations.run_kit_mutations
+      - run: python -m tests.mutations.run_kit_mutations --shard ${{ matrix.shard }}/8
       - name: PostgreSQL admission lock mutations
+        if: matrix.shard == 1
         run: python -m tests.mutations.run_kit_mutations --postgres-admission
+
+  mutations:
+    name: bug re-insertion checks
+    needs: mutation-shards
+    if: always()                  # a failed or cancelled shard must fail here, never skip
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: test "${{ needs.mutation-shards.result }}" = success
 
   leaks:
     name: secrets, personal data, internal files
