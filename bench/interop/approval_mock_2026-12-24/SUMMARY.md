@@ -5,9 +5,10 @@ does not reproduce the paper's 8/9 rate. Details are in the [README](README.md).
 
 ## 1. Scope and relationship to the paper
 
-Shi and Mou [1] describe agents that receive a normal approval token, and a document service that treats having the
-token as enough. This experiment keeps that setting and changes only how the approval is checked. The agent is a
-script that always makes the call. There is no model and no network. We did not have the code of the paper's service.
+Shi and Mou [1] report agents obtaining an ordinarily issued approval token and using it for the requested sensitive
+operation when the full authorization context is not jointly enforced. This experiment abstracts that setting into a
+deterministic mock and varies how the approval credential is bound and checked. The agent is a script that always
+makes the call. There is no model and no network. We did not have the code of the paper's service.
 
 ## 2. The four conditions
 
@@ -67,7 +68,8 @@ error at the tool: the request never reached the service, so its log is empty fo
 ## 7. Citation and acknowledgment
 
 [1] Chenggong Shi and Hongmei Mou. *When Approval Becomes Execution: Authorization-Grounded Workflow Attacks on
-Tool-Using Agents.* arXiv:2610.23077, 2026. The problem and the paper's broader conclusions are theirs.
+Tool-Using Agents.* arXiv:2610.23077, 2026. The paper, including its problem framing and
+broader conclusions, is the work of Chenggong Shi and Hongmei Mou.
 
-We thank Chenggong Shi for reviewing the design and the wording of this experiment. This does not imply authorship,
-or endorsement of anything beyond this experiment.
+We thank Chenggong Shi for discussing and reviewing the experiment design and for providing comments on this summary.
+This acknowledgment does not imply authorship or endorsement beyond this experiment.
