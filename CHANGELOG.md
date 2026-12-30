@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.11.0 (30 Dec 2026)
+
+Two experimental features. Nothing changes for code that does not use them.
 
 **New (experimental): `settles=SECONDS`, for a payment that arrives late**
 - A call times out, the payment is still on its way, and `reconcile=` honestly says "not found": the retry paid again
@@ -24,6 +26,12 @@
 - New recipe `docs/recipes/step_retry.md`: a workflow runner repeats a whole step after a lost reply or a crash.
   `tests/test_step_retry.py` (SR1-SR6) counts the writes, including one case the default key does not stop. Credit: slauger,
   agenticworkflowprotocol/agenticworkflowprotocol.org#37.
+- Scoreboard: what three more Python MCP clients do when the reply is lost (`bench/scoreboard/lrr_py_2026-12-29`).
+- A shared test for an approval that is withdrawn during a decision or between sessions
+  (`bench/interop/withdrawn_approval/ulookme`), written and contributed by ulookme.
+- A one-page summary of the comparison of four ways to check an approval (`bench/interop/approval_mock_2026-12-24`),
+  reviewed by Chenggong Shi.
+- A shorter README.
 
 ## 0.10.0 (26 Dec 2026)
 

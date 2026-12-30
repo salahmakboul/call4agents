@@ -37,7 +37,7 @@ __all__ = ["init", "run", "effect", "approve", "deny", "current_ledger", "idempo
            "pause", "decide", "TicketRefused", "KeyConflict", "UNKNOWN", "Limit", "LimitReached",
            "Rules", "RuleRefused", "OrderRefused", "RunIsOrdered", "stop", "reopen", "RunStopped",
            "request", "RequestMissing"]
-__version__ = "0.10.0"
+__version__ = "0.11.0"
 
 _LEDGER: Optional[Ledger] = None
 _RUN: contextvars.ContextVar[Optional[str]] = contextvars.ContextVar("c4a_run", default=None)
