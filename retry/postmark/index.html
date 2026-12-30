@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Postmark API: is it safe to retry sending email?</title>
+<meta name="description" content="No key. Checked against the official documentation on 2026-12-30.">
+<link rel="canonical" href="https://salahmakboul.github.io/call4agents/retry/postmark/">
+<meta name="robots" content="index, follow">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Call4Agents">
+<meta property="og:title" content="Postmark API: is it safe to retry sending email?">
+<meta property="og:description" content="No key. Checked against the official documentation on 2026-12-30.">
+<meta property="og:url" content="https://salahmakboul.github.io/call4agents/retry/postmark/">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="https://salahmakboul.github.io/call4agents/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://salahmakboul.github.io/call4agents/assets/site.css">
+<style>
+.st{white-space:nowrap;font-weight:600}
+.st-key,.st-partly,.st-own_id{color:var(--c4a-ledger)}
+.st-unclear,.st-none,.st-no{color:var(--c4a-amber)}
+.wide{max-width:1080px}
+dl.facts{display:grid;grid-template-columns:minmax(8rem,12rem) 1fr;gap:.5rem 1rem;border-block:1px solid var(--c4a-rule);padding-block:1rem}
+dl.facts dt{color:var(--c4a-amber)}dl.facts dd{margin:0}
+@media (max-width:480px){dl.facts{grid-template-columns:1fr;gap:.15rem}dl.facts dd{margin-bottom:.6rem}}
+</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Postmark API: is it safe to retry sending email?", "description": "No key. Checked against the official documentation on 2026-12-30.", "dateModified": "2026-12-30", "inLanguage": "en", "author": {"@type": "Person", "name": "Salah Eddine Makboul"}, "url": "https://salahmakboul.github.io/call4agents/retry/postmark/"}</script>
+</head>
+<body>
+<header class="container">
+<nav>
+<ul><li><a href="https://salahmakboul.github.io/call4agents/"><strong>Call4Agents</strong></a></li></ul>
+<ul><li><a href="https://salahmakboul.github.io/call4agents/docs/">Docs</a></li><li><a href="https://salahmakboul.github.io/call4agents/guides/">Guides</a></li><li><a href="https://salahmakboul.github.io/call4agents/retry/">Can I retry?</a></li><li><a href="https://github.com/salahmakboul/call4agents">GitHub</a></li><li><a href="https://pypi.org/project/call4agents/">PyPI</a></li></ul>
+</nav>
+</header>
+<main class="container">
+<nav aria-label="breadcrumb" class="crumbs"><ul><li><a href="https://salahmakboul.github.io/call4agents/">Home</a></li><li><a href="https://salahmakboul.github.io/call4agents/retry/">Can I retry?</a></li><li>Postmark</li></ul></nav>
+<article class="doc"><h1>Postmark API: is it safe to retry sending email?</h1><p class="lead">Not with a key. Postmark says that it has no such feature.</p><dl class="facts"><dt>Action</dt><dd>sending email</dd><dt>Answer</dt><dd><span class="st st-no">No key</span></dd><dt>Source</dt><dd><a href="https://postmarkapp.com/support/article/what-is-an-idempotency-key">Official Postmark page</a></dd><dt>Checked</dt><dd>2026-12-30, by reading the page. We have not tested it with a real account.</dd></dl><h2>Good to know</h2><p>Postmark says so itself, on a page last updated in September 2025, and suggests safeguards in your own code.</p><h2>What to do in your code</h2><ol><li>Before the call, save that you are about to do it.</li><li>After a timeout or a crash, don't send it again at once. First look in the service: is the message, task or payment already there?</li><li>If you can't look, ask a person. A wrong guess means a second action or none at all.</li></ol><p>Is this page wrong or old? <a href="https://github.com/salahmakboul/call4agents/issues/new?title=postmark%20retry%20page">Tell us</a>, with a link to the official page. See <a href="https://salahmakboul.github.io/call4agents/retry/">all 48 services</a>.</p></article>
+</main>
+<footer class="container"><hr><p><small>Call4Agents · Apache-2.0 · Copyright 2026 Salah Eddine Makboul ·
+<a href="https://github.com/salahmakboul/call4agents">Source on GitHub</a> · <a href="https://pypi.org/project/call4agents/">PyPI</a> · Site layout: Pico CSS (MIT).</small></p></footer>
+</body>
+</html>

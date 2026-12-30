@@ -1,0 +1,495 @@
+{
+ "checked": "2026-12-30",
+ "how": "official page read by a script; not tested with real accounts",
+ "license": "Apache-2.0",
+ "answers": {
+  "key": "Yes, with a key",
+  "partly": "For some requests",
+  "own_id": "With an ID you choose",
+  "unclear": "Unclear",
+  "none": "Nothing found",
+  "no": "No key"
+ },
+ "services": [
+  {
+   "slug": "adyen",
+   "service": "Adyen",
+   "action": "POST requests",
+   "answer": "key",
+   "how": "idempotency-key header",
+   "kept": "7 to 14 days",
+   "note": "At most 64 characters. Keys are not shared between regional endpoints.",
+   "source": "https://docs.adyen.com/development-resources/api-idempotency/"
+  },
+  {
+   "slug": "agentmail",
+   "service": "AgentMail",
+   "action": "sending email",
+   "answer": "key",
+   "how": "Idempotency-Key header",
+   "kept": "24 hours after the send",
+   "note": "Creating an inbox or a webhook uses client_id instead.",
+   "source": "https://docs.agentmail.to/idempotency.md"
+  },
+  {
+   "slug": "amazon-ec2",
+   "service": "Amazon EC2",
+   "action": "starting instances (RunInstances) and other listed actions",
+   "answer": "key",
+   "how": "ClientToken parameter",
+   "kept": "not stated on the page",
+   "note": "The same token with other parameters gives an error.",
+   "source": "https://docs.aws.amazon.com/ec2/latest/devguide/ec2-api-idempotency.html"
+  },
+  {
+   "slug": "brevo",
+   "service": "Brevo",
+   "action": "batch emails",
+   "answer": "key",
+   "how": "idempotencyKey",
+   "kept": "30 minutes",
+   "note": "The page calls it a header, but its example puts it inside the JSON body. Try it with a test account first.",
+   "source": "https://developers.brevo.com/docs/heterogenous-versions-batch-emails"
+  },
+  {
+   "slug": "checkout-com",
+   "service": "Checkout.com",
+   "action": "payments, captures, refunds, voids and transfers",
+   "answer": "key",
+   "how": "Cko-Idempotency-Key header",
+   "kept": "72 hours by default",
+   "note": "Only for the endpoints listed on the page.",
+   "source": "https://www.checkout.com/docs/developer-resources/api/idempotency"
+  },
+  {
+   "slug": "discord",
+   "service": "Discord",
+   "action": "creating a message",
+   "answer": "key",
+   "how": "nonce together with enforce_nonce: true",
+   "kept": "\"the past few minutes\"",
+   "note": "A nonce without enforce_nonce does not stop a second message.",
+   "source": "https://docs.discord.com/developers/resources/message.md"
+  },
+  {
+   "slug": "klarna",
+   "service": "Klarna",
+   "action": "order management changes",
+   "answer": "key",
+   "how": "Klarna-Idempotency-Key header",
+   "kept": "not stated on the page",
+   "note": "Only the key is compared, not the content of the request.",
+   "source": "https://docs.klarna.com/api/ordermanagement/"
+  },
+  {
+   "slug": "mollie",
+   "service": "Mollie",
+   "action": "any POST request",
+   "answer": "key",
+   "how": "Idempotency-Key header",
+   "kept": "1 hour",
+   "note": "One hour is short: a restart the next morning is not covered. The page also suggests looking in the list endpoints.",
+   "source": "https://docs.mollie.com/reference/api-idempotency"
+  },
+  {
+   "slug": "monday",
+   "service": "monday.com",
+   "action": "any mutation",
+   "answer": "key",
+   "how": "Idempotency-Key header",
+   "kept": "30 minutes, for successful responses",
+   "note": "",
+   "source": "https://developer.monday.com/api-reference/docs/idempotency"
+  },
+  {
+   "slug": "nylas",
+   "service": "Nylas",
+   "action": "sending email",
+   "answer": "key",
+   "how": "Idempotency-Key header",
+   "kept": "1 hour",
+   "note": "",
+   "source": "https://developer.nylas.com/docs/v3/email/idempotent-send.md"
+  },
+  {
+   "slug": "onesignal",
+   "service": "OneSignal",
+   "action": "creating notifications and custom events",
+   "answer": "key",
+   "how": "idempotency_key in the request body (UUID)",
+   "kept": "30 days for notifications",
+   "note": "",
+   "source": "https://documentation.onesignal.com/reference/idempotent-notification-requests.md"
+  },
+  {
+   "slug": "plaid",
+   "service": "Plaid",
+   "action": "authorising and creating a transfer",
+   "answer": "key",
+   "how": "idempotency_key for the authorization, then authorization_id for the transfer",
+   "kept": "48 hours for the authorization key",
+   "note": "",
+   "source": "https://plaid.com/docs/api/products/transfer/initiating-transfers/"
+  },
+  {
+   "slug": "razorpay",
+   "service": "Razorpay",
+   "action": "payouts",
+   "answer": "key",
+   "how": "X-Payout-Idempotency header",
+   "kept": "not stated on the page",
+   "note": "This page is about payouts only.",
+   "source": "https://razorpay.com/docs/api/x/payout-idempotency/make-request/"
+  },
+  {
+   "slug": "resend",
+   "service": "Resend",
+   "action": "sending email",
+   "answer": "key",
+   "how": "Idempotency-Key header",
+   "kept": "24 hours",
+   "note": "",
+   "source": "https://resend.com/docs/dashboard/emails/idempotency-keys"
+  },
+  {
+   "slug": "square",
+   "service": "Square",
+   "action": "creating a payment",
+   "answer": "key",
+   "how": "idempotency_key in the request body",
+   "kept": "not stated on the page",
+   "note": "Required for CreatePayment, at most 45 characters.",
+   "source": "https://developer.squareup.com/reference/square/payments-api/create-payment"
+  },
+  {
+   "slug": "stripe",
+   "service": "Stripe",
+   "action": "any POST request (API v1)",
+   "answer": "key",
+   "how": "Idempotency-Key header",
+   "kept": "at least 24 hours",
+   "note": "After a key is removed, the same key starts a new request. API v2 has its own rules, which we have not read yet.",
+   "source": "https://docs.stripe.com/api/idempotent_requests"
+  },
+  {
+   "slug": "telnyx-email",
+   "service": "Telnyx Email",
+   "action": "sending email",
+   "answer": "key",
+   "how": "Idempotency-Key header",
+   "kept": "24 hours, for successful responses",
+   "note": "One key covers a whole batch, not each message in it.",
+   "source": "https://support.telnyx.com/en/articles/16099891-preventing-duplicate-emails-with-idempotency"
+  },
+  {
+   "slug": "zendesk",
+   "service": "Zendesk",
+   "action": "creating a ticket",
+   "answer": "key",
+   "how": "Idempotency-Key header",
+   "kept": "2 hours",
+   "note": "The page about tickets itself does not mention it. It is in the introduction.",
+   "source": "https://developer.zendesk.com/api-reference/ticketing/introduction/"
+  },
+  {
+   "slug": "amazon-sns",
+   "service": "Amazon SNS",
+   "action": "publishing to a FIFO topic",
+   "answer": "partly",
+   "how": "MessageDeduplicationId",
+   "kept": "at least 5 minutes",
+   "note": "FIFO topics only.",
+   "source": "https://docs.aws.amazon.com/sns/latest/api/API_Publish.html"
+  },
+  {
+   "slug": "amazon-sqs",
+   "service": "Amazon SQS",
+   "action": "sending to a FIFO queue",
+   "answer": "partly",
+   "how": "MessageDeduplicationId",
+   "kept": "5 minutes",
+   "note": "FIFO queues only. A later repeat is delivered again.",
+   "source": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/using-messagededuplicationid-property.html"
+  },
+  {
+   "slug": "bird",
+   "service": "Bird",
+   "action": "the POST, PATCH, PUT and DELETE requests that support it",
+   "answer": "partly",
+   "how": "Idempotency-Key header",
+   "kept": "3 hours",
+   "note": "",
+   "source": "https://bird.com/en-us/docs/guides/idempotency"
+  },
+  {
+   "slug": "infobip",
+   "service": "Infobip",
+   "action": "sending messages",
+   "answer": "partly",
+   "how": "messageId that your app chooses",
+   "kept": "1 minute to 24 hours, set for your account",
+   "note": "Infobip must switch it on for your channels first.",
+   "source": "https://www.infobip.com/docs/developer-resources/api-fundamentals/idempotent-message-sending"
+  },
+  {
+   "slug": "line",
+   "service": "LINE",
+   "action": "sending messages with the methods listed on the page",
+   "answer": "partly",
+   "how": "X-Line-Retry-Key header",
+   "kept": "24 hours after the first request",
+   "note": "The key must be in the first request too. A request without it cannot be retried safely later.",
+   "source": "https://developers.line.biz/en/docs/messaging-api/retrying-api-request/index.html.md"
+  },
+  {
+   "slug": "paypal",
+   "service": "PayPal",
+   "action": "REST POST requests",
+   "answer": "partly",
+   "how": "PayPal-Request-Id header",
+   "kept": "depends on the API",
+   "note": "Not every PayPal API supports the header. Check the page of the API that you use.",
+   "source": "https://developer.paypal.com/api/rest/reference/idempotency/"
+  },
+  {
+   "slug": "shopify",
+   "service": "Shopify",
+   "action": "the GraphQL mutations listed on the page",
+   "answer": "partly",
+   "how": "@idempotent(key: ...) directive",
+   "kept": "24 hours",
+   "note": "Only mutations that support the directive.",
+   "source": "https://shopify.dev/docs/api/usage/implementing-idempotency"
+  },
+  {
+   "slug": "telnyx",
+   "service": "Telnyx",
+   "action": "requests whose reference page lists the header",
+   "answer": "partly",
+   "how": "Idempotency-Key header",
+   "kept": "24 hours, for successful responses",
+   "note": "Check the page of the endpoint: not every endpoint has it.",
+   "source": "https://developers.telnyx.com/docs/development/api-fundamentals/idempotency.md"
+  },
+  {
+   "slug": "airtable",
+   "service": "Airtable",
+   "action": "updating or adding records",
+   "answer": "own_id",
+   "how": "performUpsert with fieldsToMergeOn",
+   "kept": "no time limit stated",
+   "note": "It compares fields of the record, so choose a field that is unique for each action, such as an order number.",
+   "source": "https://airtable.com/developers/web/api/update-multiple-records"
+  },
+  {
+   "slug": "google-calendar",
+   "service": "Google Calendar",
+   "action": "creating an event",
+   "answer": "own_id",
+   "how": "event id that your app chooses",
+   "kept": "not stated on the page",
+   "note": "Google says it cannot guarantee that a clash is noticed when the event is created.",
+   "source": "https://developers.google.com/workspace/calendar/api/v3/reference/events/insert"
+  },
+  {
+   "slug": "linear",
+   "service": "Linear",
+   "action": "creating an issue",
+   "answer": "own_id",
+   "how": "id (UUID v4) that your app chooses",
+   "kept": "not stated",
+   "note": "Found in the public schema, not in the guide. The schema does not say what a second request with the same id does.",
+   "source": "https://github.com/linear/linear/blob/master/packages/sdk/src/schema.graphql"
+  },
+  {
+   "slug": "outlook-calendar",
+   "service": "Outlook Calendar (Microsoft Graph)",
+   "action": "creating an event",
+   "answer": "own_id",
+   "how": "transactionId that your app chooses",
+   "kept": "not stated on the page",
+   "note": "Made for exactly this case: the reply was lost and the app tries again.",
+   "source": "https://learn.microsoft.com/en-us/graph/api/resources/event?view=graph-rest-1.0"
+  },
+  {
+   "slug": "twilio-sms",
+   "service": "Twilio",
+   "action": "sending a message",
+   "answer": "unclear",
+   "how": "",
+   "kept": "",
+   "note": "The page about messages does not mention a key. But Twilio has an error page, 17534, about an Idempotency-Key that was used again with other content, so at least one Twilio request accepts one. We do not know if this one does.",
+   "source": "https://www.twilio.com/docs/messaging/api/message-resource"
+  },
+  {
+   "slug": "amazon-ses",
+   "service": "Amazon SES",
+   "action": "sending email (SendEmail, API v2)",
+   "answer": "none",
+   "how": "",
+   "kept": "",
+   "note": "",
+   "source": "https://docs.aws.amazon.com/ses/latest/APIReference-V2/API_SendEmail.html"
+  },
+  {
+   "slug": "asana",
+   "service": "Asana",
+   "action": "creating a task",
+   "answer": "none",
+   "how": "",
+   "kept": "",
+   "note": "",
+   "source": "https://developers.asana.com/reference/createtask"
+  },
+  {
+   "slug": "clickup",
+   "service": "ClickUp",
+   "action": "creating a task",
+   "answer": "none",
+   "how": "",
+   "kept": "",
+   "note": "",
+   "source": "https://developer.clickup.com/reference/createtask"
+  },
+  {
+   "slug": "github-comments",
+   "service": "GitHub",
+   "action": "creating an issue comment",
+   "answer": "none",
+   "how": "",
+   "kept": "",
+   "note": "The same page describes how to list the comments of an issue, so your code can look before it posts again.",
+   "source": "https://docs.github.com/en/rest/issues/comments"
+  },
+  {
+   "slug": "gitlab-issues",
+   "service": "GitLab",
+   "action": "creating an issue",
+   "answer": "none",
+   "how": "",
+   "kept": "",
+   "note": "",
+   "source": "https://docs.gitlab.com/api/issues/"
+  },
+  {
+   "slug": "gmail",
+   "service": "Gmail",
+   "action": "sending email (messages.send)",
+   "answer": "none",
+   "how": "",
+   "kept": "",
+   "note": "",
+   "source": "https://developers.google.com/workspace/gmail/api/guides/sending"
+  },
+  {
+   "slug": "hubspot",
+   "service": "HubSpot",
+   "action": "creating a contact",
+   "answer": "none",
+   "how": "",
+   "kept": "",
+   "note": "The page describes how to find a contact by email, so your code can look before it creates one again.",
+   "source": "https://developers.hubspot.com/docs/api-reference/crm-contacts-v3/guide"
+  },
+  {
+   "slug": "mailgun",
+   "service": "Mailgun",
+   "action": "sending email",
+   "answer": "none",
+   "how": "",
+   "kept": "",
+   "note": "",
+   "source": "https://documentation.mailgun.com/docs/mailgun/api-reference/send/mailgun/messages/post-v3--domain-name--messages.md"
+  },
+  {
+   "slug": "microsoft-teams",
+   "service": "Microsoft Teams (Graph)",
+   "action": "sending a chat message",
+   "answer": "none",
+   "how": "",
+   "kept": "",
+   "note": "",
+   "source": "https://learn.microsoft.com/en-us/graph/api/chatmessage-post?view=graph-rest-1.0"
+  },
+  {
+   "slug": "notion",
+   "service": "Notion",
+   "action": "creating a page",
+   "answer": "none",
+   "how": "",
+   "kept": "",
+   "note": "Notion says that a write can be saved and still answer with error 503. Read additional_data.retry_guidance in that error before you try again.",
+   "source": "https://developers.notion.com/reference/request-limits.md"
+  },
+  {
+   "slug": "outlook-mail",
+   "service": "Outlook mail (Microsoft Graph)",
+   "action": "sending email (sendMail)",
+   "answer": "none",
+   "how": "",
+   "kept": "",
+   "note": "",
+   "source": "https://learn.microsoft.com/en-us/graph/api/user-sendmail?view=graph-rest-1.0"
+  },
+  {
+   "slug": "paddle",
+   "service": "Paddle",
+   "action": "creating a transaction",
+   "answer": "none",
+   "how": "",
+   "kept": "",
+   "note": "",
+   "source": "https://developer.paddle.com/api-reference/transactions/create-transaction"
+  },
+  {
+   "slug": "sendgrid",
+   "service": "SendGrid",
+   "action": "sending email (Mail Send)",
+   "answer": "none",
+   "how": "",
+   "kept": "",
+   "note": "",
+   "source": "https://www.twilio.com/docs/sendgrid/api-reference/mail-send/mail-send"
+  },
+  {
+   "slug": "slack",
+   "service": "Slack",
+   "action": "posting a message (chat.postMessage)",
+   "answer": "none",
+   "how": "",
+   "kept": "",
+   "note": "Two error texts mention client_msg_id, but it is not in the list of arguments.",
+   "source": "https://docs.slack.dev/reference/methods/chat.postMessage"
+  },
+  {
+   "slug": "telegram",
+   "service": "Telegram bots",
+   "action": "sending a message (sendMessage)",
+   "answer": "none",
+   "how": "",
+   "kept": "",
+   "note": "",
+   "source": "https://core.telegram.org/bots/api"
+  },
+  {
+   "slug": "trello",
+   "service": "Trello",
+   "action": "creating a card",
+   "answer": "none",
+   "how": "",
+   "kept": "",
+   "note": "",
+   "source": "https://developer.atlassian.com/cloud/trello/rest/api-group-cards/"
+  },
+  {
+   "slug": "postmark",
+   "service": "Postmark",
+   "action": "sending email",
+   "answer": "no",
+   "how": "",
+   "kept": "",
+   "note": "Postmark says so itself, on a page last updated in September 2025, and suggests safeguards in your own code.",
+   "source": "https://postmarkapp.com/support/article/what-is-an-idempotency-key"
+  }
+ ]
+}
