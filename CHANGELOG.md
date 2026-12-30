@@ -9,7 +9,15 @@
   `tests/test_settles.py` SE1-SE9. Earlier work: "Where Does Exactly-Once Live?" (arXiv 2609.29095) shows that checking
   alone is not enough while a request is in flight, and that waiting works when the longest delay is known.
 
+**Added (experimental)**
+- `call4agents hook`: a Claude Code hook that asks before the same outside action (a comment, a deploy, a payment) runs again in
+  another session or after a compaction. Also as a plugin, `ask-before-repeat`. `docs/CODING_AGENTS.md`,
+  `tests/test_hook.py` (HK1-HK12).
+
 **Docs and tests (no change to the library)**
+- Withdrawing an approval that your framework holds: `c4a.deny` does nothing there, `c4a.stop` does. Checked in
+  `tests/test_known_limits.py` N4-N5. Credit: ulookme, google/adk-python discussion 8039.
+- Before you resolve an action as `not-done`, stop the worker that started it.
 - smolagents page: when one of two calls in a step fails, the other call's result is missing from the agent's memory and
   the model may repeat it (2 payments; 1 with the adapter). Checked in `tests/test_adapters_more.py`. Credit: ahmedessouaied,
   huggingface/smolagents#3566.
