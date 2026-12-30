@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="https://salahmakboul.github.io/call4agents/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://salahmakboul.github.io/call4agents/assets/site.css">
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Call4Agents v0.1 threat model", "description": "This covers the two v0.1 guarantees: once-only side effects and approvals bound to exact arguments. Everything here runs inside your agent's own process,...", "url": "https://salahmakboul.github.io/call4agents/docs/threat-model/", "dateModified": "2026-12-01", "inLanguage": "en", "author": {"@type": "Person", "name": "Salah Eddine Makboul"}, "about": "Making AI agent tool calls safe to retry", "isPartOf": {"@type": "WebSite", "url": "https://salahmakboul.github.io/call4agents/"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://salahmakboul.github.io/call4agents/"}, {"@type": "ListItem", "position": 2, "name": "Docs", "item": "https://salahmakboul.github.io/call4agents/docs/"}, {"@type": "ListItem", "position": 3, "name": "Call4Agents v0.1 threat model", "item": "https://salahmakboul.github.io/call4agents/docs/threat-model/"}]}]</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Call4Agents v0.1 threat model", "description": "This covers the two v0.1 guarantees: once-only side effects and approvals bound to exact arguments. Everything here runs inside your agent's own process,...", "url": "https://salahmakboul.github.io/call4agents/docs/threat-model/", "dateModified": "2026-12-30", "inLanguage": "en", "author": {"@type": "Person", "name": "Salah Eddine Makboul"}, "about": "Making AI agent tool calls safe to retry", "isPartOf": {"@type": "WebSite", "url": "https://salahmakboul.github.io/call4agents/"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://salahmakboul.github.io/call4agents/"}, {"@type": "ListItem", "position": 2, "name": "Docs", "item": "https://salahmakboul.github.io/call4agents/docs/"}, {"@type": "ListItem", "position": 3, "name": "Call4Agents v0.1 threat model", "item": "https://salahmakboul.github.io/call4agents/docs/threat-model/"}]}]</script>
 </head>
 <body>
 <header class="container">
@@ -30,10 +30,10 @@
 </header>
 <main class="container">
 <nav aria-label="breadcrumb" class="crumbs"><ul><li><a href="https://salahmakboul.github.io/call4agents/">Home</a></li><li><a href="https://salahmakboul.github.io/call4agents/docs/">Docs</a></li><li>Call4Agents v0.1 threat model</li></ul></nav>
-<article class="doc"><h1>Call4Agents v0.1 threat model</h1>
+<article class="doc"><h1 id="call4agents-v01-threat-model">Call4Agents v0.1 threat model</h1>
 <p class="lead">What a bug or an attacker can and cannot do to the record and the approvals.</p>
 <p>This covers the two v0.1 guarantees: <strong>once-only side effects</strong> and <strong>approvals bound to exact arguments</strong>. Everything here runs inside your agent's own process, on your machine.</p>
-<h2>What "once-only" means</h2>
+<h2 id="what-once-only-means">What "once-only" means</h2>
 <p><strong>At most once, with "in doubt" flagged.</strong> It does not mean exactly once.</p>
 <p>Before a decorated effect runs, an <em>intent</em> row is written to the run record (SQLite, <code>synchronous=FULL</code>). A <em>done</em> row with the result is written right after it returns.</p>
 <div class="table-wrap"><table>
@@ -60,14 +60,14 @@
 </table></div>
 <p><strong>Parallel callers:</strong> many callers on the same effect at the same moment are serialised by a unique index on the intent. Exactly one runs it; the others wait for its result (up to <code>wait</code> seconds) or get <code>EffectInDoubt</code>. Measured in <code>tests/stress_c4a_ledger.py</code>: 14 callers, 1 email.</p>
 <p><strong>The default key</strong> is (run id, tool name, canonical arguments). A deliberate second identical action needs <code>c4a_key="..."</code>.</p>
-<h2>Where the approval secret lives</h2>
+<h2 id="where-the-approval-secret-lives">Where the approval secret lives</h2>
 <ol>
 <li>The <code>C4A_SECRET</code> environment variable, if it is set.</li>
 <li>Otherwise a 32-byte random file, <code>.c4a/secret</code>, created next to the run record. We set its mode to 0600; on Windows that mode is not enforced, so rely on the folder's access rights.</li>
 <li>Or <code>c4a.init(secret=...)</code> in code.</li>
 </ol>
 <p>The secret never enters the model's context, the run record, or any log.</p>
-<h2>What the signed approval protects against</h2>
+<h2 id="what-the-signed-approval-protects-against">What the signed approval protects against</h2>
 <p>An approval is stored as <code>HMAC-SHA256(secret, tool + canonical arguments)</code>. At execution time the MAC is recomputed from the arguments <strong>about to run</strong>, and the call is refused unless the two match.</p>
 <ul>
 <li><strong>Arguments changed after the "yes":</strong></li>
@@ -81,18 +81,18 @@
   only rebuilds real dataclasses and real classes with <code>model_validate</code> and <code>model_dump</code>. A record naming a
   function (for example <code>os:system</code>) is refused before anything is called (K19). Opening a record still imports the module it names, so replay or diff only record files you trust.</li>
 </ul>
-<h2>What it cannot protect against</h2>
+<h2 id="what-it-cannot-protect-against">What it cannot protect against</h2>
 <ul>
 <li><strong>Anyone who can read the secret</strong> (same user, same machine, a leaked env var). They can sign any approval. Keep the secret out of shared folders and repositories, and rotate it by deleting <code>.c4a/secret</code>.</li>
 <li><strong>A bad "yes":</strong> if the person approves the wrong thing, or is shown misleading text, the signature binds exactly that wrong thing.</li>
-<li><strong>Code that calls the effect undecorated,</strong> or deletes the run record.</li>
+<li><strong>Code that calls the effect undecorated,</strong> or deletes the run record. The same goes for "no" answers and <code>c4a.stop</code> rows (0.9): they are not signed, so code running as the agent can delete them.</li>
 <li><strong>Effects outside the decorated function:</strong> a tool that also writes somewhere else, or sub-processes.</li>
 <li><strong>Lying about the effect:</strong> we record what the function returned, not what really happened in the outside world.</li>
 <li><strong>A crash during the effect:</strong> we flag it as in doubt; we cannot resolve it without your <code>reconcile</code>.</li>
 <li><strong>Prompt injection, sandboxing, identity and tokens:</strong> out of scope.</li>
 <li><strong>Several machines:</strong> the run record is a local SQLite file, so once-only holds only for callers that share that one file.</li>
 </ul>
-<h2>How each claim is checked (offline)</h2>
+<h2 id="how-each-claim-is-checked-offline">How each claim is checked (offline)</h2>
 <div class="table-wrap"><table>
 <thead>
 <tr>

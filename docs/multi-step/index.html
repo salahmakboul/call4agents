@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A change of several steps that crashes in the middle | Call4Agents docs</title>
+<meta name="description" content="One job is often several actions: reserve a room, charge the card, send the confirmation. If the program dies between two of them, a restart must not...">
+<link rel="canonical" href="https://salahmakboul.github.io/call4agents/docs/multi-step/">
+<meta name="robots" content="index, follow">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Call4Agents">
+<meta property="og:title" content="A change of several steps that crashes in the middle">
+<meta property="og:description" content="One job is often several actions: reserve a room, charge the card, send the confirmation. If the program dies between two of them, a restart must not...">
+<meta property="og:url" content="https://salahmakboul.github.io/call4agents/docs/multi-step/">
+<meta property="og:image" content="https://salahmakboul.github.io/call4agents/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Call4Agents: without it, 2 emails after a crash; with it, 1.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="https://salahmakboul.github.io/call4agents/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://salahmakboul.github.io/call4agents/assets/site.css">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "A change of several steps that crashes in the middle", "description": "One job is often several actions: reserve a room, charge the card, send the confirmation. If the program dies between two of them, a restart must not...", "url": "https://salahmakboul.github.io/call4agents/docs/multi-step/", "dateModified": "2026-12-30", "inLanguage": "en", "author": {"@type": "Person", "name": "Salah Eddine Makboul"}, "about": "Making AI agent tool calls safe to retry", "isPartOf": {"@type": "WebSite", "url": "https://salahmakboul.github.io/call4agents/"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://salahmakboul.github.io/call4agents/"}, {"@type": "ListItem", "position": 2, "name": "Docs", "item": "https://salahmakboul.github.io/call4agents/docs/"}, {"@type": "ListItem", "position": 3, "name": "A change of several steps that crashes in the middle", "item": "https://salahmakboul.github.io/call4agents/docs/multi-step/"}]}]</script>
+</head>
+<body>
+<header class="container">
+<nav>
+<ul><li><a href="https://salahmakboul.github.io/call4agents/"><strong>Call4Agents</strong></a></li></ul>
+<ul><li><a href="https://salahmakboul.github.io/call4agents/docs/">Docs</a></li><li><a href="https://salahmakboul.github.io/call4agents/guides/">Guides</a></li><li><a href="https://github.com/salahmakboul/call4agents">GitHub</a></li><li><a href="https://pypi.org/project/call4agents/">PyPI</a></li></ul>
+</nav>
+</header>
+<main class="container">
+<nav aria-label="breadcrumb" class="crumbs"><ul><li><a href="https://salahmakboul.github.io/call4agents/">Home</a></li><li><a href="https://salahmakboul.github.io/call4agents/docs/">Docs</a></li><li>A change of several steps that crashes in the middle</li></ul></nav>
+<article class="doc"><h1 id="a-change-of-several-steps-that-crashes-in-the-middle">A change of several steps that crashes in the middle</h1>
+<p>One job is often several actions: reserve a room, charge the card, send the confirmation. If the program dies
+between two of them, a restart must not repeat a step that already happened, and a person must be able to see
+which steps are done and which one is uncertain.</p>
+<p>The example is <code>call4agents/examples/multi_step.py</code>. Each step writes one line to a fake shop file, so repeats can
+be counted. The numbers below are asserted by <code>python -m tests.test_multi_step</code> (real processes, hard kills with
+<code>os._exit</code> before or right after each step's effect, then a restart with the same run id).</p>
+<h2 id="the-recipe">The recipe</h2>
+<pre><code class="language-python">@c4a.effect(name=&quot;shop.reserve&quot;, reconcile=lambda order: &quot;reserved&quot; if shop_has(&quot;reserve&quot;, order) else None)
+def reserve(order): ...
+
+@c4a.effect(name=&quot;shop.charge&quot;, reconcile=lambda order: &quot;charged&quot; if bank_has(&quot;charge&quot;, order) else None)
+def charge(order): ...
+
+@c4a.effect(name=&quot;shop.email&quot;)          # no way to ask the mail provider: a crash here stops for a person
+def email(order): ...
+
+with c4a.run(&quot;order-A-1&quot;):              # the same id on every restart
+    reserve(order=&quot;A-1&quot;)
+    charge(order=&quot;A-1&quot;)
+    email(order=&quot;A-1&quot;)
+</code></pre>
+<ol>
+<li>Make each step its own <code>@c4a.effect</code>, and use one run id for the whole job.</li>
+<li>Give a step a <code>reconcile=</code> when the outside system can say whether it happened. Return <code>None</code> only when it
+   surely did not.</li>
+<li>Do not swallow <code>c4a.EffectInDoubt</code> and carry on. Let it stop the job, or hand it to a person. If you cannot
+   be sure of that (an agent loop that hands every error to the model), use <code>c4a.run("order-A-1", ordered=True)</code>:
+   then no later step can start while an earlier one is uncertain (0.8).</li>
+<li>After a crash, read <code>call4agents story &lt;record&gt; --run order-A-1</code>.</li>
+</ol>
+<h2 id="what-happens-at-each-crash-point">What happens at each crash point</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th>a step happens twice</th>
+<th>the job after a restart</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>no kit (plain code)</td>
+<td>5 of 6 crash points (the sixth crashes before anything ran)</td>
+<td>runs every step again</td>
+</tr>
+<tr>
+<td>each step a <code>@c4a.effect</code>, no <code>reconcile=</code></td>
+<td>0 of 6</td>
+<td>stops in doubt at the crashed step, every time; no later step runs</td>
+</tr>
+<tr>
+<td>the same, with <code>reconcile=</code> on each step</td>
+<td>0 of 6</td>
+<td>finishes with exactly one reserve, one charge and one email, at every crash point and in the no-crash control</td>
+</tr>
+<tr>
+<td><code>@c4a.effect</code>, but the loop catches <code>EffectInDoubt</code> and carries on</td>
+<td>0</td>
+<td>the later steps run while the earlier one is uncertain; <code>story</code> says so</td>
+</tr>
+<tr>
+<td>the same loop in <code>c4a.run(..., ordered=True)</code> (mode <code>guard_ordered</code>)</td>
+<td>0</td>
+<td>no later step runs (0 charges, 0 emails after a crash after reserve); each is refused as in doubt until the reserve is resolved</td>
+</tr>
+</tbody>
+</table></div>
+<p>The fourth row is the case to watch for. An agent loop that turns every error into a message for the model can do
+this. The record still knows which step is uncertain, and <code>call4agents story</code> prints:</p>
+<pre><code>In short: 3 actions started, 2 done, 1 may or may not have happened.
+A person must check the outside system before this run can be called finished.
+Note: after reserve({&quot;order&quot;: &quot;A-1&quot;}) was left uncertain, later actions still started: charge(...), email(...). Check that this was safe.
+</code></pre>
+<h2 id="limits">Limits</h2>
+<ul>
+<li>The shop and the bank are fake files, on one machine. A real provider's lookup can lag behind its writes;
+  return <code>c4a.UNKNOWN</code> from <code>reconcile=</code> when it cannot tell yet (experimental).</li>
+<li><code>story</code> lists only the steps that were started. A step your code never reached is not in the record.</li>
+<li>Reversing earlier steps when a later one fails is <code>undo=</code> and <code>c4a.undo()</code> (see API.md); it is not used here.</li>
+</ul><p><small>Source: <a href="https://github.com/salahmakboul/call4agents/blob/main/docs/MULTI_STEP.md">docs/MULTI_STEP.md</a> in the repository.</small></p></article>
+
+</main>
+<footer class="container"><hr><p><small>Call4Agents · Apache-2.0 · Copyright 2026 Salah Eddine Makboul ·
+<a href="https://github.com/salahmakboul/call4agents">Source on GitHub</a> · <a href="https://pypi.org/project/call4agents/">PyPI</a> · Site layout: Pico CSS (MIT).</small></p></footer>
+</body>
+</html>

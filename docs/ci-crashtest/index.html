@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="https://salahmakboul.github.io/call4agents/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://salahmakboul.github.io/call4agents/assets/site.css">
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Does your agent pay twice after a crash? Run this in CI", "description": "One command, or five lines in a GitHub workflow. It kills your agent at every step, restarts it, and fails the job if an action ran twice or ran without...", "url": "https://salahmakboul.github.io/call4agents/docs/ci-crashtest/", "dateModified": "2026-12-01", "inLanguage": "en", "author": {"@type": "Person", "name": "Salah Eddine Makboul"}, "about": "Making AI agent tool calls safe to retry", "isPartOf": {"@type": "WebSite", "url": "https://salahmakboul.github.io/call4agents/"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://salahmakboul.github.io/call4agents/"}, {"@type": "ListItem", "position": 2, "name": "Docs", "item": "https://salahmakboul.github.io/call4agents/docs/"}, {"@type": "ListItem", "position": 3, "name": "Does your agent pay twice after a crash? Run this in CI", "item": "https://salahmakboul.github.io/call4agents/docs/ci-crashtest/"}]}]</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Does your agent pay twice after a crash? Run this in CI", "description": "One command, or five lines in a GitHub workflow. It kills your agent at every step, restarts it, and fails the job if an action ran twice or ran without...", "url": "https://salahmakboul.github.io/call4agents/docs/ci-crashtest/", "dateModified": "2026-12-30", "inLanguage": "en", "author": {"@type": "Person", "name": "Salah Eddine Makboul"}, "about": "Making AI agent tool calls safe to retry", "isPartOf": {"@type": "WebSite", "url": "https://salahmakboul.github.io/call4agents/"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://salahmakboul.github.io/call4agents/"}, {"@type": "ListItem", "position": 2, "name": "Docs", "item": "https://salahmakboul.github.io/call4agents/docs/"}, {"@type": "ListItem", "position": 3, "name": "Does your agent pay twice after a crash? Run this in CI", "item": "https://salahmakboul.github.io/call4agents/docs/ci-crashtest/"}]}]</script>
 </head>
 <body>
 <header class="container">
@@ -30,12 +30,12 @@
 </header>
 <main class="container">
 <nav aria-label="breadcrumb" class="crumbs"><ul><li><a href="https://salahmakboul.github.io/call4agents/">Home</a></li><li><a href="https://salahmakboul.github.io/call4agents/docs/">Docs</a></li><li>Does your agent pay twice after a crash? Run this in CI</li></ul></nav>
-<article class="doc"><h1>Does your agent pay twice after a crash? Run this in CI</h1>
+<article class="doc"><h1 id="does-your-agent-pay-twice-after-a-crash-run-this-in-ci">Does your agent pay twice after a crash? Run this in CI</h1>
 <p class="lead">One command or five lines of a GitHub workflow: the job fails if your agent repeats an action after a crash.</p>
 <p>One command, or five lines in a GitHub workflow. It kills your agent at every step, restarts it, and fails the job
 if an action ran twice or ran without the approval the clean run asked for. Your agent does not need to use
 Call4Agents first. Experimental.</p>
-<h2>The command</h2>
+<h2 id="the-command">The command</h2>
 <pre><code>pip install call4agents
 call4agents crashtest agents/refund_agent.py --test-accounts
 </code></pre>
@@ -47,7 +47,7 @@ actions, <code>--max-crashes N</code> to test fewer crash points.</p>
 sandboxes or test accounts. Without it the command runs nothing. With it, it still refuses to start on a live
 payment key in the environment or in the script, or a provider set to live mode (exit 2; the message names the
 variable, never the key).</p>
-<h2>GitHub Actions</h2>
+<h2 id="github-actions">GitHub Actions</h2>
 <p>Add a workflow file, for example <code>.github/workflows/crashtest.yml</code>:</p>
 <pre><code class="language-yaml">name: crashtest
 on: [push, pull_request]
@@ -56,7 +56,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: salahmakboul/call4agents@v0.8.0   # pin a release tag or a commit SHA
+      - uses: salahmakboul/call4agents@v0.11.0   # pin a release tag or a commit SHA
         with:
           script: agents/refund_agent.py
           test-accounts: &quot;true&quot;      # required: every action really runs, many times
@@ -115,7 +115,7 @@ requirements.txt</code>). The Action sets up Python 3.12 and installs the call4a
 <p>Output <code>exit-code</code>: 0, 1 or 2, as above. The job fails on 1 and 2. On 1 the log has an error annotation, and the
 job summary shows the full report: which call ran twice, in how many of the crashes, where the process was killed
 first, and the one-line fix.</p>
-<h2>What a failing job shows</h2>
+<h2 id="what-a-failing-job-shows">What a failing job shows</h2>
 <p>The report of <code>call4agents crashtest</code> on its demo agent without the guard (<code>AGENT_GUARD=0</code>, real output):</p>
 <pre><code>call4agents crashtest (experimental): crashtest_agent.py
 Clean run: 1 action(s), 7 crash points. Killed and restarted 7 time(s).
@@ -130,12 +130,12 @@ import call4agents as c4a
 
 Then run this test again.
 </code></pre>
-<h2>In pytest</h2>
+<h2 id="in-pytest">In pytest</h2>
 <p>Installing call4agents adds a fixture. The test fails on RAN TWICE or NOT APPROVED:</p>
 <pre><code class="language-python">def test_refund_survives_a_crash(c4a_crashtest):
     c4a_crashtest(&quot;agents/refund_agent.py&quot;, watch=[&quot;refund&quot;], test_accounts=True)
 </code></pre>
-<h2>How the Action itself is tested</h2>
+<h2 id="how-the-action-itself-is-tested">How the Action itself is tested</h2>
 <ul>
 <li>The <code>action</code> job in <a href="https://github.com/salahmakboul/call4agents/blob/main/.github/workflows/tests.yml">tests.yml</a> runs the real Action on Linux, macOS and Windows:
   the guarded demo agent passes; the unguarded one fails with exit-code 1; <code>test-accounts: "no"</code> fails before
@@ -148,7 +148,7 @@ Then run this test again.
   command's, no <code>exit-code</code>, no test-accounts check, <code>watch</code> or <code>max-crashes</code> dropped, no summary, no annotation, an
   unpinned install) and checks that the test catches each one. A no-op control must be missed.</li>
 </ul>
-<h2>What a clean result does not show</h2>
+<h2 id="what-a-clean-result-does-not-show">What a clean result does not show</h2>
 <ul>
 <li>It tests only the path your script takes, at the crash points it reaches. A clean result covers that path and
   those points, nothing more.</li>

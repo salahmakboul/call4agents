@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="https://salahmakboul.github.io/call4agents/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://salahmakboul.github.io/call4agents/assets/site.css">
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Property tests", "description": "tests/testproperties.py checks rules that must hold for every input, not only for a few examples. Hypothesis makes the inputs and, when a rule breaks,...", "url": "https://salahmakboul.github.io/call4agents/docs/property-tests/", "dateModified": "2026-12-01", "inLanguage": "en", "author": {"@type": "Person", "name": "Salah Eddine Makboul"}, "about": "Making AI agent tool calls safe to retry", "isPartOf": {"@type": "WebSite", "url": "https://salahmakboul.github.io/call4agents/"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://salahmakboul.github.io/call4agents/"}, {"@type": "ListItem", "position": 2, "name": "Docs", "item": "https://salahmakboul.github.io/call4agents/docs/"}, {"@type": "ListItem", "position": 3, "name": "Property tests", "item": "https://salahmakboul.github.io/call4agents/docs/property-tests/"}]}]</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Property tests", "description": "tests/testproperties.py checks rules that must hold for every input, not only for a few examples. Hypothesis makes the inputs and, when a rule breaks,...", "url": "https://salahmakboul.github.io/call4agents/docs/property-tests/", "dateModified": "2026-12-30", "inLanguage": "en", "author": {"@type": "Person", "name": "Salah Eddine Makboul"}, "about": "Making AI agent tool calls safe to retry", "isPartOf": {"@type": "WebSite", "url": "https://salahmakboul.github.io/call4agents/"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://salahmakboul.github.io/call4agents/"}, {"@type": "ListItem", "position": 2, "name": "Docs", "item": "https://salahmakboul.github.io/call4agents/docs/"}, {"@type": "ListItem", "position": 3, "name": "Property tests", "item": "https://salahmakboul.github.io/call4agents/docs/property-tests/"}]}]</script>
 </head>
 <body>
 <header class="container">
@@ -30,7 +30,7 @@
 </header>
 <main class="container">
 <nav aria-label="breadcrumb" class="crumbs"><ul><li><a href="https://salahmakboul.github.io/call4agents/">Home</a></li><li><a href="https://salahmakboul.github.io/call4agents/docs/">Docs</a></li><li>Property tests</li></ul></nav>
-<article class="doc"><h1>Property tests</h1>
+<article class="doc"><h1 id="property-tests">Property tests</h1>
 <p class="lead">Tests that try many random sequences of calls, approvals, crashes and retries, to catch cases nobody wrote by hand.</p>
 <p><code>tests/test_properties.py</code> checks rules that must hold for every input, not only for a few examples.
 <a href="https://hypothesis.readthedocs.io/">Hypothesis</a> makes the inputs and, when a rule breaks, shrinks the
@@ -43,7 +43,7 @@ python -m tests.test_properties --long --seed 1234          # repeat a long run
 python -m tests.test_properties --only machine              # one group: machine, canonical, codec, files
 </code></pre>
 <p>Without Hypothesis the suite prints <code>skip</code> and passes; <code>--require-hypothesis</code> makes that a failure.</p>
-<h2>How many examples</h2>
+<h2 id="how-many-examples">How many examples</h2>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -73,8 +73,8 @@ python -m tests.test_properties --only machine              # one group: machine
 <p>The CI run is derandomized: the same examples every time, so a failure in CI can be repeated on a laptop.
 The long run uses a new random seed each week and prints it. Measured on one Windows laptop: the CI run
 takes 20 seconds when the machine is idle, and 1.5 to 5 minutes when other heavy jobs run at the same time.</p>
-<h2>The properties</h2>
-<h3>a. The state machine (<code>--only machine</code>)</h3>
+<h2 id="the-properties">The properties</h2>
+<h3 id="a-the-state-machine-only-machine">a. The state machine (<code>--only machine</code>)</h3>
 <p>One run record, one approved tool <code>pay(item)</code> with <code>reconcile=</code> and <code>retry_on=</code>, and a fake provider that
 counts real outside actions. Hypothesis chooses a sequence of steps: approve, deny, call (with or without
 <code>c4a_key=</code>, with <code>retries=0</code> or <code>1</code>), crash inside the action before or after the outside action (with or
@@ -96,7 +96,7 @@ the first is still inside the action (Fix 17's case), and two callers resuming a
 checks it.</p>
 <p>On 0.7.1 this machine finds the double payment that Fix 17 removed. Hypothesis shrinks it to one step:
 <code>still_running_and_a_racer(item='a', key=None)</code>.</p>
-<h3>b. <code>canonical()</code> and <code>effect_key()</code> (<code>--only canonical</code>)</h3>
+<h3 id="b-canonical-and-effect_key-only-canonical">b. <code>canonical()</code> and <code>effect_key()</code> (<code>--only canonical</code>)</h3>
 <ul>
 <li>The order of keys in a dict never changes the text or the key.</li>
 <li>Two JSON values get the same key exactly when they are the same value with the same spelling.</li>
@@ -107,7 +107,7 @@ checks it.</p>
 <li>Nesting deeper than 500 levels raises <code>TypeError</code>.</li>
 <li>A set gives the same text in three processes with different hash seeds.</li>
 </ul>
-<h3>c. The codec (<code>--only codec</code>)</h3>
+<h3 id="c-the-codec-only-codec">c. The codec (<code>--only codec</code>)</h3>
 <ul>
 <li>encode, then store as canonical JSON text, then decode gives an equal value of the same types
   (JSON values, tuple, set, frozenset, bytes, bytearray as bytes, datetime, date, time, Decimal, dataclasses,
@@ -116,7 +116,7 @@ checks it.</p>
   functions, plain classes and "half models", calls nothing and returns only plain data, dataclasses or
   models. Dangerous functions are replaced by recorders while this runs, so a bug is seen and does nothing.</li>
 </ul>
-<h3>d. Damaged record files (<code>--only files</code>)</h3>
+<h3 id="d-damaged-record-files-only-files">d. Damaged record files (<code>--only files</code>)</h3>
 <p>A record holds: A finished (result <code>RA</code>), B in doubt, C approved and unused, D never approved. Each
 example damages a copy: random bit flips, flips aimed near row text, a run of random bytes, a run of zeros,
 a cut at a random length, and sometimes a damaged, short, empty or missing secret file. Then it asks for A, B,
@@ -127,7 +127,7 @@ C and D through the real API.</p>
 <p>PF1 is a fixed check: four hand-damaged rows (an approval row that is not JSON, an <code>effect_approved</code> row
 without its field, a <code>tool_done</code> row without its result, a format version that is not a number) each give
 <code>LedgerError</code>.</p>
-<h2>Mutations</h2>
+<h2 id="mutations">Mutations</h2>
 <p><code>python -m tests.mutations.run_kit_mutations --suite tests.test_properties</code> puts each bug back in a copy of
 the kit and runs the suite. A no-op control must be MISSED.</p>
 <div class="table-wrap"><table>
@@ -204,7 +204,7 @@ the kit and runs the suite. A no-op control must be MISSED.</p>
 </tr>
 </tbody>
 </table></div>
-<h2>What this does NOT cover</h2>
+<h2 id="what-this-does-not-cover">What this does NOT cover</h2>
 <ul>
 <li>One process only. Several processes or machines on one record are not modelled here (see
   <code>tests/test_atomic_admission.py</code>, <code>tests/test_shared_record.py</code> and the crash tests with real kills).</li>

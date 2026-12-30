@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="https://salahmakboul.github.io/call4agents/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://salahmakboul.github.io/call4agents/assets/site.css">
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Concepts", "description": "This page explains the few ideas that Call4Agents is built on. With them, you can tell what will happen to any action, in any crash. Each idea links to...", "url": "https://salahmakboul.github.io/call4agents/docs/concepts/", "dateModified": "2026-12-01", "inLanguage": "en", "author": {"@type": "Person", "name": "Salah Eddine Makboul"}, "about": "Making AI agent tool calls safe to retry", "isPartOf": {"@type": "WebSite", "url": "https://salahmakboul.github.io/call4agents/"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://salahmakboul.github.io/call4agents/"}, {"@type": "ListItem", "position": 2, "name": "Docs", "item": "https://salahmakboul.github.io/call4agents/docs/"}, {"@type": "ListItem", "position": 3, "name": "Concepts", "item": "https://salahmakboul.github.io/call4agents/docs/concepts/"}]}]</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Concepts", "description": "This page explains the few ideas that Call4Agents is built on. With them, you can tell what will happen to any action, in any crash. Each idea links to...", "url": "https://salahmakboul.github.io/call4agents/docs/concepts/", "dateModified": "2026-12-30", "inLanguage": "en", "author": {"@type": "Person", "name": "Salah Eddine Makboul"}, "about": "Making AI agent tool calls safe to retry", "isPartOf": {"@type": "WebSite", "url": "https://salahmakboul.github.io/call4agents/"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://salahmakboul.github.io/call4agents/"}, {"@type": "ListItem", "position": 2, "name": "Docs", "item": "https://salahmakboul.github.io/call4agents/docs/"}, {"@type": "ListItem", "position": 3, "name": "Concepts", "item": "https://salahmakboul.github.io/call4agents/docs/concepts/"}]}]</script>
 </head>
 <body>
 <header class="container">
@@ -30,29 +30,29 @@
 </header>
 <main class="container">
 <nav aria-label="breadcrumb" class="crumbs"><ul><li><a href="https://salahmakboul.github.io/call4agents/">Home</a></li><li><a href="https://salahmakboul.github.io/call4agents/docs/">Docs</a></li><li>Concepts</li></ul></nav>
-<article class="doc"><h1>Concepts</h1>
+<article class="doc"><h1 id="concepts">Concepts</h1>
 <p class="lead">The ideas behind the library in plain words, so you know what it does to your agent before you add it.</p>
 <p>This page explains the few ideas that Call4Agents is built on. With them, you can tell what will happen
 to any action, in any crash. Each idea links to the code that does it.</p>
-<h2>The problem in one picture</h2>
+<h2 id="the-problem-in-one-picture">The problem in one picture</h2>
 <p>An agent decides to act, and a tool sends the email, charges the card or books the room. Then the process
 dies before the framework saves that the tool ran. The framework resumes from its last save, and the tool
 runs again. This is called <em>at-least-once</em> execution. It is the normal behaviour of durable agent frameworks,
 not a bug in them. For reading data it is fine. For a payment, it means two payments.</p>
 <p>Call4Agents keeps its own small record of each action, outside the framework's saved state. The tool's next
 call reads that record before it does anything.</p>
-<h2>The run</h2>
+<h2 id="the-run">The run</h2>
 <p>Every action belongs to a <strong>run</strong>: <code>with c4a.run("thread-42"):</code>. Use the id your framework resumes with, such
 as a LangGraph thread id, a Pydantic AI conversation id or a session id. A resumed run then finds its own
 record. The framework adapters find this id for you.</p>
-<h2>The action and its key</h2>
+<h2 id="the-action-and-its-key">The action and its key</h2>
 <p><code>@c4a.effect</code> marks a function that changes the outside world. One call of it is one <strong>action</strong>. An action
 is named by its key: the run, the tool's name (module + function) and the exact arguments, written in one
 stable text form. Two calls with the same key are the same action. Two calls with a different amount are two
 different actions.</p>
 <p>If you really want a second identical action (a second email with the same text), give it its own name:
 <code>send_email("bob", "hi", c4a_key="second")</code>.</p>
-<h2>The record: intent first, result after</h2>
+<h2 id="the-record-intent-first-result-after">The record: intent first, result after</h2>
 <p>For each action the record gets two rows. The rows are only ever added, never changed or deleted.</p>
 <ol>
 <li><strong>intent</strong>: written <em>before</em> the function runs. Only one caller can write it, because the database
@@ -83,7 +83,7 @@ different actions.</p>
 </tr>
 </tbody>
 </table></div>
-<h2>In doubt, and the three answers</h2>
+<h2 id="in-doubt-and-the-three-answers">In doubt, and the three answers</h2>
 <p>An intent without a result means that the process died, or the function raised, while the action ran. The
 action may have happened, or it may not. Running it again could pay twice. Not running it could lose the
 payment. So by default the kit does neither: it raises <code>EffectInDoubt</code>, and a person or a check decides.</p>
@@ -133,7 +133,7 @@ Versions before this rule (up to 0.7.1) asked too early: see the CHANGELOG, Fix 
 - <code>idempotent_for=SECONDS</code>: the outside API removes duplicate requests that carry the same key (Stripe keeps
   keys for 24 hours). The function sends <code>c4a.idempotency_key()</code>, and an action in doubt is resent with the
   same key. It is the API, not luck, that prevents the second charge. After that time, the action stays in doubt.</p>
-<h2>A "yes" bound to the exact arguments</h2>
+<h2 id="a-yes-bound-to-the-exact-arguments">A "yes" bound to the exact arguments</h2>
 <p><code>@c4a.effect(approval=True)</code> runs only after <code>c4a.approve(tool, **args)</code> has recorded a "yes" for exactly
 those arguments.</p>
 <ul>
@@ -142,7 +142,8 @@ those arguments.</p>
 <li><strong>One yes, one action.</strong> The "yes" is spent by one action. A retry or resume of that same action reuses
   it. A deliberate second action needs a new "yes".</li>
 <li><strong>A "no" wins.</strong> <code>c4a.deny(tool, **args)</code> cancels the earlier "yes" answers for those arguments, also for an
-  action that is in doubt.</li>
+  action that is in doubt. It works on the library's own "yes" (<code>approval=True</code>). If your framework asks the person,
+  use <code>c4a.stop(run_id)</code>.</li>
 <li>Spending the "yes" and writing the intent happen in <strong>one database transaction</strong>. Eight callers racing on
   one "yes": exactly one runs.</li>
 <li><strong>A yes can expire (0.8).</strong> <code>c4a.approve(tool, ttl=600, **args)</code>: after 10 minutes it no longer starts a new
@@ -150,20 +151,20 @@ those arguments.</p>
 <li><strong>A yes can be bound to the tool's version (0.8).</strong> With <code>@c4a.effect(approval=True, version="2")</code>, a yes given
   for version 1 (or for no version) does not run version 2.</li>
 </ul>
-<h2>Ordered runs (0.8, opt-in)</h2>
+<h2 id="ordered-runs-08-opt-in">Ordered runs (0.8, opt-in)</h2>
 <p><code>with c4a.run("order-A-1", ordered=True):</code> starts no new action while an earlier action of the same run is
 uncertain (in doubt, still running, or a late result nobody checked). The new action raises <code>OrderRefused</code> (an
 <code>EffectInDoubt</code> whose <code>tool</code> is the earlier action and whose <code>refused_tool</code> is the new one), and nothing runs.
 Resolving the earlier action (<code>call4agents resolve</code>, or <code>reconcile=</code> on its retry) lets the run go on. The flag is
 stored in the run: once an ordered caller has tried an action, every other caller of the run (another process,
 worker or adapter) is ordered too, even without the flag, and <code>ordered=False</code> on that run raises <code>RunIsOrdered</code>. This is for a loop that might swallow <code>EffectInDoubt</code> and carry on
-(see <a href="https://github.com/salahmakboul/call4agents/blob/main/docs/MULTI_STEP.md">MULTI_STEP.md</a>).</p>
-<h2>Waiting for a person (tickets, experimental)</h2>
+(see <a href="https://salahmakboul.github.io/call4agents/docs/multi-step/">MULTI_STEP.md</a>).</p>
+<h2 id="waiting-for-a-person-tickets-experimental">Waiting for a person (tickets, experimental)</h2>
 <p>When a person decides later, perhaps in another process, <code>c4a.pause(tool, **args)</code> returns a ticket. You show
 the ticket next to the call. <code>c4a.decide(ticket, "approve" | "deny", by=...)</code> turns it into a "yes" or a "no",
 only for the arguments the ticket was issued for. The ticket holds no arguments, so nothing a client sends back
 can change them. A ticket expires (its <code>ttl</code>) and is decided only once.</p>
-<h2>What the kit cannot know</h2>
+<h2 id="what-the-kit-cannot-know">What the kit cannot know</h2>
 <ul>
 <li>If your <code>reconcile=</code> lies (answers <code>None</code> although the payment happened), the action runs twice. The kit
   trusts the answer you give it.</li>

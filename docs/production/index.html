@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="https://salahmakboul.github.io/call4agents/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://salahmakboul.github.io/call4agents/assets/site.css">
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Running Call4Agents in production", "description": "This page says what the kit guarantees in a real product, what it costs, how to run it, and what is still not proven. The numbers below were measured on...", "url": "https://salahmakboul.github.io/call4agents/docs/production/", "dateModified": "2026-12-01", "inLanguage": "en", "author": {"@type": "Person", "name": "Salah Eddine Makboul"}, "about": "Making AI agent tool calls safe to retry", "isPartOf": {"@type": "WebSite", "url": "https://salahmakboul.github.io/call4agents/"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://salahmakboul.github.io/call4agents/"}, {"@type": "ListItem", "position": 2, "name": "Docs", "item": "https://salahmakboul.github.io/call4agents/docs/"}, {"@type": "ListItem", "position": 3, "name": "Running Call4Agents in production", "item": "https://salahmakboul.github.io/call4agents/docs/production/"}]}]</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Running Call4Agents in production", "description": "This page says what the kit guarantees in a real product, what it costs, how to run it, and what is still not proven. The numbers below were measured on...", "url": "https://salahmakboul.github.io/call4agents/docs/production/", "dateModified": "2026-12-30", "inLanguage": "en", "author": {"@type": "Person", "name": "Salah Eddine Makboul"}, "about": "Making AI agent tool calls safe to retry", "isPartOf": {"@type": "WebSite", "url": "https://salahmakboul.github.io/call4agents/"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://salahmakboul.github.io/call4agents/"}, {"@type": "ListItem", "position": 2, "name": "Docs", "item": "https://salahmakboul.github.io/call4agents/docs/"}, {"@type": "ListItem", "position": 3, "name": "Running Call4Agents in production", "item": "https://salahmakboul.github.io/call4agents/docs/production/"}]}]</script>
 </head>
 <body>
 <header class="container">
@@ -30,12 +30,12 @@
 </header>
 <main class="container">
 <nav aria-label="breadcrumb" class="crumbs"><ul><li><a href="https://salahmakboul.github.io/call4agents/">Home</a></li><li><a href="https://salahmakboul.github.io/call4agents/docs/">Docs</a></li><li>Running Call4Agents in production</li></ul></nav>
-<article class="doc"><h1>Running Call4Agents in production</h1>
+<article class="doc"><h1 id="running-call4agents-in-production">Running Call4Agents in production</h1>
 <p class="lead">What to check before you use it in production: where the record lives, backups and several machines.</p>
 <p>This page says what the kit guarantees in a real product, what it costs, how to run it, and what is
 still not proven. The numbers below were measured on one Windows 10 machine (Python 3.12, local SSD).
 You can reproduce them with the commands shown. They will differ on your hardware.</p>
-<h2>What it costs</h2>
+<h2 id="what-it-costs">What it costs</h2>
 <p><code>python -m tests.bench_c4a 2000</code>:</p>
 <div class="table-wrap"><table>
 <thead>
@@ -80,7 +80,7 @@ You can reproduce them with the commands shown. They will differ on your hardwar
 <p>If the action itself calls a network API (tens to hundreds of ms), the kit's 2 ms is small. If you
 call very cheap local functions thousands of times per second, it is not small. Decorate only the
 calls that change the outside world.</p>
-<h2>What the big test shows</h2>
+<h2 id="what-the-big-test-shows">What the big test shows</h2>
 <p>Run <code>python -m tests.bigtest_c4a</code>. It takes about 75 seconds, makes 0 LLM calls and uses no network
 outside this machine.</p>
 <p><strong>A. Chaos.</strong>
@@ -147,7 +147,7 @@ outside this machine.</p>
   the same test at a smaller size (<code>--quick</code>) on every change;
 - <strong>real payment providers:</strong> the API was a fake one;
 - <strong>power loss:</strong> not simulated. We rely on SQLite's full sync, and we did not test a power cut.</p>
-<h2>Running it</h2>
+<h2 id="running-it">Running it</h2>
 <p><strong>Where the record lives.</strong> The record is one SQLite file. Put it on a <strong>local disk</strong>, shared by every
 process on that machine that runs the same agents.
 - <strong>Network drives are refused,</strong> because SQLite's locking is not reliable there. On Windows: a network
@@ -165,7 +165,10 @@ call4agents resolve .c4a/ledger.sqlite 7b01de done     &quot;charge ch_123 exist
 call4agents verify  .c4a/ledger.sqlite                 # exit 1 on damage or on a late result
 </code></pre>
 <ul>
-<li><strong><code>not-done</code>:</strong> the next call runs the action again.</li>
+<li><strong><code>not-done</code>:</strong> the next call runs the action again. <strong>First stop the worker that started it.</strong> A worker that is only
+  paused (a sleeping machine, a frozen container) can wake up and still do the action, so it would happen twice. The
+  provider showing nothing does not prove that the worker is dead. If you can't be sure, send <code>c4a.idempotency_key()</code>
+  to a provider that checks it.</li>
 <li><strong><code>done</code>:</strong> the next call returns without running it.</li>
 <li><strong>Every resolution is a new row,</strong> stamped "operator", with your note.</li>
 <li><strong>A late result:</strong> if an action you marked <code>not-done</code> later returns after all, it is recorded as
@@ -185,7 +188,7 @@ approval is older than the change, remove the old secret.</p>
 arguments, <strong>in plain text</strong>. Treat it like your database: set access rights, back it up, and use
 <code>archive</code> for retention. The approval secret file (<code>.c4a/secret</code>) must not be readable by anyone who
 should not approve actions.</p>
-<h2>Errors you may see, and what they mean</h2>
+<h2 id="errors-you-may-see-and-what-they-mean">Errors you may see, and what they mean</h2>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -237,7 +240,7 @@ should not approve actions.</p>
 </tr>
 </tbody>
 </table></div>
-<h2>Platforms</h2>
+<h2 id="platforms">Platforms</h2>
 <p>The systems and Python versions tested on every change are listed at the top of the
 <a href="https://github.com/salahmakboul/call4agents/blob/main/README.md#call4agents">README</a>. They come from the continuous tests in <code>.github/workflows/tests.yml</code>. Anything not
 listed there is not tested.</p>

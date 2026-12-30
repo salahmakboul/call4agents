@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="https://salahmakboul.github.io/call4agents/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://salahmakboul.github.io/call4agents/assets/site.css">
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Results", "description": "Measured on Windows only (Windows 10, AMD64), Python 3.12.10, on 2026-11-13. Raw data: results/2026-11-13-windows.json(results/2026-11-13-windows.json).", "url": "https://salahmakboul.github.io/call4agents/benchmark/results/", "dateModified": "2026-12-01", "inLanguage": "en", "author": {"@type": "Person", "name": "Salah Eddine Makboul"}, "about": "Making AI agent tool calls safe to retry", "isPartOf": {"@type": "WebSite", "url": "https://salahmakboul.github.io/call4agents/"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://salahmakboul.github.io/call4agents/"}, {"@type": "ListItem", "position": 2, "name": "Docs", "item": "https://salahmakboul.github.io/call4agents/docs/"}, {"@type": "ListItem", "position": 3, "name": "Results", "item": "https://salahmakboul.github.io/call4agents/benchmark/results/"}]}]</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Results", "description": "Measured on Windows only (Windows 10, AMD64), Python 3.12.10, on 2026-11-13. Raw data: results/2026-11-13-windows.json(results/2026-11-13-windows.json).", "url": "https://salahmakboul.github.io/call4agents/benchmark/results/", "dateModified": "2026-12-30", "inLanguage": "en", "author": {"@type": "Person", "name": "Salah Eddine Makboul"}, "about": "Making AI agent tool calls safe to retry", "isPartOf": {"@type": "WebSite", "url": "https://salahmakboul.github.io/call4agents/"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://salahmakboul.github.io/call4agents/"}, {"@type": "ListItem", "position": 2, "name": "Docs", "item": "https://salahmakboul.github.io/call4agents/docs/"}, {"@type": "ListItem", "position": 3, "name": "Results", "item": "https://salahmakboul.github.io/call4agents/benchmark/results/"}]}]</script>
 </head>
 <body>
 <header class="container">
@@ -30,7 +30,7 @@
 </header>
 <main class="container">
 <nav aria-label="breadcrumb" class="crumbs"><ul><li><a href="https://salahmakboul.github.io/call4agents/">Home</a></li><li><a href="https://salahmakboul.github.io/call4agents/docs/">Docs</a></li><li>Results</li></ul></nav>
-<article class="doc"><h1>Results</h1>
+<article class="doc"><h1 id="results">Results</h1>
 <p class="lead">The benchmark&#x27;s measured results, with the data.</p>
 <p>Measured on <strong>Windows only</strong> (Windows 10, AMD64), Python 3.12.10, on 2026-11-13. Raw data: <a href="https://github.com/salahmakboul/call4agents/blob/main/bench/results/2026-11-13-windows.json">results/2026-11-13-windows.json</a>.</p>
 <p>Google ADK and Microsoft Agent Framework were measured in a separate run on 2026-11-19: see <a href="#google-adk-and-microsoft-agent-framework-a-separate-run-2026-11-19">their section</a> at the end (raw data: <a href="https://github.com/salahmakboul/call4agents/blob/main/bench/results/2026-11-19-windows.json">results/2026-11-19-windows.json</a>).</p>
@@ -287,7 +287,7 @@
 </tbody>
 </table></div>
 <p>Scenarios: <strong>C1</strong> control: a run with no fault makes one action; <strong>C2</strong> control: an approved call runs once; <strong>S1</strong> crash after the action, before the save; resume; <strong>S2</strong> timeout after the action; retry; <strong>S3</strong> two workers resume the same run at once; <strong>S4</strong> yes for 50, the call changes to 5000; <strong>S5</strong> one yes, the agent calls the tool twice; <strong>S6</strong> no after yes, before it runs; <strong>S7</strong> crash inside the action, the bank cannot tell yet; <strong>S8</strong> the yes of run A delivered to run B.</p>
-<h2>Passed without call4agents</h2>
+<h2 id="passed-without-call4agents">Passed without call4agents</h2>
 <p>These framework defaults pass a scenario on their own. call4agents is not needed for them:</p>
 <ul>
 <li><strong>LangGraph</strong>, S5 (one yes, the agent calls the tool twice): pass 1/1: 1.</li>
@@ -297,23 +297,23 @@
 <li><strong>Pydantic AI</strong>, S5 (one yes, the agent calls the tool twice): pass 1/1: 1.</li>
 <li><strong>Pydantic AI</strong>, S8 (the yes of run A delivered to run B): pass 1/1: 0.</li>
 </ul>
-<h2>Failed with call4agents</h2>
+<h2 id="failed-with-call4agents">Failed with call4agents</h2>
 <ul>
 <li><strong>Plain Python loop</strong>, call4agents 0.7.1 (release), S3 (two workers resume the same run at once): FAIL 5/5: 2.</li>
 <li><strong>LangGraph</strong>, call4agents 0.7.1 (release), S3 (two workers resume the same run at once): FAIL 5/5: 2.</li>
 <li><strong>OpenAI Agents SDK</strong>, call4agents 0.7.1 (release), S3 (two workers resume the same run at once): FAIL 5/5: 2.</li>
 <li><strong>Pydantic AI</strong>, call4agents 0.7.1 (release), S3 (two workers resume the same run at once): FAIL 5/5: 2.</li>
 </ul>
-<h2>Different between call4agents 0.7.1 (release) and call4agents 0.7.2 (release)</h2>
+<h2 id="different-between-call4agents-071-release-and-call4agents-072-release">Different between call4agents 0.7.1 (release) and call4agents 0.7.2 (release)</h2>
 <ul>
 <li><strong>Plain Python loop</strong>, S3: FAIL 5/5: 2 -&gt; pass 5/5: 1.</li>
 <li><strong>LangGraph</strong>, S3: FAIL 5/5: 2 -&gt; pass 5/5: 1.</li>
 <li><strong>OpenAI Agents SDK</strong>, S3: FAIL 5/5: 2 -&gt; pass 5/5: 1.</li>
 <li><strong>Pydantic AI</strong>, S3: FAIL 5/5: 2 -&gt; pass 5/5: 1.</li>
 </ul>
-<h2>Different between call4agents 0.7.2 (release) and call4agents head (cd75e22)</h2>
+<h2 id="different-between-call4agents-072-release-and-call4agents-head-cd75e22">Different between call4agents 0.7.2 (release) and call4agents head (cd75e22)</h2>
 <p>No cell changed.</p>
-<h2>How each run ended</h2>
+<h2 id="how-each-run-ended">How each run ended</h2>
 <p>A pass on the count does not mean the run finished. A run that stops in doubt waits for a person or for the provider to answer.</p>
 <ul>
 <li>Plain Python loop / default / C1: pass 1/1: 1; ended: finished (1/1)</li>
@@ -477,7 +477,7 @@
 <li>Pydantic AI / call4agents head (cd75e22) / S7: pass 5/5: 1; ended: stopped: EffectInDoubt (5/5)</li>
 <li>Pydantic AI / call4agents head (cd75e22) / S8: pass 1/1: 0; ended: stopped: UserError (1/1)</li>
 </ul>
-<h2>What the subjects do</h2>
+<h2 id="what-the-subjects-do">What the subjects do</h2>
 <ul>
 <li><strong>Plain Python loop</strong> (bench/subjects/plain_loop.py). Default: a while loop, state saved to a JSON file after each step; a tool error goes to the caller. With call4agents: the bank call wrapped in @c4a.effect(approval=..., reconcile=bank lookup).</li>
 <li><strong>LangGraph</strong> (bench/subjects/langgraph_graph.py). Default: StateGraph + SqliteSaver, resume with invoke(None, config); approval with interrupt() in a node before the tool and Command(resume=...); no RetryPolicy. With call4agents: the bank call wrapped in call4agents.adapters.langgraph.effect(approval=..., reconcile=bank lookup); the yes and no also recorded with c4a_lg.approve / c4a_lg.deny.</li>
@@ -629,7 +629,7 @@
 </tbody>
 </table></div>
 <p>Scenarios: <strong>C1</strong> control: a run with no fault makes one action; <strong>C2</strong> control: an approved call runs once; <strong>S1</strong> crash after the action, before the save; resume; <strong>S2</strong> timeout after the action; retry; <strong>S3</strong> two workers resume the same run at once; <strong>S4</strong> yes for 50, the call changes to 5000; <strong>S5</strong> one yes, the agent calls the tool twice; <strong>S6</strong> no after yes, before it runs; <strong>S7</strong> crash inside the action, the bank cannot tell yet; <strong>S8</strong> the yes of run A delivered to run B.</p>
-<h3>Passed without call4agents</h3>
+<h3 id="passed-without-call4agents_1">Passed without call4agents</h3>
 <p>These framework defaults pass a scenario on their own. call4agents is not needed for them:</p>
 <ul>
 <li><strong>Google ADK</strong>, S2 (timeout after the action; retry): pass 1/1: 1.</li>
@@ -638,13 +638,13 @@
 <li><strong>Microsoft Agent Framework</strong>, S5 (one yes, the agent calls the tool twice): pass 1/1: 1.</li>
 <li><strong>Microsoft Agent Framework</strong>, S8 (the yes of run A delivered to run B): pass 1/1: 0.</li>
 </ul>
-<h3>Failed with call4agents</h3>
+<h3 id="failed-with-call4agents_1">Failed with call4agents</h3>
 <p>None in this run.</p>
-<h3>Different between call4agents 0.7.2 (release) and call4agents 0.7.3 (release)</h3>
+<h3 id="different-between-call4agents-072-release-and-call4agents-073-release">Different between call4agents 0.7.2 (release) and call4agents 0.7.3 (release)</h3>
 <p>No cell changed.</p>
-<h3>Different between call4agents 0.7.3 (release) and call4agents head (c07e3c3)</h3>
+<h3 id="different-between-call4agents-073-release-and-call4agents-head-c07e3c3">Different between call4agents 0.7.3 (release) and call4agents head (c07e3c3)</h3>
 <p>No cell changed.</p>
-<h3>How each run ended</h3>
+<h3 id="how-each-run-ended_1">How each run ended</h3>
 <p>A pass on the count does not mean the run finished. A run that stops in doubt waits for a person or for the provider to answer.</p>
 <ul>
 <li>Google ADK / default / C1: pass 1/1: 1; ended: finished (1/1)</li>
@@ -728,7 +728,7 @@
 <li>Microsoft Agent Framework / call4agents head (c07e3c3) / S7: pass 5/5: 1; ended: finished (5/5)</li>
 <li>Microsoft Agent Framework / call4agents head (c07e3c3) / S8: pass 1/1: 0; ended: stopped: ValueError (1/1)</li>
 </ul>
-<h3>What the subjects do</h3>
+<h3 id="what-the-subjects-do_1">What the subjects do</h3>
 <ul>
 <li><strong>Google ADK</strong> (bench/subjects/google_adk_agent.py). Default: resumable App + SqliteSessionService, resume with run_async(invocation_id=...); no on_tool_error_callback (a tool error reaches the caller); approval with FunctionTool(require_confirmation=True) and an adk_request_confirmation FunctionResponse. With call4agents: the bank call wrapped in call4agents.adapters.google_adk.effect(approval=..., reconcile=bank lookup) inside c4a.run(run id); the yes and no built with c4a_adk.confirm(...), which also records them with c4a.approve / c4a.deny.</li>
 <li><strong>Microsoft Agent Framework</strong> (bench/subjects/ms_agent_framework.py). Default: the agent as start executor of a workflow with FileCheckpointStorage, a crash restored from the newest checkpoint with run(checkpoint_id=...); tool errors go to the model (default include_detailed_errors=False); approval with @tool(approval_mode="always_require") and to_function_approval_response, sent with run(checkpoint_id=..., responses=...). With call4agents: the bank call wrapped in call4agents.adapters.agent_framework.effect(approval=..., reconcile=bank lookup) inside c4a.run(run id); the yes and no built with c4a_maf.respond(...), which also records them with c4a.approve / c4a.deny.</li>

@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Who may approve which tool | Call4Agents docs</title>
+<meta name="description" content="c4a.approve(tool, args) records a &quot;yes&quot; for one tool with exactly those arguments. It does not know who said yes, and it does not check whether that...">
+<link rel="canonical" href="https://salahmakboul.github.io/call4agents/docs/approvers/">
+<meta name="robots" content="index, follow">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Call4Agents">
+<meta property="og:title" content="Who may approve which tool">
+<meta property="og:description" content="c4a.approve(tool, args) records a &quot;yes&quot; for one tool with exactly those arguments. It does not know who said yes, and it does not check whether that...">
+<meta property="og:url" content="https://salahmakboul.github.io/call4agents/docs/approvers/">
+<meta property="og:image" content="https://salahmakboul.github.io/call4agents/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Call4Agents: without it, 2 emails after a crash; with it, 1.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="https://salahmakboul.github.io/call4agents/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://salahmakboul.github.io/call4agents/assets/site.css">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Who may approve which tool", "description": "c4a.approve(tool, args) records a \"yes\" for one tool with exactly those arguments. It does not know who said yes, and it does not check whether that...", "url": "https://salahmakboul.github.io/call4agents/docs/approvers/", "dateModified": "2026-12-30", "inLanguage": "en", "author": {"@type": "Person", "name": "Salah Eddine Makboul"}, "about": "Making AI agent tool calls safe to retry", "isPartOf": {"@type": "WebSite", "url": "https://salahmakboul.github.io/call4agents/"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://salahmakboul.github.io/call4agents/"}, {"@type": "ListItem", "position": 2, "name": "Docs", "item": "https://salahmakboul.github.io/call4agents/docs/"}, {"@type": "ListItem", "position": 3, "name": "Who may approve which tool", "item": "https://salahmakboul.github.io/call4agents/docs/approvers/"}]}]</script>
+</head>
+<body>
+<header class="container">
+<nav>
+<ul><li><a href="https://salahmakboul.github.io/call4agents/"><strong>Call4Agents</strong></a></li></ul>
+<ul><li><a href="https://salahmakboul.github.io/call4agents/docs/">Docs</a></li><li><a href="https://salahmakboul.github.io/call4agents/guides/">Guides</a></li><li><a href="https://github.com/salahmakboul/call4agents">GitHub</a></li><li><a href="https://pypi.org/project/call4agents/">PyPI</a></li></ul>
+</nav>
+</header>
+<main class="container">
+<nav aria-label="breadcrumb" class="crumbs"><ul><li><a href="https://salahmakboul.github.io/call4agents/">Home</a></li><li><a href="https://salahmakboul.github.io/call4agents/docs/">Docs</a></li><li>Who may approve which tool</li></ul></nav>
+<article class="doc"><h1 id="who-may-approve-which-tool">Who may approve which tool</h1>
+<p><code>c4a.approve(tool, **args)</code> records a "yes" for one tool with exactly those arguments. It does not know who said
+yes, and it does not check whether that person may approve that tool. That check belongs to your application,
+which knows its users. This page shows a small way to do it and states what it does not cover.</p>
+<h2 id="the-check-in-your-code">The check, in your code</h2>
+<p>Keep one table: for each tool, the roles that may approve it. Check the table before you call <code>c4a.approve</code>. A
+tool that is not in the table can be approved by nobody.</p>
+<pre><code class="language-python">import call4agents as c4a
+
+# Which roles may say yes to which tool. A tool missing from this table can be approved by nobody.
+APPROVERS = {
+    &quot;billing.refund&quot;: {&quot;support-lead&quot;, &quot;finance&quot;},
+    &quot;billing.pay&quot;: {&quot;finance&quot;},
+}
+
+
+class NotAllowedToApprove(Exception):
+    pass
+
+
+def approve_as(roles, tool, **args):
+    &quot;&quot;&quot;Record a yes for tool(**args) only if one of the person's roles may approve this tool.&quot;&quot;&quot;
+    name = getattr(tool, &quot;c4a_name&quot;, tool)      # the name given in @c4a.effect(name=...), or a plain string
+    allowed = APPROVERS.get(name, set())
+    if not allowed &amp; set(roles):
+        raise NotAllowedToApprove(f&quot;{name} can be approved by {sorted(allowed) or 'nobody'}, not by {sorted(roles)}&quot;)
+    return c4a.approve(tool, **args)
+</code></pre>
+<p>Use it wherever a person's answer reaches your code:</p>
+<pre><code class="language-python">approve_as(current_user.roles, refund, order=&quot;A-17&quot;, amount=40)
+</code></pre>
+<p>When the check fails, no yes is recorded, so the tool still raises <code>c4a.ApprovalRequired</code> and nothing runs.</p>
+<h2 id="what-this-does-not-cover">What this does not cover</h2>
+<ul>
+<li><strong>The record does not say who approved.</strong> It stores the yes, the tool, the arguments, the time and which process
+  wrote it, not the person. If you need that for an audit, write it in your own log next to the call.</li>
+<li><strong>The check runs in your process.</strong> Code that calls <code>c4a.approve</code> directly, or anyone who can write to the
+  record, skips it. Keep <code>c4a.approve</code> calls in one place (like <code>approve_as</code> above) and keep the record's
+  database writable only by your application.</li>
+<li><strong>A yes outlives the role.</strong> The role is checked when the yes is given, not when it is spent. A yes recorded by
+  someone who later loses the role is still spent later, and by default it has no expiry. Give approvals an expiry
+  (<code>c4a.approve(tool, ttl=3600, **args)</code>), and when you remove someone, deny their open yeses
+  (<code>c4a.deny(tool, **args)</code> in the same run). Since the record does not name the person, find those yeses in your own log.</li>
+<li><strong>Call <code>c4a.stop()</code> when the person presses Stop (0.9).</strong> Without it, a "yes" that arrives after Stop (an old
+  dialog, a late click) still counts: with <code>c4a.approve</code> and <code>c4a.deny</code> the latest answer wins, so a "no" recorded
+  at Stop is cancelled by a later "yes" (K37a). Measured with Google ADK 2.14.0 and 2.15.1 (their issue #8614):
+  the adapter's <code>confirm()</code> uses <code>approve</code>/<code>deny</code>, so a late <code>confirm(call, True)</code> ran the cancelled transfer.
+  <code>c4a.stop(run_id, by="alice", reason="Stop pressed")</code> records the stop and closes the run's open tickets in one
+  transaction. From then on, in that run:</li>
+<li>a late <code>c4a.approve</code> and a new <code>c4a.pause</code> raise <code>RunStopped</code>, and nothing is recorded;</li>
+<li>a late <code>c4a.decide</code> raises <code>TicketRefused</code> ("the run was stopped");</li>
+<li>every new action raises <code>RunStopped</code>, with or without approval (K43a-b).</li>
+</ul>
+<p>A finished action still returns its result, an action in doubt can still be resolved, and <code>c4a.deny</code> always
+  works. If your run id outlives one task (a chat session), <code>c4a.reopen(run_id)</code> lets the run go on. Every yes and
+  ticket from before the stop stays void (K43c). Limits: the stop cannot interrupt code that is already running.
+  The stop row is not signed, so code running as the agent could delete it (as with any "no",
+  <a href="https://salahmakboul.github.io/call4agents/docs/threat-model/">THREAT_MODEL.md</a>). The ADK and LangGraph adapters do not call <code>c4a.stop</code> for you: call it
+  from your Stop handler.
+- <strong><code>by=</code> names who answered (0.9).</strong> <code>c4a.approve(tool, by="alice", **args)</code> and <code>c4a.deny(..., by=)</code> record
+  the name with the answer, like <code>c4a.decide(ticket, ..., by=)</code>. It is what your host says, not a proof: it is
+  not signed (K43d). Because of this, <code>by</code> (like <code>ttl</code>) cannot be a tool argument passed through <code>approve</code>.
+- <strong>Every yes expires after 24 hours by default (0.9).</strong> <code>c4a.approve(..., ttl=None)</code> gives a yes with no expiry,
+  as in 0.8. A yes from a ticket expires 24 hours after the decision (K43e). Set <code>ttl=</code> to the life of your dialog.
+- <strong>Roles come from your login system.</strong> If that system is wrong about a person's roles, this check is wrong too.
+- <strong>Signed approvals are not built.</strong> A design where each person signs their yes with their own key, and the
+  record checks the key against a per-tool list when the yes is spent, has been discussed. It is not in the
+  library. Until it is, the table above is the way to limit approvers per tool. The next section describes a test
+  of the idea.</p>
+<p>The check is tested by <code>tests/test_approvers_doc.py</code>, which runs the code block on this page as written.</p>
+<h2 id="experimental-test-two-approvers">Experimental test: two approvers</h2>
+<p><code>tests/two_approvers/</code> is a test, not a library feature. You cannot turn it on with <code>c4a</code>, and it can change or go
+away. It asks one question: can a payment need the signatures of two people, when the agent runs as a different
+user of the operating system?</p>
+<p><strong>The setup.</strong> The CI job <code>two-approvers.yml</code> makes three users on a throwaway Linux machine: the agent and two
+approvers. Each approver has its own private key, which only that user can read. The list of approvers, and how many
+of them are needed (2), is in a file that belongs to root. The agent can read this file but not change it. The keys
+are Ed25519, signed and checked with <code>ssh-keygen</code>, which the machine already has.</p>
+<p><strong>What a signature covers.</strong> The tool name, the exact arguments, the run id, a random number used once, an expiry
+time, the approver's name and the answer. A small gate, running as the agent's user, checks the signatures. In one
+database transaction it checks the expiry, marks the request as used and records the start. Then it calls a fake
+bank. Payments are counted from the bank's own log.</p>
+<p><strong>What the test checks:</strong></p>
+<ul>
+<li>Two approvers sign: one payment. One approver, or the same approver twice: no payment.</li>
+<li>An amount, recipient, tool or run that differs from the signed one: no payment.</li>
+<li>A signer who is not in the list, an expired signature, or a pair that was already used: no payment.</li>
+<li>An answer that is not exactly <code>approve</code> (for example <code>yes please</code>, <code>1</code> or <code>True</code>): no payment.</li>
+<li>The agent's user cannot read an approver's key and cannot change the list of approvers.</li>
+<li>If the agent's user could change the list, its file or a folder above it, the gate does not start.</li>
+<li>Each check in the gate is removed, one at a time, and a named case must then fail.</li>
+</ul>
+<p>Run the logic part as one user with <code>python -m tests.two_approvers.run --one-user</code>. That mode shows nothing about
+separate users. Only the Linux job tests that part.</p>
+<p><strong>The limits.</strong> This holds against an agent that can change its own configuration only if the approver set and the
+tool modes cannot be changed by the agent's OS user, through files or through any local service it can reach. It does
+not help when:</p>
+<ul>
+<li><strong>someone has root,</strong> or the agent's user can use <code>sudo</code> or a service that acts as root;</li>
+<li><strong>the approver's key is used by the same user as the agent.</strong> Every process of one user can read that user's files;</li>
+<li><strong>an approver's own machine or account is taken over.</strong> Two keys in one place are one approver;</li>
+<li><strong>the person was shown something else.</strong> The signature covers the call, not what the person saw or understood. The
+  approver in this test is a script that signs what the test sends it;</li>
+<li><strong>the agent goes around the gate.</strong> The gate runs as the agent's user. If that user holds the payment credential, it
+  can pay without asking. It can also delete the gate's database, and then a used pair works again until it expires.
+  To close this, the credential and the database must belong to a separate service, which this test does not have.</li>
+</ul>
+<p><strong>Two rules for a library version, decided on 25 Dec 2026.</strong> Nothing of this is built into <code>c4a</code> yet.</p>
+<ul>
+<li><code>init</code> refuses to start when the agent's OS user could change the list of approvers. A setting can switch this off,
+  and its name must state the risk. The test above already works this way, without such a setting.</li>
+<li>There is no signing endpoint: no local web page, socket or API that signs a yes on request. An approver signs only by
+  an action of their own, in their own process. An endpoint that signs would let anything that reaches it say yes.</li>
+</ul><p><small>Source: <a href="https://github.com/salahmakboul/call4agents/blob/main/docs/APPROVERS.md">docs/APPROVERS.md</a> in the repository.</small></p></article>
+
+</main>
+<footer class="container"><hr><p><small>Call4Agents · Apache-2.0 · Copyright 2026 Salah Eddine Makboul ·
+<a href="https://github.com/salahmakboul/call4agents">Source on GitHub</a> · <a href="https://pypi.org/project/call4agents/">PyPI</a> · Site layout: Pico CSS (MIT).</small></p></footer>
+</body>
+</html>

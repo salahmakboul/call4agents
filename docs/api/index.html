@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="https://salahmakboul.github.io/call4agents/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://salahmakboul.github.io/call4agents/assets/site.css">
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "API reference", "description": "This page is generated from the code by python docs/makeapi.py. Do not edit it by hand; CI fails if it is out of date. Import the package as import...", "url": "https://salahmakboul.github.io/call4agents/docs/api/", "dateModified": "2026-12-01", "inLanguage": "en", "author": {"@type": "Person", "name": "Salah Eddine Makboul"}, "about": "Making AI agent tool calls safe to retry", "isPartOf": {"@type": "WebSite", "url": "https://salahmakboul.github.io/call4agents/"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://salahmakboul.github.io/call4agents/"}, {"@type": "ListItem", "position": 2, "name": "Docs", "item": "https://salahmakboul.github.io/call4agents/docs/"}, {"@type": "ListItem", "position": 3, "name": "API reference", "item": "https://salahmakboul.github.io/call4agents/docs/api/"}]}]</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "API reference", "description": "This page is generated from the code by python docs/makeapi.py. Do not edit it by hand; CI fails if it is out of date. Import the package as import...", "url": "https://salahmakboul.github.io/call4agents/docs/api/", "dateModified": "2026-12-30", "inLanguage": "en", "author": {"@type": "Person", "name": "Salah Eddine Makboul"}, "about": "Making AI agent tool calls safe to retry", "isPartOf": {"@type": "WebSite", "url": "https://salahmakboul.github.io/call4agents/"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://salahmakboul.github.io/call4agents/"}, {"@type": "ListItem", "position": 2, "name": "Docs", "item": "https://salahmakboul.github.io/call4agents/docs/"}, {"@type": "ListItem", "position": 3, "name": "API reference", "item": "https://salahmakboul.github.io/call4agents/docs/api/"}]}]</script>
 </head>
 <body>
 <header class="container">
@@ -30,13 +30,13 @@
 </header>
 <main class="container">
 <nav aria-label="breadcrumb" class="crumbs"><ul><li><a href="https://salahmakboul.github.io/call4agents/">Home</a></li><li><a href="https://salahmakboul.github.io/call4agents/docs/">Docs</a></li><li>API reference</li></ul></nav>
-<article class="doc"><h1>API reference</h1>
+<article class="doc"><h1 id="api-reference">API reference</h1>
 <p class="lead">Every function and its options, generated from the code so the page cannot drift from it.</p>
 <p>This page is generated from the code by <code>python docs/make_api.py</code>. Do not edit it by hand; CI fails if
 it is out of date. Import the package as <code>import call4agents as c4a</code>.</p>
-<h2>Stable</h2>
+<h2 id="stable">Stable</h2>
 <p>Covered by the 1.0 promise (see PLAN_1_0.md).</p>
-<h3><code>init</code></h3>
+<h3 id="init"><code>init</code></h3>
 <pre><code class="language-python">init(path: str = '.c4a/ledger.sqlite', secret: Optional[bytes] = None, replay_from: Optional[str] = None, old_secrets: Optional[list] = None, allow_network_drive: bool = False) -&gt; call4agents.ledger.Ledger
 </code></pre>
 <p>Open (or create) the run record and the approval secret. Call it once, before any action.</p>
@@ -46,7 +46,7 @@ replay_from: a recorded run record. Model calls and effects then come from it (o
 old_secrets: secrets you rotated away from; approvals they signed still count (C4A_OLD_SECRETS works too).
 path "postgresql://...": one run record shared by several machines (needs call4agents[postgres] and the
 same secret on every machine).</p>
-<h3><code>run</code></h3>
+<h3 id="run"><code>run</code></h3>
 <pre><code class="language-python">run(run_id: str, *, ordered: Optional[bool] = None)
 </code></pre>
 <p><code>with c4a.run("thread-42"):</code> - every action and approval inside belongs to this run. Use the id your
@@ -62,8 +62,8 @@ the run as ordered, in the same transaction, and from then on EVERY action of th
 caller (process, worker, adapter) that left the flag out. ordered=False on a run the record marks as ordered
 raises RunIsOrdered (nothing runs, nothing is recorded): an ordered run cannot be made unordered. Leaving the
 flag out (None) follows the record. A nested <code>with c4a.run(same id)</code> keeps the outer flag.</p>
-<h3><code>effect</code></h3>
-<pre><code class="language-python">effect(fn: Optional[Callable] = None, *, approval: bool = False, name: Optional[str] = None, reconcile: Optional[Callable[..., Any]] = None, key: Optional[Callable[..., str]] = None, wait: float = 2.0, idempotent_for: Optional[float] = None, retry_on: tuple = (), exclude: tuple = (), undo: Optional[Callable[..., Any]] = None, retries: int = 0, backoff: float = 0.5, limit: Optional[ForwardRef('Limit')] = None, rules: Any = None, lease: float = 600.0, version: Optional[str] = None)
+<h3 id="effect"><code>effect</code></h3>
+<pre><code class="language-python">effect(fn: Optional[Callable] = None, *, approval: bool = False, name: Optional[str] = None, reconcile: Optional[Callable[..., Any]] = None, key: Optional[Callable[..., str]] = None, wait: float = 2.0, idempotent_for: Optional[float] = None, retry_on: tuple = (), exclude: tuple = (), undo: Optional[Callable[..., Any]] = None, retries: int = 0, backoff: float = 0.5, limit: Optional[ForwardRef('Limit')] = None, rules: Any = None, lease: float = 600.0, version: Optional[str] = None, request: bool = False, same: Optional[tuple] = None, unchanged: Optional[Callable[..., Any]] = None, settles: Optional[float] = None)
 </code></pre>
 <p>Mark a function that changes the outside world.</p>
 <ul>
@@ -83,10 +83,15 @@ flag out (None) follows the record. A nested <code>with c4a.run(same id)</code> 
 <li>approval=True: runs only if c4a.approve(...) recorded a "yes" for these exact arguments.
   One "yes" covers ONE action: a retry or resume of the same action reuses it, a deliberate
   second action (new c4a_key) needs a new "yes". c4a.deny(...) cancels earlier "yes" answers,
-  also for an action that is in doubt. Callers racing with a single "yes": one runs, the
-  others get ApprovalRequired (nothing runs twice).</li>
+  also for an action that is in doubt. A "no" after a used "yes" closes that action: a later
+  "yes" for the same call does not reopen it (to do it anyway, start a new action with a new
+  c4a_key and its own "yes"). Callers racing with a single "yes": one runs, the others get
+  ApprovalRequired (nothing runs twice).</li>
 <li>Explicit key: pass c4a_key="..." at call time, or key=lambda **args: ... here.
-  A deliberate second identical action uses a new key. Default: same run + tool + arguments.</li>
+  A deliberate second identical action uses a new key. Default: same run + tool + arguments.
+  Known limit (0.11.0, fix planned for a later release): the default key uses the exact values, so 1, 1.0
+  and "1" are three different calls and the body runs for each. A caller key (c4a_key= or
+  key=) compares numbers by value. Give one if callers may send a number in another form.</li>
 <li>Callers racing on the same effect: exactly one runs it; the others wait up to <code>wait</code>
   seconds for its result, then raise EffectInDoubt.</li>
 <li>idempotent_for=SECONDS: the function passes c4a.idempotency_key() to an outside API
@@ -120,12 +125,30 @@ flag out (None) follows the record. A nested <code>with c4a.run(same id)</code> 
   action's key: a finished action returns its recorded result under any version, and an action admitted under
   another version's yes and still in doubt is not continued by this one (ApprovalRequired; resolve it by hand).
   Without version= nothing changes, and 0.7 approvals keep working.</li>
+<li>request=True (experimental): the action is named by the id in <code>with c4a.request(id):</code> (plus the key, if you give
+  one: an order line, say), not by the run and the model's arguments. Without an active request: RequestMissing,
+  nothing runs. The run id is not part of the name, so ids must be unique in this record.</li>
+<li>same=("order_id", "amount") (experimental; needs request=True, key= or c4a_key=): the arguments that must stay
+  the same for a repeat. Another value there is a KeyConflict; the others (a free-text reason) may change.
+  Approvals are not loosened: a new attempt still needs a yes for its exact arguments.</li>
+<li>unchanged=fn (experimental): fn(**args) returns what the outside world looks like for this action (the order's
+  refunded total). It is recorded before the first attempt and read again before any later one; if it differs,
+  someone may have acted by hand: EffectInDoubt, nothing runs. After a person resolves the action as not done,
+  the next attempt runs. A small gap stays between this check and the action: only the provider can close it.</li>
+<li>settles=SECONDS (experimental; needs reconcile=): how long a request can still arrive after the call failed. For
+  that long, None from reconcile counts as "cannot tell yet": EffectInDoubt, nothing runs. It counts from the
+  attempt's error, or from its start if it left none (a crash), so set it to the longest attempt PLUS the longest
+  delay PLUS the clock skew between machines. A request that arrives even later is still paid twice; only a key
+  that the provider checks closes that (c4a.idempotency_key()).</li>
 </ul>
-<h3><code>approve</code></h3>
-<pre><code class="language-python">approve(tool: Any, *, ttl: Optional[float] = None, **args: Any) -&gt; str
+<h3 id="approve"><code>approve</code></h3>
+<pre><code class="language-python">approve(tool: Any, *, ttl: Optional[float] = 86400.0, by: str = '', **args: Any) -&gt; str
 </code></pre>
 <p>Record a "yes" for this tool with exactly these arguments (in the current run).</p>
-<p>ttl=SECONDS: after that long the yes no longer admits a NEW action (ApprovalRequired, nothing runs). ttl limits
+<p>by="alice": who said yes, as your login system names them. Recorded with the yes (and shown by <code>call4agents
+story</code>), NOT signed: it is what the host says, not a proof. <code>by</code> and <code>ttl</code> are therefore not tool arguments here.
+A stopped run (c4a.stop) refuses a new yes: RunStopped, nothing recorded.</p>
+<p>ttl=SECONDS (default 24 hours since 0.9; ttl=None for a yes that never expires): after that long the yes no longer admits a NEW action (ApprovalRequired, nothing runs). ttl limits
 when the yes is SPENT, not when the action happens: an action it already admitted keeps it, so it can still run
 or resume after the expiry (a resume returns the recorded result, stays in doubt, or reconciles, as without ttl),
 and the expiry never makes it run twice. The expiry time is signed with the yes and read in the transaction that
@@ -135,63 +158,76 @@ time.time() (with PostgreSQL too: the database clock is not used). If the two ma
 seconds, the yes lives S seconds longer or shorter; a clock set back makes an expired yes live again. No safety
 promise depends on the clock (a yes is still spent once, nothing runs twice). Keep clocks synchronized to well
 within ttl (docs/GUARANTEES.md, G2a).</p>
-<h3><code>deny</code></h3>
-<pre><code class="language-python">deny(tool: Any, **args: Any) -&gt; str
+<h3 id="deny"><code>deny</code></h3>
+<pre><code class="language-python">deny(tool: Any, *, by: str = '', **args: Any) -&gt; str
 </code></pre>
-<p>Record a "no" for this tool with exactly these arguments: earlier "yes" answers no longer count.</p>
-<h3><code>current_ledger</code></h3>
+<p>Record a "no" for this tool with exactly these arguments: earlier "yes" answers no longer count.
+Always allowed, also in a stopped run. by=: who said no (recorded, not signed), as for approve().</p>
+<h3 id="current_ledger"><code>current_ledger</code></h3>
 <pre><code class="language-python">current_ledger() -&gt; call4agents.ledger.Ledger
 </code></pre>
 <p>The record opened by c4a.init(). RuntimeError if init() was not called.</p>
-<h3><code>idempotency_key</code></h3>
+<h3 id="idempotency_key"><code>idempotency_key</code></h3>
 <pre><code class="language-python">idempotency_key() -&gt; str
 </code></pre>
 <p>Inside an @effect: the stable key of this effect - the same on every retry, resume or
 re-run of the same (run, tool, arguments). Send it to the outside API.</p>
-<h3><code>idempotency_headers</code></h3>
+<h3 id="idempotency_headers"><code>idempotency_headers</code></h3>
 <pre><code class="language-python">idempotency_headers(header: str = 'Idempotency-Key') -&gt; Dict[str, str]
 </code></pre>
 <p>{header: key} for HTTP APIs (Stripe/Adyen: Idempotency-Key; PayPal: PayPal-Request-Id).</p>
-<h3><code>ApprovalRequired</code></h3>
+<h3 id="approvalrequired"><code>ApprovalRequired</code></h3>
 <pre><code class="language-python">class ApprovalRequired(tool: str, args: Dict[str, Any], why: str = '') -&gt; None
 </code></pre>
 <p>The effect needs a "yes" for exactly these arguments, and none matches.</p>
-<h3><code>EffectInDoubt</code></h3>
+<h3 id="effectindoubt"><code>EffectInDoubt</code></h3>
 <pre><code class="language-python">class EffectInDoubt(tool: str, args: Dict[str, Any], why: str = 'crash during the effect') -&gt; None
 </code></pre>
 <p>The intent was recorded but no result: the process died DURING the effect.
 We cannot know if it happened, so we refuse to repeat it (no silent duplicate).</p>
-<h3><code>KeyConflict</code></h3>
+<h3 id="keyconflict"><code>KeyConflict</code></h3>
 <pre><code class="language-python">class KeyConflict(tool: str, name: str, recorded: Any, new: Dict[str, Any]) -&gt; None
 </code></pre>
 <p>A named action (c4a_key= or key=) was called again with arguments that mean something else.
 Nothing ran: an explicit key names ONE action, like an idempotency key at a payment API.</p>
-<h3><code>UNKNOWN</code></h3>
+<h3 id="unknown"><code>UNKNOWN</code></h3>
 <pre><code>UNKNOWN = c4a.UNKNOWN
 </code></pre>
 <p>What a reconcile function returns when the outside world cannot tell yet (a search that lags
 behind writes, a transaction still pending). Nothing is recorded, nothing runs, and the call stays
 in doubt: the next try asks reconcile again. Returning None would mean "it did not happen" and run
 the action once more, so None must only be returned when the provider can really confirm it.</p>
-<h2>Experimental</h2>
+<h2 id="experimental">Experimental</h2>
 <p>Works and is tested; the exact form may still change in a 1.x release.</p>
-<h3><code>pause</code></h3>
+<h3 id="attempt"><code>attempt</code></h3>
+<pre><code class="language-python">attempt() -&gt; int
+</code></pre>
+<p>Inside an @effect: the number of THIS attempt of the effect (1, 2, ...). It only grows: a new attempt is
+admitted only after the earlier one was closed (given up or resent), and it is never reused. Send it to a
+receiver that keeps the highest number it accepted for the idempotency key and refuses anything not higher:
+a fencing epoch. Then an owner that stalled past its lease and wakes up after a newer attempt ran is refused
+BY THE RECEIVER, which is the only place that can stop its payment (docs/GUARANTEES.md G1).
+The fence alone still accepts attempt N+1 after attempt N already paid. For a payment, the receiver also keeps
+the key's result and returns it instead of charging again (unique key + status), and it does both checks and
+the write in one transaction (SQLite BEGIN IMMEDIATE; Postgres INSERT ... ON CONFLICT DO UPDATE ... WHERE the
+stored epoch is lower). Tests L4 (fence) and L4k (key) in tests/test_lease_pause.py show each on its own.</p>
+<h3 id="pause"><code>pause</code></h3>
 <pre><code class="language-python">pause(tool: Any, *, ttl: float = 86400.0, **args: Any) -&gt; str
 </code></pre>
 <p>Experimental. Record that the current run waits for a person to decide on exactly this call, and
 return a ticket to show them with the call. Only c4a.decide(ticket, ...) turns it into a "yes" or "no",
 and only for these arguments: the ticket holds none, so nothing the client sends back can change them.</p>
-<h3><code>decide</code></h3>
+<h3 id="decide"><code>decide</code></h3>
 <pre><code class="language-python">decide(ticket: str, decision: str, *, by: str = '') -&gt; Dict[str, Any]
 </code></pre>
 <p>Experimental. "approve" or "deny" the call a ticket was issued for, recording who decided.
 Refused (TicketRefused) if this record did not issue the ticket, or it was changed, expired or already
 decided. Returns the run, tool and arguments that were decided.</p>
-<h3><code>TicketRefused</code></h3>
+<h3 id="ticketrefused"><code>TicketRefused</code></h3>
 <pre><code class="language-python">class TicketRefused
 </code></pre>
 <p>A decision came with a ticket this record did not issue, or one that was edited, expired or already used.</p>
-<h3><code>Limit</code></h3>
+<h3 id="limit"><code>Limit</code></h3>
 <pre><code class="language-python">class Limit(name: str, maximum: float, cost: Optional[Callable[..., float]] = None, per: Optional[float] = None) -&gt; None
 </code></pre>
 <p>A limit shared by every process that uses the same record (experimental).</p>
@@ -204,48 +240,82 @@ intent is written. The check and the hold are one transaction with the intent, s
 unit cannot both get it. The cost is given back only when the kit proves the action did not happen (an error in
 retry_on, or reconcile= saying so). An action in doubt keeps holding it. per=SECONDS counts only holds made in
 that window. Every process must use the same name, maximum and per: each checks its own.</p>
-<h3><code>LimitReached</code></h3>
+<h3 id="limitreached"><code>LimitReached</code></h3>
 <pre><code class="language-python">class LimitReached(name: str, used: float, cost: float, maximum: float) -&gt; None
 </code></pre>
 <p>A shared limit would be exceeded. Nothing ran and nothing was recorded (an approval stays unspent).</p>
-<h3><code>Rules</code></h3>
+<h3 id="rules"><code>Rules</code></h3>
 <pre><code class="language-python">class Rules(tools: 'Dict[str, Any]', source: 'str' = 'inline') -&gt; 'None'
 </code></pre>
 <p>Per-tool rules from a file or a dict. See the module docstring.</p>
-<h3><code>RuleRefused</code></h3>
+<h3 id="rulerefused"><code>RuleRefused</code></h3>
 <pre><code class="language-python">class RuleRefused(tool: 'str', args: 'Dict[str, Any]', rule: 'str', why: 'str') -&gt; 'None'
 </code></pre>
 <p>A rule refused this call. Nothing ran and no intent was recorded.</p>
-<h3><code>OrderRefused</code></h3>
+<h3 id="orderrefused"><code>OrderRefused</code></h3>
 <pre><code class="language-python">class OrderRefused(tool: str, args: Dict[str, Any], why: str, refused_tool: str, refused_args: Dict[str, Any], earlier_key: str) -&gt; None
 </code></pre>
 <p>Ordered runs (0.8): a NEW action was refused because an EARLIER action of the run has no final outcome.
 Nothing ran and nothing was recorded for the refused action. Like every EffectInDoubt, e.tool and e.call_args
 name the action that may have happened: the EARLIER one, the one to resolve. e.refused_tool and
 e.refused_args name the action that was refused; e.earlier_key is the earlier action's key (for resolve).</p>
-<h3><code>RunIsOrdered</code></h3>
+<h3 id="runisordered"><code>RunIsOrdered</code></h3>
 <pre><code class="language-python">class RunIsOrdered(run_id: str, seq: Optional[int]) -&gt; None
 </code></pre>
 <p>Ordered runs (0.8): a caller passed ordered=False for a run that the record says is ordered (an earlier
 caller opened it with ordered=True). Nothing ran and nothing was recorded: an ordered run cannot be made
 unordered. Remove ordered=False (leaving the flag out follows the record).</p>
-<h2>Testing and inspection tools</h2>
+<h3 id="stop"><code>stop</code></h3>
+<pre><code class="language-python">stop(run_id: Optional[str] = None, *, by: str = '', reason: str = '') -&gt; Dict[str, Any]
+</code></pre>
+<p>The person pressed Stop: from now on nothing NEW starts in this run (default: the current run).</p>
+<p>In one transaction it records the stop and closes every open ticket of the run. Until c4a.reopen(run_id):
+a new action raises RunStopped (nothing runs, nothing is recorded), and so do c4a.approve() and c4a.pause();
+c4a.decide() on a ticket of the run raises TicketRefused ("the run was stopped"). Every yes given before the
+stop stays void, also after a reopen, so a late answer from an old dialog never runs the call.
+Not stopped: an action already running (the kit cannot interrupt your code); a finished action, which still
+returns its recorded result; an action in doubt, which can still be resolved; c4a.deny(), always allowed.
+Returns {"seq": the stop row, "tickets_closed": [ticket ids]}. Calling it again records another stop.</p>
+<h3 id="reopen"><code>reopen</code></h3>
+<pre><code class="language-python">reopen(run_id: Optional[str] = None, *, by: str = '') -&gt; Optional[int]
+</code></pre>
+<p>Let a stopped run go on (default: the current run), for hosts whose run id outlives one task (a chat
+session). New actions, yeses and tickets count again; every yes and ticket from before the stop stays void.
+Returns the reopen row, or None if the run was not stopped (nothing recorded).</p>
+<h3 id="runstopped"><code>RunStopped</code></h3>
+<pre><code class="language-python">class RunStopped(run_id: str, what: str, stop: Dict[str, Any]) -&gt; None
+</code></pre>
+<p>The run was stopped (c4a.stop) and not reopened: nothing new may start in it. Nothing ran and nothing was
+recorded. A finished action still returns its recorded result; an action in doubt can still be resolved.
+To go on in the same run, c4a.reopen(run_id); every "yes" given before the stop stays void.</p>
+<h3 id="request"><code>request</code></h3>
+<pre><code class="language-python">request(request_id: str)
+</code></pre>
+<p>Experimental. <code>with c4a.request("REQ-1"):</code> - the id of the customer request the agent is working on, given by
+YOUR APP (a ticket, order or message id), never by the model. Tools declared with request=True run once per
+request, also in another run and also when the model changes its words. Two customers' equal requests have two
+ids, so both run. Like c4a.run, new threads do not inherit it.</p>
+<h3 id="requestmissing"><code>RequestMissing</code></h3>
+<pre><code class="language-python">class RequestMissing
+</code></pre>
+<p>A tool declared with request=True was called without <code>with c4a.request(&lt;id&gt;):</code>. Nothing ran.</p>
+<h2 id="testing-and-inspection-tools">Testing and inspection tools</h2>
 <p>Useful around the once-only promise; not part of it.</p>
-<h3><code>recorded</code></h3>
+<h3 id="recorded"><code>recorded</code></h3>
 <pre><code class="language-python">recorded(fn: Optional[Callable] = None, *, name: Optional[str] = None, encode: Optional[Callable] = None, decode: Optional[Callable] = None)
 </code></pre>
 <p>Record a model call's arguments and result; in replay mode return the recording instead.
 Results keep their type (call4agents.codec); a type it cannot keep raises NotRecordable at
 record time unless you pass encode= (value -&gt; JSON) and decode= (JSON -&gt; value).</p>
-<h3><code>diff</code></h3>
+<h3 id="diff"><code>diff</code></h3>
 <pre><code class="language-python">diff(path_a: str, path_b: str, run_id: Optional[str] = None) -&gt; Dict[str, Any]
 </code></pre>
 <p>(no docstring)</p>
-<h3><code>prove</code></h3>
+<h3 id="prove"><code>prove</code></h3>
 <pre><code class="language-python">prove(check: str, mutations: List[Dict[str, str]], cwd: str = '.') -&gt; Dict[str, Any]
 </code></pre>
 <p>(no docstring)</p>
-<h3><code>undo</code></h3>
+<h3 id="undo"><code>undo</code></h3>
 <pre><code class="language-python">undo(run_id: Optional[str] = None) -&gt; Dict[str, list]
 </code></pre>
 <p>Reverse the finished actions of a run, newest first, with the undo= each one registered.</p>
@@ -253,26 +323,26 @@ record time unless you pass encode= (value -&gt; JSON) and decode= (JSON -&gt; v
 after a crash continues where it stopped and never reverses the same action twice. Actions with no
 undo= are listed in "no_undo", not silently skipped. The tools' modules must be imported (their
 decorators register the undo functions). Returns {"undone": [...], "no_undo": [...]}, newest first.</p>
-<h3><code>UndoFailed</code></h3>
+<h3 id="undofailed"><code>UndoFailed</code></h3>
 <pre><code class="language-python">class UndoFailed(tool: str, error: BaseException, undone: list) -&gt; None
 </code></pre>
 <p>An undo raised. Undos already done stay done; this one is in doubt (it may have run), and
 the older actions were NOT undone. Resolve it (<code>call4agents doubt</code> / <code>resolve</code>), then call undo again.</p>
-<h3><code>ReplayMismatch</code></h3>
+<h3 id="replaymismatch"><code>ReplayMismatch</code></h3>
 <pre><code class="language-python">class ReplayMismatch
 </code></pre>
 <p>(no docstring)</p>
-<h3><code>ReplayMissing</code></h3>
+<h3 id="replaymissing"><code>ReplayMissing</code></h3>
 <pre><code class="language-python">class ReplayMissing
 </code></pre>
 <p>(no docstring)</p>
-<h3><code>Ledger</code></h3>
+<h3 id="ledger"><code>Ledger</code></h3>
 <pre><code class="language-python">class Ledger(path: str = '.c4a/ledger.sqlite', secret: Optional[bytes] = None, old_secrets: Optional[List[bytes]] = None, allow_network_drive: bool = False) -&gt; None
 </code></pre>
 <p>(no docstring)</p>
-<h2>Framework adapters</h2>
+<h2 id="framework-adapters">Framework adapters</h2>
 <p>Each adapter leaves the framework's context object out of the key and finds the run id for you.</p>
-<h3><code>call4agents.adapters.langgraph</code></h3>
+<h3 id="call4agentsadapterslanggraph"><code>call4agents.adapters.langgraph</code></h3>
 <p>LangGraph / LangChain adapter.</p>
 <p>The run id is LangGraph's thread id, so a resumed thread finds its own effects and approvals.</p>
 <pre><code>from call4agents.adapters import langgraph as c4a_lg
@@ -284,23 +354,23 @@ def pay(amount: int, to: str): ...
 c4a_lg.approve(pay, config, amount=10, to="alice")
 graph.invoke(Command(resume=...), config)
 </code></pre>
-<h4><code>langgraph.thread_id</code></h4>
+<h4 id="langgraphthread_id"><code>langgraph.thread_id</code></h4>
 <pre><code class="language-python">thread_id(config: Optional[Dict[str, Any]]=None)
 </code></pre>
 <p>(no docstring)</p>
-<h4><code>langgraph.effect</code></h4>
+<h4 id="langgrapheffect"><code>langgraph.effect</code></h4>
 <pre><code class="language-python">effect(fn: Optional[Callable]=None, **options: Any)
 </code></pre>
 <p>c4a.effect, with the run id taken from the current LangGraph thread.</p>
-<h4><code>langgraph.approve</code></h4>
+<h4 id="langgraphapprove"><code>langgraph.approve</code></h4>
 <pre><code class="language-python">approve(tool: Any, config: Dict[str, Any], **args: Any)
 </code></pre>
 <p>Record the human's yes for exactly these arguments, in this thread.</p>
-<h4><code>langgraph.deny</code></h4>
+<h4 id="langgraphdeny"><code>langgraph.deny</code></h4>
 <pre><code class="language-python">deny(tool: Any, config: Dict[str, Any], **args: Any)
 </code></pre>
 <p>Record the human's no for exactly these arguments, in this thread (cancels an earlier yes).</p>
-<h4><code>langgraph.pause</code></h4>
+<h4 id="langgraphpause"><code>langgraph.pause</code></h4>
 <pre><code class="language-python">pause(tool: Any, config: Optional[Dict[str, Any]]=None, *, ttl: float=86400.0, **args: Any)
 </code></pre>
 <p>Experimental. An approval ticket for exactly this call, in this thread. Put it in the interrupt
@@ -310,7 +380,7 @@ node runs again on resume, the same undecided ticket comes back, so one decision
     ticket = c4a_lg.pause(pay, config, **state["call"])
     interrupt({"call": state["call"], "ticket": ticket})
 </code></pre>
-<h3><code>call4agents.adapters.pydantic_ai</code></h3>
+<h3 id="call4agentsadapterspydantic_ai"><code>call4agents.adapters.pydantic_ai</code></h3>
 <p>Pydantic AI adapter.</p>
 <pre><code>from call4agents.adapters import pydantic_ai as c4a_pai
 
@@ -321,22 +391,22 @@ def send_email(ctx: RunContext[Deps], to: str, body: str) -&gt; str: ...
 <p>The run id is the run's <code>conversation_id</code>, which Pydantic AI keeps when you resume with the saved
 message history (or pass conversation_id= yourself). <code>ctx</code> is left out of the key. An active
 <code>with c4a.run(...)</code> wins over the conversation id.</p>
-<h4><code>pydantic_ai.effect</code></h4>
+<h4 id="pydantic_aieffect"><code>pydantic_ai.effect</code></h4>
 <pre><code class="language-python">effect(fn: Optional[Callable]=None, **options: Any)
 </code></pre>
 <p>c4a.effect for a Pydantic AI tool (with or without a RunContext first parameter).</p>
-<h4><code>pydantic_ai.tickets</code></h4>
+<h4 id="pydantic_aitickets"><code>pydantic_ai.tickets</code></h4>
 <pre><code class="language-python">tickets(result: Any, tools: Any, *, ttl: float=86400.0)
 </code></pre>
 <p>Experimental. For a run that ended with DeferredToolRequests: one approval ticket per waiting call,
 {tool_call_id: ticket}. Show each ticket with its call; send the person's decisions to results().
 <code>tools</code>: the agent's tools wrapped with c4a_pai.effect(approval=True).</p>
-<h4><code>pydantic_ai.results</code></h4>
+<h4 id="pydantic_airesults"><code>pydantic_ai.results</code></h4>
 <pre><code class="language-python">results(decisions: Dict[str, str], *, by: str='')
 </code></pre>
 <p>Experimental. {ticket: "approve" | "deny"} -&gt; DeferredToolResults for the next run. The tool call ids
 come from THIS record, not from the client, and each ticket is decided once (c4a.decide).</p>
-<h3><code>call4agents.adapters.openai_agents</code></h3>
+<h3 id="call4agentsadaptersopenai_agents"><code>call4agents.adapters.openai_agents</code></h3>
 <p>OpenAI Agents SDK adapter.</p>
 <pre><code>from call4agents.adapters import openai_agents as c4a_oa
 
@@ -350,40 +420,110 @@ with c4a.run(session_id):        # e.g. your SQLiteSession's id
 <p>The run id comes from an active <code>with c4a.run(...)</code>. Without one, it is read from the run's context
 object: a string, or a dict / object with <code>c4a_run_id</code>, <code>conversation_id</code>, <code>session_id</code> or
 <code>thread_id</code>. The ctx parameter is left out of the key.</p>
-<h4><code>openai_agents.effect</code></h4>
+<h4 id="openai_agentseffect"><code>openai_agents.effect</code></h4>
 <pre><code class="language-python">effect(fn: Optional[Callable]=None, **options: Any)
 </code></pre>
 <p>c4a.effect for an OpenAI Agents SDK function tool (with or without a context first parameter).</p>
-<h4><code>openai_agents.tickets</code></h4>
+<h4 id="openai_agentstickets"><code>openai_agents.tickets</code></h4>
 <pre><code class="language-python">tickets(result: Any, tools: Any, *, run_id: Optional[str]=None, ttl: float=86400.0)
 </code></pre>
 <p>Experimental. For a run that stopped on approvals (<code>result.interruptions</code>): one approval ticket per
 waiting call, {call_id: ticket}. Show each ticket with its call; give the person's answers to apply().
 <code>tools</code>: the agent's tools wrapped with c4a_oa.effect(approval=True). The run id is <code>run_id</code>, an active
 <code>with c4a.run(...)</code>, or the run's context (as for effect).</p>
-<h4><code>openai_agents.apply</code></h4>
+<h4 id="openai_agentsapply"><code>openai_agents.apply</code></h4>
 <pre><code class="language-python">apply(state: Any, decisions: Dict[str, str], *, by: str='')
 </code></pre>
 <p>Experimental. {ticket: "approve" | "deny"} -&gt; state.approve / state.reject for exactly the waiting call
 each ticket was issued for (the call id comes from THIS record). Returns the state for Runner.run(agent, state).</p>
-<h3><code>call4agents.adapters.mcp</code></h3>
+<h3 id="call4agentsadaptersmcp"><code>call4agents.adapters.mcp</code></h3>
 <p>MCP server adapter (the official <code>mcp</code> Python SDK).</p>
 <pre><code>from call4agents.adapters import mcp as c4a_mcp
 
-@server.tool()                   # the SDK's decorator goes on top
-@c4a_mcp.effect                  # once per MCP session, tool and exact arguments
+@server.tool()                                       # the SDK's decorator goes on top
+@c4a_mcp.effect(run=c4a_mcp.header("X-Caller-Id"))   # once per caller, tool and exact arguments
 def create_ticket(title: str, ctx: Context) -&gt; str: ...
 </code></pre>
 <p>Why: an MCP client that loses a response often sends the same tools/call again. With this adapter
-the repeat returns the recorded result instead of creating a second ticket.</p>
-<p>The run id comes from an active <code>with c4a.run(...)</code>, else from the <code>Mcp-Session-Id</code> header of the
-streamable-HTTP session. On stdio there is no session id: pass run=lambda ctx: "<id>" (for example
-a client or user id) or enter <code>c4a.run(...)</code> yourself. The Context parameter is left out of the key.</p>
-<h4><code>mcp.effect</code></h4>
+the repeat returns the recorded result instead of creating a second ticket, as long as the repeat
+comes under the same run id. Which repeats that covers depends on the run id:</p>
+<ul>
+<li>run=<a stable caller identity> (c4a_mcp.header(...), or run=lambda ctx: <user id from your auth>):
+  covers a resend on the same session, on a NEW session (the client reconnected) and after a server
+  restart with the same record. Two callers with identical arguments are two actions. A call that
+  has no identity is refused (no silent shared run).</li>
+<li>the default, the <code>Mcp-Session-Id</code> of the streamable-HTTP session: covers a repeat on the SAME
+  session only. A client that reconnects, or a restarted server, gets a new session id, so the resend
+  is a new action and RUNS AGAIN. The adapter logs a warning (logger "call4agents") once per tool when it falls back to this default.
+  run=c4a_mcp.session_id keeps this scope on purpose and silences the warning.</li>
+</ul>
+<p>Trade-off: the record is keyed by the identity you choose. A header is client input: if any client can
+set X-Caller-Id to any value, one client can send another's exact call and get that caller's recorded
+result back (it does not run a second time). Use a header your authenticating proxy sets, or take the
+identity from your auth (an access token's subject). A per-caller key also means one caller who sends
+the same tool with the same arguments in two different conversations gets one action: make a field
+that tells them apart (an order id) part of the arguments, or pass key=.</p>
+<p>An active <code>with c4a.run(...)</code> wins over all of these. On stdio there is no session id: pass run= or
+enter <code>c4a.run(...)</code> yourself. The Context parameter is left out of the key.</p>
+<p>Client side (experimental): <code>await c4a_mcp.client_tools(session, server="bank", ...)</code> wraps the tools of a
+server YOU call, with approvals matched by (server=, the tool name as the server declared it, a digest of its
+definition). A display name, a renamed name, <code>readOnlyHint</code>, <code>idempotentHint</code> or the description never skip
+the "yes". See client_tools and docs/NAME_PROOF_APPROVAL.md.</p>
+<h4 id="mcpsession_id"><code>mcp.session_id</code></h4>
+<pre><code class="language-python">session_id(ctx: Any)
+</code></pre>
+<p>run= for a per-session scope: the streamable-HTTP <code>Mcp-Session-Id</code> (None on stdio). A resend on
+a new session or after a restart runs again; pass it explicitly to keep that scope without a warning.</p>
+<h4 id="mcpheader"><code>mcp.header</code></h4>
+<pre><code class="language-python">header(name: str)
+</code></pre>
+<p>run= for a stable caller identity carried in a request header, e.g. header("X-Caller-Id"):
+the same caller's resend runs once on any session and after a restart. A call without the header
+has no run id and is refused. The header is client input: trust it only if your proxy sets it.</p>
+<h4 id="mcpeffect"><code>mcp.effect</code></h4>
 <pre><code class="language-python">effect(fn: Optional[Callable]=None, **options: Any)
 </code></pre>
-<p>c4a.effect for an MCP server tool. The Context parameter may be anywhere in the signature.</p>
-<h3><code>call4agents.adapters.pytest_plugin</code></h3>
+<p>c4a.effect for an MCP server tool. The Context parameter may be anywhere in the signature.
+run=: the run id from the Context (see the module docstring); default: the Mcp-Session-Id, with a
+one-time warning, because a resend on a new session is then a new action.</p>
+<h4 id="mcpdigest"><code>mcp.digest</code></h4>
+<pre><code class="language-python">digest(tool: Any)
+</code></pre>
+<p>Experimental. "sha256:<hex>" of one tools/list entry (an SDK Tool or the wire dict): every field the server
+sent except _meta/meta, in canonical form (sorted keys, no spaces). Name, description, input and output
+schema and annotations are all inside, so a changed hint or description is a changed definition. Use it to
+pin a tool in client_tools(no_approval={name: digest}).</p>
+<h4 id="mcpclient_tools"><code>mcp.client_tools</code></h4>
+<pre><code class="language-python">client_tools(session: Any, *, server: str, approval: Iterable[str]=(), no_approval: Optional[Mapping[str, str]]=None, strict: bool=False)
+</code></pre>
+<p>Experimental. List the tools of an MCP server you call and wrap each one as an async c4a effect:
+<code>tools = await client_tools(session, server="bank", no_approval={"get_balance": "sha256:..."})</code>, then
+<code>await tools["transfer_money"](to="bob", amount=10)</code> inside <code>with c4a.run(...)</code>.</p>
+<p>Every tool needs a "yes" (c4a.approve(tools[name], **args)) for its exact arguments, EXCEPT a tool named in
+no_approval whose listed definition has exactly the pinned digest (c4a_mcp.digest). So the server cannot
+skip a yes by its name, a hint (readOnlyHint, idempotentHint, destructiveHint) or its description: none of
+them is read to decide, and each is inside the digest. A new or renamed tool, or a pinned tool whose
+definition changed, needs a yes.</p>
+<ul>
+<li>session: an mcp ClientSession or mcp 2.x Client (anything with list_tools() and call_tool(name, args)).</li>
+<li>server=: YOUR name for this connection (the command or URL you configured), not what the server says about
+  itself. Required; it cannot contain "/". Each tool's record name is "mcp:<server>/<declared name>": what a
+  framework later shows the model (a prefix, a sanitized name) changes nothing.</li>
+<li>approval=: names that you expect to need a yes. They need one anyway; listing them makes a missing tool
+  visible (see strict).</li>
+<li>The yes is bound to the digest seen at this listing (it is the effect's version=): call client_tools again
+  after a change, and the old yes no longer admits a new action. A finished action still returns its result.</li>
+<li>A rule that matches nothing (a name in approval or no_approval that the server did not list, or a pin whose
+  digest differs) is logged once as a warning on the "call4agents" logger; strict=True raises
+  ApprovalRuleUnmatched instead and wraps nothing.</li>
+<li>Each tool is a once-only effect per (run, tool, exact arguments): a repeat returns the recorded result
+  (pass c4a_key= for a deliberate second call). The call is never retried; an error leaves it in doubt.
+  A reply with isError: true is an error too: it raises ToolCallFailed and leaves the action in doubt
+  (the server's failure does not prove nothing happened). The result is the CallToolResult as plain JSON data.</li>
+</ul>
+<p>Not covered: a server that lies the same way from its first listing, or behaves differently from its
+definition; a definition that changes between this listing and the call. See docs/NAME_PROOF_APPROVAL.md.</p>
+<h3 id="call4agentsadapterspytest_plugin"><code>call4agents.adapters.pytest_plugin</code></h3>
 <p>pytest plugin (experimental): <code>call4agents crashtest</code> inside your test suite.</p>
 <pre><code>def test_refund_survives_a_crash(c4a_crashtest):
     c4a_crashtest("agents/refund_agent.py", watch=["refund"], test_accounts=True)
@@ -392,11 +532,11 @@ a client or user id) or enter <code>c4a.run(...)</code> yourself. The Context pa
 and fails the test if an action ran twice or a call ran that the clean run never made. It returns the report.</p>
 <p>Every action really runs, many times. The fixture refuses to start until you pass test_accounts=True, which says
 the script talks only to fakes, sandboxes or test accounts. Installed with call4agents; pytest loads it by itself.</p>
-<h4><code>pytest_plugin.c4a_crashtest</code></h4>
+<h4 id="pytest_pluginc4a_crashtest"><code>pytest_plugin.c4a_crashtest</code></h4>
 <pre><code class="language-python">c4a_crashtest()
 </code></pre>
 <p>(no docstring)</p>
-<h3><code>call4agents.adapters.crewai</code></h3>
+<h3 id="call4agentsadapterscrewai"><code>call4agents.adapters.crewai</code></h3>
 <p>CrewAI adapter.</p>
 <pre><code>from crewai.tools import tool
 from call4agents.adapters import crewai as c4a_crew
@@ -412,24 +552,24 @@ A new Crew(...) gets a new id, and CrewAI does not let you set it: to make a fre
 job find its effects, wrap kickoff in <code>with c4a.run("&lt;your job id&gt;"):</code> or pass run=lambda _: "<id>".
 An active <code>with c4a.run(...)</code> wins over the crew id. CrewAI gives a function tool no context object,
 so every parameter is part of the key. On a BaseTool subclass, put it on <code>_run</code> (<code>self</code> is left out).</p>
-<h4><code>crewai.run_id</code></h4>
+<h4 id="crewairun_id"><code>crewai.run_id</code></h4>
 <pre><code class="language-python">run_id(crew: Any)
 </code></pre>
 <p>The run id the adapter uses for this crew (to approve a call before kickoff).</p>
-<h4><code>crewai.effect</code></h4>
+<h4 id="crewaieffect"><code>crewai.effect</code></h4>
 <pre><code class="language-python">effect(fn: Optional[Callable]=None, **options: Any)
 </code></pre>
 <p>c4a.effect for a CrewAI tool function (or a BaseTool's _run method).</p>
-<h4><code>crewai.approve</code></h4>
+<h4 id="crewaiapprove"><code>crewai.approve</code></h4>
 <pre><code class="language-python">approve(tool: Any, crew: Any, **args: Any)
 </code></pre>
 <p>Record the person's yes for exactly these arguments, in this crew's run. <code>tool</code> may be the
 CrewAI Tool (from @tool), a BaseTool, or the wrapped function.</p>
-<h4><code>crewai.deny</code></h4>
+<h4 id="crewaideny"><code>crewai.deny</code></h4>
 <pre><code class="language-python">deny(tool: Any, crew: Any, **args: Any)
 </code></pre>
 <p>Record the person's no for exactly these arguments, in this crew's run.</p>
-<h3><code>call4agents.adapters.llamaindex</code></h3>
+<h3 id="call4agentsadaptersllamaindex"><code>call4agents.adapters.llamaindex</code></h3>
 <p>LlamaIndex adapter (llama-index-core agents and workflows).</p>
 <pre><code>from llama_index.core.tools import FunctionTool
 from llama_index.core.workflow import Context
@@ -448,11 +588,11 @@ run id, and one process cannot start a run with an id it used before. So this ad
 back to it; without a run id it raises a clear error. The Context parameter is found the way
 LlamaIndex finds it (annotated Context or Context[...], anywhere in the signature) and left out of
 the key: LlamaIndex passes a new Context object on each run.</p>
-<h4><code>llamaindex.effect</code></h4>
+<h4 id="llamaindexeffect"><code>llamaindex.effect</code></h4>
 <pre><code class="language-python">effect(fn: Optional[Callable]=None, **options: Any)
 </code></pre>
 <p>c4a.effect for a LlamaIndex function tool (sync or async, with or without a Context parameter).</p>
-<h3><code>call4agents.adapters.smolagents</code></h3>
+<h3 id="call4agentsadapterssmolagents"><code>call4agents.adapters.smolagents</code></h3>
 <p>smolagents adapter.</p>
 <pre><code>from smolagents import ToolCallingAgent, tool
 from call4agents.adapters import smolagents as c4a_smol
@@ -472,20 +612,20 @@ subclass, put it on <code>forward</code> (<code>self</code> is left out).</p>
 thread does not see <code>with c4a.run(...)</code>. Pass run=lambda _: <id>, or build the agent with
 executor_kwargs={"timeout_seconds": None}. ToolCallingAgent keeps it (it copies the context into
 its tool threads).</p>
-<h4><code>smolagents.effect</code></h4>
+<h4 id="smolagentseffect"><code>smolagents.effect</code></h4>
 <pre><code class="language-python">effect(fn: Optional[Callable]=None, **options: Any)
 </code></pre>
 <p>c4a.effect for a smolagents tool function (or a Tool's forward method).</p>
-<h4><code>smolagents.approve</code></h4>
+<h4 id="smolagentsapprove"><code>smolagents.approve</code></h4>
 <pre><code class="language-python">approve(tool: Any, **args: Any)
 </code></pre>
 <p>Record the person's yes for exactly these arguments, in the current run (<code>with c4a.run(...)</code>).
 <code>tool</code> may be the smolagents Tool (from @tool or a Tool subclass) or the wrapped function.</p>
-<h4><code>smolagents.deny</code></h4>
+<h4 id="smolagentsdeny"><code>smolagents.deny</code></h4>
 <pre><code class="language-python">deny(tool: Any, **args: Any)
 </code></pre>
 <p>Record the person's no for exactly these arguments, in the current run.</p>
-<h3><code>call4agents.adapters.google_adk</code></h3>
+<h3 id="call4agentsadaptersgoogle_adk"><code>call4agents.adapters.google_adk</code></h3>
 <p>Google ADK adapter.</p>
 <pre><code>from call4agents.adapters import google_adk as c4a_adk
 
@@ -502,21 +642,23 @@ would let a re-sent message act again. The tool context is left out of the key. 
 <code>c4a_adk.effect(approval=True)</code> and build the person's answer with <code>confirm(...)</code>. It records the yes
 (or no) in call4agents for exactly the arguments shown in the <code>adk_request_confirmation</code> call, so a
 call changed after the yes is refused when it runs.</p>
-<h4><code>google_adk.run_id</code></h4>
+<h4 id="google_adkrun_id"><code>google_adk.run_id</code></h4>
 <pre><code class="language-python">run_id(session: Any)
 </code></pre>
 <p>The run id for an ADK session (a Session, or a tool / callback context). A string is used as it is.</p>
-<h4><code>google_adk.effect</code></h4>
+<h4 id="google_adkeffect"><code>google_adk.effect</code></h4>
 <pre><code class="language-python">effect(fn: Optional[Callable]=None, **options: Any)
 </code></pre>
 <p>c4a.effect for an ADK function tool (with or without a ToolContext parameter).</p>
-<h4><code>google_adk.confirm</code></h4>
+<h4 id="google_adkconfirm"><code>google_adk.confirm</code></h4>
 <pre><code class="language-python">confirm(call: Any, confirmed: bool, *, tools: Any, session: Any=None)
 </code></pre>
 <p>The person's answer to an <code>adk_request_confirmation</code> call, as the Content to send back to ADK.
 First records c4a.approve (or c4a.deny) for exactly the arguments in that call, in this session.
-<code>tools</code>: the agent's tools, wrapped with c4a_adk.effect(approval=True).</p>
-<h3><code>call4agents.adapters.agent_framework</code></h3>
+<code>tools</code>: the agent's tools, wrapped with c4a_adk.effect(approval=True).
+After Stop, do not send a late confirm(call, True) for a dialog opened before it: the latest answer wins, so it
+also cancels a confirm(call, False) recorded at Stop, and the call runs (docs/APPROVERS.md, "A yes after Stop").</p>
+<h3 id="call4agentsadaptersagent_framework"><code>call4agents.adapters.agent_framework</code></h3>
 <p>Microsoft Agent Framework (Python) adapter.</p>
 <pre><code>from call4agents.adapters import agent_framework as c4a_maf
 
@@ -535,15 +677,15 @@ Without session=, Agent Framework may make a new session for each run: then each
 <code>c4a_maf.effect(approval=True)</code> and turn the person's answer into the response with <code>respond(...)</code>. It
 records the yes (or no) in call4agents for exactly the arguments in the approval request, so a call
 changed after the yes is refused when it runs.</p>
-<h4><code>agent_framework.run_id</code></h4>
+<h4 id="agent_frameworkrun_id"><code>agent_framework.run_id</code></h4>
 <pre><code class="language-python">run_id(session: Any)
 </code></pre>
 <p>The run id for an AgentSession (or a FunctionInvocationContext). A string is used as it is.</p>
-<h4><code>agent_framework.effect</code></h4>
+<h4 id="agent_frameworkeffect"><code>agent_framework.effect</code></h4>
 <pre><code class="language-python">effect(fn: Optional[Callable]=None, **options: Any)
 </code></pre>
 <p>c4a.effect for an Agent Framework function tool (with or without a FunctionInvocationContext).</p>
-<h4><code>agent_framework.respond</code></h4>
+<h4 id="agent_frameworkrespond"><code>agent_framework.respond</code></h4>
 <pre><code class="language-python">respond(request: Any, approved: bool, *, tools: Any, session: Any=None)
 </code></pre>
 <p>The person's answer to a function_approval_request, as the response Content to send back.

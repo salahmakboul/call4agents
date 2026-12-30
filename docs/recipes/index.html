@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="https://salahmakboul.github.io/call4agents/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://salahmakboul.github.io/call4agents/assets/site.css">
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Recipes: payments, bookings, emails, refunds", "description": "Each recipe is a real, runnable program: python -m call4agents.examples.recipes <name>. It runs the real kit and kills the process at the worst moment,...", "url": "https://salahmakboul.github.io/call4agents/docs/recipes/", "dateModified": "2026-12-01", "inLanguage": "en", "author": {"@type": "Person", "name": "Salah Eddine Makboul"}, "about": "Making AI agent tool calls safe to retry", "isPartOf": {"@type": "WebSite", "url": "https://salahmakboul.github.io/call4agents/"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://salahmakboul.github.io/call4agents/"}, {"@type": "ListItem", "position": 2, "name": "Docs", "item": "https://salahmakboul.github.io/call4agents/docs/"}, {"@type": "ListItem", "position": 3, "name": "Recipes: payments, bookings, emails, refunds", "item": "https://salahmakboul.github.io/call4agents/docs/recipes/"}]}]</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Recipes: payments, bookings, emails, refunds", "description": "Each recipe is a real, runnable program: python -m call4agents.examples.recipes <name>. It runs the real kit and kills the process at the worst moment,...", "url": "https://salahmakboul.github.io/call4agents/docs/recipes/", "dateModified": "2026-12-30", "inLanguage": "en", "author": {"@type": "Person", "name": "Salah Eddine Makboul"}, "about": "Making AI agent tool calls safe to retry", "isPartOf": {"@type": "WebSite", "url": "https://salahmakboul.github.io/call4agents/"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://salahmakboul.github.io/call4agents/"}, {"@type": "ListItem", "position": 2, "name": "Docs", "item": "https://salahmakboul.github.io/call4agents/docs/"}, {"@type": "ListItem", "position": 3, "name": "Recipes: payments, bookings, emails, refunds", "item": "https://salahmakboul.github.io/call4agents/docs/recipes/"}]}]</script>
 </head>
 <body>
 <header class="container">
@@ -30,7 +30,7 @@
 </header>
 <main class="container">
 <nav aria-label="breadcrumb" class="crumbs"><ul><li><a href="https://salahmakboul.github.io/call4agents/">Home</a></li><li><a href="https://salahmakboul.github.io/call4agents/docs/">Docs</a></li><li>Recipes: payments, bookings, emails, refunds</li></ul></nav>
-<article class="doc"><h1>Recipes: payments, bookings, emails, refunds</h1>
+<article class="doc"><h1 id="recipes-payments-bookings-emails-refunds">Recipes: payments, bookings, emails, refunds</h1>
 <p class="lead">Copy-and-run examples for the four common actions, payments, bookings, emails and refunds, each with a real crash.</p>
 <p>Each recipe is a real, runnable program: <code>python -m call4agents.examples.recipes &lt;name&gt;</code>. It runs the real kit
 and kills the process at the worst moment, right after the outside world changed and before the result was
@@ -69,7 +69,7 @@ those checks fail when the protection is removed.</p>
 </tr>
 </tbody>
 </table></div>
-<h2>Payments: an API with idempotency keys</h2>
+<h2 id="payments-an-api-with-idempotency-keys">Payments: an API with idempotency keys</h2>
 <pre><code class="language-python">@c4a.effect(approval=True, idempotent_for=24 * 3600)
 def pay(amount: int, to: str) -&gt; dict:
     return bank.create_charge(amount, to, idempotency_key=c4a.idempotency_key())
@@ -107,7 +107,7 @@ def book(guest: str, night: str) -&gt; dict:
 </ol>
 <p>Result: <strong>1 booking</strong>. If <code>find</code> had returned <code>None</code> on the first resume, the room would have been booked twice.
 That is why <code>None</code> must mean "surely did not happen".</p>
-<h2>Emails: no key, no way to ask</h2>
+<h2 id="emails-no-key-no-way-to-ask">Emails: no key, no way to ask</h2>
 <pre><code class="language-python">@c4a.effect(retry_on=(ConnectionRefusedError,))
 def send_email(to: str, subject: str) -&gt; str:
     return smtp.send(to, subject)
@@ -125,7 +125,7 @@ def send_email(to: str, subject: str) -&gt; str:
 </ol>
 <p>Result: <strong>2 emails for 2 messages</strong>. If a duplicate email is fine for you and a lost one is not, resolve with
 <code>not-done</code> instead, and the next call sends it once more.</p>
-<h2>Refunds: a shared limit, a "yes" over 100, nothing over 400</h2>
+<h2 id="refunds-a-shared-limit-a-yes-over-100-nothing-over-400">Refunds: a shared limit, a "yes" over 100, nothing over 400</h2>
 <pre><code class="language-python">daily = c4a.Limit(&quot;refunds-per-day&quot;, 500, cost=lambda order, amount: amount, per=86400)
 rules = c4a.Rules({&quot;refund&quot;: {&quot;max&quot;: {&quot;amount&quot;: 400}, &quot;ask_over&quot;: {&quot;amount&quot;: 100}}})
 
@@ -166,7 +166,7 @@ def refund(order: str, amount: int) -&gt; dict:
 </table></div>
 <p>Result: <strong>2 refunds, 380 in total</strong>. Every process that uses the same record shares the same limit. The check
 and the hold are in one transaction with the intent, so two workers cannot both take the last 100.</p>
-<h2>Run them</h2>
+<h2 id="run-them">Run them</h2>
 <p>The recipes ship with the package from the next release. Until then, run them from a checkout of the repository.</p>
 <pre><code class="language-bash">pip install call4agents
 python -m call4agents.examples.recipes          # all four, about 6 seconds

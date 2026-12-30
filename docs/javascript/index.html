@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Call4Agents for JavaScript and TypeScript (0.1.0, experimental) | Call4Agents docs</title>
+<title>Call4Agents for JavaScript and TypeScript (0.2.1, experimental) | Call4Agents docs</title>
 <meta name="description" content="Experimental. The API may change before 1.0, and it has less field use than the Python kit. Install with npm install call4agents@experimental.">
 <link rel="canonical" href="https://salahmakboul.github.io/call4agents/docs/javascript/">
 <meta name="robots" content="index, follow">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Call4Agents">
-<meta property="og:title" content="Call4Agents for JavaScript and TypeScript (0.1.0, experimental)">
+<meta property="og:title" content="Call4Agents for JavaScript and TypeScript (0.2.1, experimental)">
 <meta property="og:description" content="Experimental. The API may change before 1.0, and it has less field use than the Python kit. Install with npm install call4agents@experimental.">
 <meta property="og:url" content="https://salahmakboul.github.io/call4agents/docs/javascript/">
 <meta property="og:image" content="https://salahmakboul.github.io/call4agents/og.png">
@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="https://salahmakboul.github.io/call4agents/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://salahmakboul.github.io/call4agents/assets/site.css">
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Call4Agents for JavaScript and TypeScript (0.1.0, experimental)", "description": "Experimental. The API may change before 1.0, and it has less field use than the Python kit. Install with npm install call4agents@experimental.", "url": "https://salahmakboul.github.io/call4agents/docs/javascript/", "dateModified": "2026-12-01", "inLanguage": "en", "author": {"@type": "Person", "name": "Salah Eddine Makboul"}, "about": "Making AI agent tool calls safe to retry", "isPartOf": {"@type": "WebSite", "url": "https://salahmakboul.github.io/call4agents/"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://salahmakboul.github.io/call4agents/"}, {"@type": "ListItem", "position": 2, "name": "Docs", "item": "https://salahmakboul.github.io/call4agents/docs/"}, {"@type": "ListItem", "position": 3, "name": "Call4Agents for JavaScript and TypeScript (0.1.0, experimental)", "item": "https://salahmakboul.github.io/call4agents/docs/javascript/"}]}]</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Call4Agents for JavaScript and TypeScript (0.2.1, experimental)", "description": "Experimental. The API may change before 1.0, and it has less field use than the Python kit. Install with npm install call4agents@experimental.", "url": "https://salahmakboul.github.io/call4agents/docs/javascript/", "dateModified": "2026-12-30", "inLanguage": "en", "author": {"@type": "Person", "name": "Salah Eddine Makboul"}, "about": "Making AI agent tool calls safe to retry", "isPartOf": {"@type": "WebSite", "url": "https://salahmakboul.github.io/call4agents/"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://salahmakboul.github.io/call4agents/"}, {"@type": "ListItem", "position": 2, "name": "Docs", "item": "https://salahmakboul.github.io/call4agents/docs/"}, {"@type": "ListItem", "position": 3, "name": "Call4Agents for JavaScript and TypeScript (0.2.1, experimental)", "item": "https://salahmakboul.github.io/call4agents/docs/javascript/"}]}]</script>
 </head>
 <body>
 <header class="container">
@@ -29,25 +29,25 @@
 </nav>
 </header>
 <main class="container">
-<nav aria-label="breadcrumb" class="crumbs"><ul><li><a href="https://salahmakboul.github.io/call4agents/">Home</a></li><li><a href="https://salahmakboul.github.io/call4agents/docs/">Docs</a></li><li>Call4Agents for JavaScript and TypeScript (0.1.0, experimental)</li></ul></nav>
-<article class="doc"><h1>Call4Agents for JavaScript and TypeScript (0.1.0, experimental)</h1>
+<nav aria-label="breadcrumb" class="crumbs"><ul><li><a href="https://salahmakboul.github.io/call4agents/">Home</a></li><li><a href="https://salahmakboul.github.io/call4agents/docs/">Docs</a></li><li>Call4Agents for JavaScript and TypeScript (0.2.1, experimental)</li></ul></nav>
+<article class="doc"><h1 id="call4agents-for-javascript-and-typescript-021-experimental">Call4Agents for JavaScript and TypeScript (0.2.1, experimental)</h1>
 <p class="lead">The TypeScript version of the core, for Node.js agents.</p>
 <p><strong>Experimental.</strong> The API may change before 1.0, and it has less field use than the Python kit. Install with <code>npm install call4agents@experimental</code>.</p>
 <p>One yes, one payment, even after a crash. This is a TypeScript port of the core of the Python kit
 <code>call4agents</code>: approved tool calls of an AI agent run at most once, also after a crash, a retry or a resume.
 It uses the same run record (one SQLite file), so a JavaScript service and a Python service can share it.</p>
 <p>No runtime dependencies. It needs Node.js 22.13 or newer (it uses the built-in <code>node:sqlite</code>).</p>
-<h2>Install</h2>
+<h2 id="install">Install</h2>
 <pre><code class="language-sh">npm install call4agents@experimental
 </code></pre>
-<p>The package is experimental (0.1.0): the API may change before 1.0. To build it from this repository instead:</p>
+<p>The package is experimental (0.2.1): the API may change before 1.0. To build it from this repository instead:</p>
 <pre><code class="language-sh">git clone https://github.com/salahmakboul/call4agents.git
 cd call4agents/js
 npm ci
 npm run build
 npm test
 </code></pre>
-<h2>How to use it</h2>
+<h2 id="how-to-use-it">How to use it</h2>
 <pre><code class="language-ts">import * as c4a from &quot;call4agents&quot;;
 
 c4a.init({ path: &quot;.c4a/ledger.sqlite&quot; });            // the secret for approvals is created next to it
@@ -66,7 +66,7 @@ await c4a.run(&quot;thread-42&quot;, async () =&gt; {             // the id your
 <p>A tool takes ONE object argument, like the tools of the agent frameworks. The key of an action is
 (run id, tool name, exact arguments). Other options: <code>reconcile</code>, <code>retryOn</code>, <code>idempotentFor</code>, <code>key</code>,
 <code>wait</code>, <code>lease</code>. Errors: <code>EffectInDoubt</code>, <code>ApprovalRequired</code>, <code>KeyConflict</code>.</p>
-<h3>OpenAI Agents SDK (<code>@openai/agents</code>)</h3>
+<h3 id="openai-agents-sdk-openaiagents">OpenAI Agents SDK (<code>@openai/agents</code>)</h3>
 <pre><code class="language-ts">import { Agent, run, tool } from &quot;@openai/agents&quot;;
 import { z } from &quot;zod&quot;;
 import * as c4a from &quot;call4agents&quot;;
@@ -88,7 +88,7 @@ result = await run(agent, result.state);
 <code>c4aRunId</code>, <code>conversationId</code>, <code>sessionId</code> or <code>threadId</code>. The SDK's tool call id is not used: a retried model
 call makes a new one. <code>approveItem</code> / <code>rejectItem</code> record the person's answer for exactly the waiting call's
 arguments and tell the SDK's run state.</p>
-<h3>Vercel AI SDK (<code>ai</code>)</h3>
+<h3 id="vercel-ai-sdk-ai">Vercel AI SDK (<code>ai</code>)</h3>
 <pre><code class="language-ts">import { generateText, stepCountIs, tool } from &quot;ai&quot;;
 import { z } from &quot;zod&quot;;
 import * as c4a from &quot;call4agents&quot;;
@@ -106,7 +106,7 @@ await c4a.run(chatId, () =&gt; generateText({ model, tools, prompt: &quot;email 
 <p>The run id comes from <code>c4a.run(...)</code> (your chat or job id), or else from the tool <code>context</code>
 (<code>c4aRunId</code>, <code>chatId</code>, <code>conversationId</code>, <code>sessionId</code> or <code>threadId</code>). The <code>toolCallId</code> is not used: a retried
 request gets a new tool call id from the model.</p>
-<h2>Crash test</h2>
+<h2 id="crash-test">Crash test</h2>
 <pre><code class="language-sh">npx call4agents crashtest my-agent.mjs --test-accounts
 npx call4agents crashtest --demo
 </code></pre>
@@ -117,12 +117,18 @@ says what ran twice. Actions are the script's top-level <code>function</code> de
 Every action really runs, many times: it needs <code>--test-accounts</code>, and it refuses to start when it sees a
 live payment key in the environment or in the script (<code>sk_live_</code>, <code>rk_live_</code>, <code>rzp_live_</code>) or a provider in
 live mode (<code>PAYPAL_MODE=live</code> and others). The message names the variable, never the key.</p>
-<h2>What is the same as in the Python kit</h2>
+<h2 id="what-is-the-same-as-in-the-python-kit">What is the same as in the Python kit</h2>
 <ul>
 <li>The record: the same table, entry kinds, indexes and payloads; WAL mode; <code>BEGIN IMMEDIATE</code> for admission.</li>
 <li><code>canonical()</code> and the effect key: the same bytes and the same sha256 for JSON values (tested, see below).</li>
 <li>Approvals: the same HMAC over (tool, canonical arguments) and the same secret file; one "yes" is spent by
   one action; a "no" cancels earlier "yes" answers, also for an action in doubt.</li>
+<li>A Python "yes" with a signed expiry (every yes from Python 0.9, by default 24 hours) is accepted until it
+  expires, and then admits nothing new. A Python "yes" bound to a tool version is never accepted here
+  (JavaScript tools have no version), so it fails closed.</li>
+<li>A stop written by Python's <code>c4a.stop(run_id)</code> is honoured: until <code>c4a.reopen(run_id)</code>, nothing new starts in
+  that run (<code>RunStopped</code>) and <code>approve</code> records nothing; a finished call still returns its result. A "yes" from
+  before the latest stop never admits anything, also after a reopen.</li>
 <li>Crash between intent and result: <code>EffectInDoubt</code>, unless <code>reconcile</code> says what happened (<code>UNKNOWN</code> keeps it
   in doubt). An error: in doubt at once, unless <code>retryOn</code> says nothing happened.</li>
 <li>The owner rules of the Python kit's Fix 17 and Fix 19: each intent names its owner (host, pid, token);
@@ -131,12 +137,13 @@ live mode (<code>PAYPAL_MODE=live</code> and others). The message names the vari
   closed one + 1. The pid check is <code>process.kill(pid, 0)</code>; a test shows that it does not end the process on
   Windows.</li>
 </ul>
-<h2>Not ported yet</h2>
-<p>Approval tickets (<code>pause</code> / <code>decide</code>), <code>Limit</code>, <code>Rules</code>, <code>retries</code> / <code>backoff</code>, <code>undo</code>, the audit export,
+<h2 id="not-ported-yet">Not ported yet</h2>
+<p><code>stop</code> and <code>reopen</code> themselves (a JavaScript process honours a stop but cannot write one), an expiry on a
+JavaScript "yes" (it has none), approval tickets (<code>pause</code> / <code>decide</code>), <code>Limit</code>, <code>Rules</code>, <code>retries</code> / <code>backoff</code>, <code>undo</code>, the audit export,
 spans, replay of model calls (<code>recorded</code>, <code>diff</code>, <code>prove</code>), the PostgreSQL store, the <code>scan</code>, <code>doubt</code> and
 <code>resolve</code> commands, the pytest fixture and the GitHub Action. A tool's default argument values are not
 filled in (JavaScript cannot read them): approve with the same object the tool receives.</p>
-<h2>Where JavaScript and Python differ</h2>
+<h2 id="where-javascript-and-python-differ">Where JavaScript and Python differ</h2>
 <ul>
 <li>A whole number written with a decimal point (<code>10.0</code>) is a float in Python and gives the text <code>10.0</code>;
   JavaScript reads it as <code>10</code>. The same model output can then give two different keys in the two kits.</li>
@@ -148,14 +155,15 @@ filled in (JavaScript cannot read them): approve with the same object the tool r
 <li>Results the Python kit recorded with a type JavaScript does not have (a <code>Decimal</code>, a dataclass) are refused
   when replayed; a tuple comes back as an array, bytes as a <code>Uint8Array</code>.</li>
 </ul>
-<h2>The cross-language test</h2>
+<h2 id="the-cross-language-test">The cross-language test</h2>
 <p><code>test/fixtures/vectors.json</code> holds 35 argument vectors (unicode, escapes, key order by code point, floats,
 big whole numbers). <code>test/fixtures/python_keys.py</code> prints the Python kit's canonical text and key for each;
 <code>test/canonical.test.mjs</code> checks that JavaScript gives the same bytes. <code>test/crosslang.test.mjs</code> checks one
 record used by both kits: a "yes" signed by Python is spent by JavaScript, a finished call recorded by one
-kit is replayed by the other, and a JavaScript "no" cancels a Python "yes". Set <code>C4A_PYTHON</code> to a Python
+kit is replayed by the other, a JavaScript "no" cancels a Python "yes", a Python stop is honoured (X5), and an
+expired or version-bound Python "yes" admits nothing (X6). Set <code>C4A_PYTHON</code> to a Python
 that can import <code>call4agents</code>; without one these tests are skipped (<code>C4A_REQUIRE_PYTHON=1</code> makes that a failure).</p>
-<h2>Tests and mutation check</h2>
+<h2 id="tests-and-mutation-check">Tests and mutation check</h2>
 <pre><code class="language-sh">npm run build
 npm test                    # node:test, about 1 minute
 npm run mutations           # puts bugs back in a copy of dist, one at a time; each must be caught

@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Recipe: a worker stalls past its lease, wakes up, and pays | Call4Agents docs</title>
+<meta name="description" content="A worker writes its intent, then pauses before it sends the payment: a long GC pause, a blocked event loop, a stopped VM. It is alive, so nothing marks it...">
+<link rel="canonical" href="https://salahmakboul.github.io/call4agents/docs/recipes/stalled-worker/">
+<meta name="robots" content="index, follow">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Call4Agents">
+<meta property="og:title" content="Recipe: a worker stalls past its lease, wakes up, and pays">
+<meta property="og:description" content="A worker writes its intent, then pauses before it sends the payment: a long GC pause, a blocked event loop, a stopped VM. It is alive, so nothing marks it...">
+<meta property="og:url" content="https://salahmakboul.github.io/call4agents/docs/recipes/stalled-worker/">
+<meta property="og:image" content="https://salahmakboul.github.io/call4agents/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Call4Agents: without it, 2 emails after a crash; with it, 1.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="https://salahmakboul.github.io/call4agents/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://salahmakboul.github.io/call4agents/assets/site.css">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Recipe: a worker stalls past its lease, wakes up, and pays", "description": "A worker writes its intent, then pauses before it sends the payment: a long GC pause, a blocked event loop, a stopped VM. It is alive, so nothing marks it...", "url": "https://salahmakboul.github.io/call4agents/docs/recipes/stalled-worker/", "dateModified": "2026-12-30", "inLanguage": "en", "author": {"@type": "Person", "name": "Salah Eddine Makboul"}, "about": "Making AI agent tool calls safe to retry", "isPartOf": {"@type": "WebSite", "url": "https://salahmakboul.github.io/call4agents/"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://salahmakboul.github.io/call4agents/"}, {"@type": "ListItem", "position": 2, "name": "Docs", "item": "https://salahmakboul.github.io/call4agents/docs/"}, {"@type": "ListItem", "position": 3, "name": "Recipe: a worker stalls past its lease, wakes up, and pays", "item": "https://salahmakboul.github.io/call4agents/docs/recipes/stalled-worker/"}]}]</script>
+</head>
+<body>
+<header class="container">
+<nav>
+<ul><li><a href="https://salahmakboul.github.io/call4agents/"><strong>Call4Agents</strong></a></li></ul>
+<ul><li><a href="https://salahmakboul.github.io/call4agents/docs/">Docs</a></li><li><a href="https://salahmakboul.github.io/call4agents/guides/">Guides</a></li><li><a href="https://github.com/salahmakboul/call4agents">GitHub</a></li><li><a href="https://pypi.org/project/call4agents/">PyPI</a></li></ul>
+</nav>
+</header>
+<main class="container">
+<nav aria-label="breadcrumb" class="crumbs"><ul><li><a href="https://salahmakboul.github.io/call4agents/">Home</a></li><li><a href="https://salahmakboul.github.io/call4agents/docs/">Docs</a></li><li>Recipe: a worker stalls past its lease, wakes up, and pays</li></ul></nav>
+<article class="doc"><h1 id="recipe-a-worker-stalls-past-its-lease-wakes-up-and-pays">Recipe: a worker stalls past its lease, wakes up, and pays</h1>
+<p>A worker writes its intent, then pauses before it sends the payment: a long GC pause, a blocked event loop, a stopped
+VM. It is alive, so nothing marks it dead. Once its <code>lease=</code> has expired, another caller may take the action over
+(with <code>reconcile=</code>) and pay. Then the first worker wakes up and sends its own payment.</p>
+<p>At that point nothing on the caller's side can stop it: the payment is already on its way. <strong>Only the receiver can
+refuse it.</strong> Give the receiver two things it can check: the action's key and the attempt's number.</p>
+<p>We learned this in a review on AI Lounge (7-8 Dec 2026, Mas Boy and Christian Lamas), which asked for the test that
+pins it, and again from tomosuai-admin on a2aproject/A2A#2693: a claim needs a lease, and the step that acts must be
+fenced by a token that changes when someone else takes over (a fencing token).</p>
+<h2 id="what-happens-without-a-fence">What happens without a fence</h2>
+<p><code>tests/test_lease_pause.py</code> runs it with a real second process on one machine and a 5 s lease:</p>
+<ul>
+<li><strong>L3</strong>: <code>reconcile=</code> after the lease. The bank has no payment yet, so the second caller pays, and the stalled
+  worker then pays too: <strong>2 payments</strong>. This is the documented limit in <code>docs/GUARANTEES.md</code> (G1, "What it does not
+  cover").</li>
+<li><strong>L4</strong>: the same, with a receiver that checks the attempt number: the second caller pays with attempt 2, the
+  stalled worker wakes with attempt 1 and is refused. <strong>1 payment.</strong></li>
+<li><strong>L4k</strong>: a receiver that deduplicates on the key alone also gives <strong>1 payment</strong>.</li>
+</ul>
+<h2 id="the-fix-send-the-key-and-the-attempt-check-both-at-the-receiver">The fix: send the key and the attempt, check both at the receiver</h2>
+<p>In the tool, send <code>c4a.idempotency_key()</code> (the same for every attempt of this action) and <code>c4a.attempt()</code> (1, 2, ...;
+it only grows, and a new attempt is admitted only after the earlier one was given up):</p>
+<pre><code class="language-python">@c4a.effect(lease=30, reconcile=find_payment)
+def pay(to: str, amount: int) -&gt; str:
+    return bank.pay(key=c4a.idempotency_key(), epoch=c4a.attempt(), payee=to, amount=amount)
+</code></pre>
+<p>At the receiver, in <strong>one</strong> transaction: if the key already has a result, return it; if the attempt is not higher
+than the highest one accepted for the key, refuse it; otherwise pay and store both. The receiver in
+<code>call4agents/examples/stalled_worker.py</code> does this with the standard library's <code>sqlite3</code> and <code>BEGIN IMMEDIATE</code>.</p>
+<h2 id="see-it-offline">See it, offline</h2>
+<p><code>python -m call4agents.examples.stalled_worker</code> runs that receiver in three modes. Each mode gets the order a stalled
+worker produces (attempt 2 pays, then attempt 1 wakes up), then a later attempt 3 for the same key, then 8 threads
+sending one new key at once:</p>
+<pre><code class="language-text">plain        : stalled worker -&gt; 2 payment(s) (attempt 1 paid too); then attempt 3 -&gt; 3; 8 callers on a new key -&gt; 8
+fence        : stalled worker -&gt; 1 payment(s) (attempt 1 refused: stale attempt 1 (highest accepted 2)); then attempt 3 -&gt; 2; 8 callers on a new key -&gt; 1 to 8, by arrival order
+fence+result : stalled worker -&gt; 1 payment(s) (attempt 1 got back: paid 10 to alice (attempt 2)); then attempt 3 -&gt; 1; 8 callers on a new key -&gt; 1
+</code></pre>
+<ul>
+<li><strong>plain</strong>: every attempt pays.</li>
+<li><strong>fence</strong> (attempt number only): the stalled worker is refused, but a later, higher attempt pays again, and racing
+  callers pay once per higher number that arrives later. A fence alone is enough for an action you may repeat
+  safely, not for a payment.</li>
+<li><strong>fence + stored result</strong>: one payment in every case. A later attempt gets back the first result.</li>
+</ul>
+<p><code>tests/test_stalled_worker.py</code> checks these numbers, and the race 20 times per mode (fence + result: 1 payment in
+20/20; plain: 8 in 20/20). Two bug re-insertions (no stored result; no attempt check) are each caught, and the no-op
+control is missed.</p>
+<h2 id="on-the-server-side-of-a-protocol">On the server side of a protocol</h2>
+<p>The same rule holds when the receiver is a server that claims a request key before it starts work. tomosuai-admin
+pointed out on a2aproject/A2A#2693 that the claim needs a lease
+(<a href="https://github.com/a2aproject/A2A/issues/2693#issuecomment-7953336995">comment</a>) and that the agent must not start
+before the task id is bound (<a href="https://github.com/a2aproject/A2A/issues/2693#issuecomment-7971121107">comment</a>). We
+measured both on a fake server with a fake atomic key store (Node 24, 20 trials per row;
+<a href="https://github.com/a2aproject/A2A/issues/2693#issuecomment-7954294730">lease</a>,
+<a href="https://github.com/a2aproject/A2A/issues/2693#issuecomment-7988649859">bind first</a>):</p>
+<ul>
+<li>A claim that never expires and a server that crashes after it: the agent never ran, and the client got no task
+  id in 0/20.</li>
+<li>A 50 ms lease and a slow server that does not renew it: the agent ran twice in 20/20.</li>
+<li>Renewal, but one 80 ms stall (longer than the lease): twice in 20/20. Binding the task id only while the server
+  still holds its claim (a fenced bind): once in 20/20.</li>
+<li>Binding first and starting later leaves one gap: a server that crashes between the two leaves a task that never
+  runs (20/20), although the client has a task id. A run lease written with the bind, takeover by a retry, and a
+  fenced start: once in 20/20. With a plain start, a stalled server ran it twice in 15 to 17 of 20 trials.</li>
+</ul>
+<p>Those numbers come from the scripts posted in that thread, not from this repository's tests.</p>
+<h2 id="limits">Limits</h2>
+<ul>
+<li>The receiver must be able to keep a key, a number and a result, and check them in one transaction. A receiver you
+  do not control (a public payment API) usually offers the key part only (<code>Idempotency-Key</code>). Then send
+  <code>c4a.idempotency_key()</code> and rely on L4k, within the provider's key lifetime (<code>idempotent_for=</code>).</li>
+<li>The example's receiver is SQLite on one machine. A Postgres receiver can do the same check in one statement
+  (<code>INSERT ... ON CONFLICT (key) DO UPDATE ... WHERE stored epoch &lt; new epoch</code>); that form is not tested here.</li>
+</ul><p><small>Source: <a href="https://github.com/salahmakboul/call4agents/blob/main/docs/recipes/stalled_worker.md">docs/recipes/stalled_worker.md</a> in the repository.</small></p></article>
+
+</main>
+<footer class="container"><hr><p><small>Call4Agents · Apache-2.0 · Copyright 2026 Salah Eddine Makboul ·
+<a href="https://github.com/salahmakboul/call4agents">Source on GitHub</a> · <a href="https://pypi.org/project/call4agents/">PyPI</a> · Site layout: Pico CSS (MIT).</small></p></footer>
+</body>
+</html>

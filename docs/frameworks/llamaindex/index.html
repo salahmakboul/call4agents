@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="https://salahmakboul.github.io/call4agents/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://salahmakboul.github.io/call4agents/assets/site.css">
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "LlamaIndex", "description": "Call4Agents makes a LlamaIndex function tool act at most once per job, tool and exact arguments, and can make it wait for a person's yes for exactly those...", "url": "https://salahmakboul.github.io/call4agents/docs/frameworks/llamaindex/", "dateModified": "2026-12-01", "inLanguage": "en", "author": {"@type": "Person", "name": "Salah Eddine Makboul"}, "about": "Making AI agent tool calls safe to retry", "isPartOf": {"@type": "WebSite", "url": "https://salahmakboul.github.io/call4agents/"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://salahmakboul.github.io/call4agents/"}, {"@type": "ListItem", "position": 2, "name": "Docs", "item": "https://salahmakboul.github.io/call4agents/docs/"}, {"@type": "ListItem", "position": 3, "name": "LlamaIndex", "item": "https://salahmakboul.github.io/call4agents/docs/frameworks/llamaindex/"}]}]</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "LlamaIndex", "description": "Call4Agents makes a LlamaIndex function tool act at most once per job, tool and exact arguments, and can make it wait for a person's yes for exactly those...", "url": "https://salahmakboul.github.io/call4agents/docs/frameworks/llamaindex/", "dateModified": "2026-12-30", "inLanguage": "en", "author": {"@type": "Person", "name": "Salah Eddine Makboul"}, "about": "Making AI agent tool calls safe to retry", "isPartOf": {"@type": "WebSite", "url": "https://salahmakboul.github.io/call4agents/"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://salahmakboul.github.io/call4agents/"}, {"@type": "ListItem", "position": 2, "name": "Docs", "item": "https://salahmakboul.github.io/call4agents/docs/"}, {"@type": "ListItem", "position": 3, "name": "LlamaIndex", "item": "https://salahmakboul.github.io/call4agents/docs/frameworks/llamaindex/"}]}]</script>
 </head>
 <body>
 <header class="container">
@@ -30,15 +30,15 @@
 </header>
 <main class="container">
 <nav aria-label="breadcrumb" class="crumbs"><ul><li><a href="https://salahmakboul.github.io/call4agents/">Home</a></li><li><a href="https://salahmakboul.github.io/call4agents/docs/">Docs</a></li><li>LlamaIndex</li></ul></nav>
-<article class="doc"><h1>LlamaIndex</h1>
+<article class="doc"><h1 id="llamaindex">LlamaIndex</h1>
 <p class="lead">How to use Call4Agents with LlamaIndex: where the run id comes from and what to wrap.</p>
 <p>Call4Agents makes a LlamaIndex function tool act at most once per job, tool and exact arguments, and
 can make it wait for a person's yes for exactly those arguments.</p>
-<h2>Install</h2>
+<h2 id="install">Install</h2>
 <pre><code class="language-bash">pip install call4agents llama-index-core
 </code></pre>
 <p>Tested with llama-index-core 0.14.25 (llama-index-workflows 2.26.1), Python 3.12, on Windows.</p>
-<h2>Example</h2>
+<h2 id="example">Example</h2>
 <pre><code class="language-python">import call4agents as c4a
 from call4agents.adapters import llamaindex as c4a_li
 from llama_index.core.tools import FunctionTool
@@ -59,7 +59,7 @@ with c4a.run(&quot;order-42&quot;):                    # your job id; the same f
 <code>python -m call4agents.examples.llamaindex_tool</code>. The app saves the Context when a tool is about to
 run, the run dies after the email, and the app resumes from the saved Context. LlamaIndex runs the
 steps that were in progress again: 3 emails without the kit (1 + 2 in the resumed run), 1 with it.</p>
-<h2>Where the run id comes from</h2>
+<h2 id="where-the-run-id-comes-from">Where the run id comes from</h2>
 <p>From you: <code>with c4a.run("&lt;job id&gt;")</code> around the run and the resume, or <code>run=lambda ctx: "&lt;id&gt;"</code>.
 LlamaIndex has no id that survives a resume: each run, also one resumed from a saved Context, gets a
 new workflow run id, and one process cannot start a run with an id it used before ("Workflow run
@@ -70,12 +70,12 @@ call is refused with a clear error.</p>
 not a <code>Context</code> stays in the key.</p>
 <p>Plain <code>c4a.effect</code> fails on a tool with a <code>Context</code> parameter (a Context has no stable text form).
 On a tool without one, plain <code>c4a.effect</code> inside <code>with c4a.run</code> works the same as the adapter.</p>
-<h2>Approval</h2>
+<h2 id="approval">Approval</h2>
 <pre><code class="language-python">send = c4a_li.effect(approval=True)(send_email_fn)
 with c4a.run(&quot;order-42&quot;):
     c4a.approve(send, to=&quot;bob&quot;, body=&quot;hi&quot;)       # the yes, for exactly these arguments
 </code></pre>
-<h2>What is tested</h2>
+<h2 id="what-is-tested">What is tested</h2>
 <p><code>python -m tests.test_adapters_more --require-frameworks</code> (real LlamaIndex FunctionAgent, its mock
 LLM, offline; a socket guard refuses and counts any connection or name lookup that leaves the
 machine: 0 seen):</p>
@@ -90,7 +90,7 @@ machine: 0 seen):</p>
   tool call, resumed after a restart): the repeat is found without the guard, none with it.</li>
 </ul>
 <p>Each check is mutation-proven (<code>python -m tests.mutations.run_kit_mutations --adapters-more</code>).</p>
-<h2>Known limits</h2>
+<h2 id="known-limits">Known limits</h2>
 <ul>
 <li>Only <code>FunctionAgent</code> with <code>FunctionTool</code> is tested. <code>ReActAgent</code>, <code>CodeActAgent</code>, multi-agent
   workflows and custom workflow steps are not.</li>

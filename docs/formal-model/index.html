@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="https://salahmakboul.github.io/call4agents/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://salahmakboul.github.io/call4agents/assets/site.css">
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Formal model of the Call4Agents protocol (TLA+)", "description": "formal/Call4Agents.tla is a model of what the code does when several workers call the same @c4a.effect, a person says yes and no, processes crash, and the...", "url": "https://salahmakboul.github.io/call4agents/docs/formal-model/", "dateModified": "2026-12-01", "inLanguage": "en", "author": {"@type": "Person", "name": "Salah Eddine Makboul"}, "about": "Making AI agent tool calls safe to retry", "isPartOf": {"@type": "WebSite", "url": "https://salahmakboul.github.io/call4agents/"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://salahmakboul.github.io/call4agents/"}, {"@type": "ListItem", "position": 2, "name": "Docs", "item": "https://salahmakboul.github.io/call4agents/docs/"}, {"@type": "ListItem", "position": 3, "name": "Formal model of the Call4Agents protocol (TLA+)", "item": "https://salahmakboul.github.io/call4agents/docs/formal-model/"}]}]</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Formal model of the Call4Agents protocol (TLA+)", "description": "formal/Call4Agents.tla is a model of what the code does when several workers call the same @c4a.effect, a person says yes and no, processes crash, and the...", "url": "https://salahmakboul.github.io/call4agents/docs/formal-model/", "dateModified": "2026-12-30", "inLanguage": "en", "author": {"@type": "Person", "name": "Salah Eddine Makboul"}, "about": "Making AI agent tool calls safe to retry", "isPartOf": {"@type": "WebSite", "url": "https://salahmakboul.github.io/call4agents/"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://salahmakboul.github.io/call4agents/"}, {"@type": "ListItem", "position": 2, "name": "Docs", "item": "https://salahmakboul.github.io/call4agents/docs/"}, {"@type": "ListItem", "position": 3, "name": "Formal model of the Call4Agents protocol (TLA+)", "item": "https://salahmakboul.github.io/call4agents/docs/formal-model/"}]}]</script>
 </head>
 <body>
 <header class="container">
@@ -30,7 +30,7 @@
 </header>
 <main class="container">
 <nav aria-label="breadcrumb" class="crumbs"><ul><li><a href="https://salahmakboul.github.io/call4agents/">Home</a></li><li><a href="https://salahmakboul.github.io/call4agents/docs/">Docs</a></li><li>Formal model of the Call4Agents protocol (TLA+)</li></ul></nav>
-<article class="doc"><h1>Formal model of the Call4Agents protocol (TLA+)</h1>
+<article class="doc"><h1 id="formal-model-of-the-call4agents-protocol-tla">Formal model of the Call4Agents protocol (TLA+)</h1>
 <p class="lead">A mathematical model of the protocol was checked by a program. This page says what it covers, what it found and what it cannot show.</p>
 <p><code>formal/Call4Agents.tla</code> is a model of what the code does when several workers call the same
 <code>@c4a.effect</code>, a person says yes and no, processes crash, and the outside world is asked (<code>reconcile=</code>)
@@ -40,7 +40,7 @@ model (within the limits below) and checks the properties in each one.</p>
 version, ordered runs; section below). Line numbers below are from that commit.</p>
 <p>Run it: <code>python formal/run_tlc.py --tla2tools tla2tools.jar</code> (Java 11 or newer; CI uses Temurin 21 and
 tla2tools.jar v1.7.4, sha256 <code>936a2620...0e88</code>, see <code>.github/workflows/formal.yml</code>).</p>
-<h2>The model found a real bug in 0.7.1</h2>
+<h2 id="the-model-found-a-real-bug-in-071">The model found a real bug in 0.7.1</h2>
 <p>TLC found a double payment in 0.7.1 with a <strong>truthful</strong> <code>reconcile=</code> and no crash. We then reproduced it with
 the real 0.7.1 library (<code>formal/repro_reconcile_race_071.py</code>, two scenarios, one run each): 2 payments in both.
 It is fixed on main as Fix 17. The configs <code>bug_reconcile_live_owner</code>, <code>bug_give_up_twice</code> and <code>bug_v071</code> put the
@@ -68,7 +68,7 @@ there the record shows no <code>late_result</code>, so nothing in the record say
 <p>Fix 17 has two parts, and each closes one form: the owner check (no reconcile or same-key resend while the
 attempt's owner may still run it), and <code>Ledger.give_up</code> (an attempt is closed once, in one transaction;
 the next attempt is the newest closed one + 1).</p>
-<h2>A second finding: a window inside one process (0.7.2; fixed in 0.7.3, Fix 19)</h2>
+<h2 id="a-second-finding-a-window-inside-one-process-072-fixed-in-073-fix-19">A second finding: a window inside one process (0.7.2; fixed in 0.7.3, Fix 19)</h2>
 <p>Config <code>finding_threads_window</code> models 0.7.2 and is expected to FAIL. In 0.7.2 the owner check counted a call of
 <strong>this</strong> process as running only between <code>_owner.started()</code> and <code>_owner.finished()</code>, and
 <code>started()</code> was called after <code>check()</code> had returned, so for a short time the intent is in the record but the
@@ -89,7 +89,7 @@ Separate processes are not affected (a live pid counts as running until <code>le
 <p>The config <code>reconcile_threads_start_early</code> checks the fix: mark the call as running before its claim, and unmark
 it when the claim fails. With that change TLC finds no error (1,393,360 states). 0.7.3 does exactly this
 (Fix 19, check K29f); the same reproduction script then makes 1 payment in both modes.</p>
-<h2>A third finding, harmless: two results for one action</h2>
+<h2 id="a-third-finding-harmless-two-results-for-one-action">A third finding, harmless: two results for one action</h2>
 <p>Config <code>finding_done_twice</code> (expected to FAIL; shortest trace 21 states). Worker 2 reads "no result" and its
 claim of attempt 1 fails, because worker 1 holds it. Worker 1 pays, writes <code>tool_done</code> and returns. Worker 2's
 wait ends without a poll that sees the result (the code polls only BEFORE the deadline: <code>wait=0</code>, or a thread
@@ -97,7 +97,7 @@ paused past the deadline). The owner of attempt 1 is gone (its call ended), so w
 the result, and writes a second <code>tool_done</code>. The action happened once and both rows say so; the kit reads the
 newest. We keep <code>DoneOnce</code> as a property and say the code does not have it, instead of weakening it. (Two callers
 reconciling the same crashed attempt at the same time also write two rows.)</p>
-<h2>0.8: approval expiry, version, ordered runs (model of the design, 20 Nov 2026)</h2>
+<h2 id="08-approval-expiry-version-ordered-runs-model-of-the-design-20-nov-2026">0.8: approval expiry, version, ordered runs (model of the design, 20 Nov 2026)</h2>
 <p>The model now also covers the three 0.8 changes, as designed (branch approval-expiry; the comparison with that
 code, which was not committed yet, is in <code>c4a-company/launch_2dec/FORMAL_REVIEW_0_8.md</code>):</p>
 <ol>
@@ -199,7 +199,59 @@ earlier one is unsettled, with plain claims, approval, <code>reconcile=</code> a
 <li>Ordered runs with <code>Limit</code> or <code>Rules</code>, tickets with a version, <code>late_checked</code>, more than 2 actions per run,
   more than 2 versions, a ttl longer than 1 tick or a clock longer than 2 ticks.</li>
 </ul>
-<h2>What is modelled</h2>
+<h2 id="09-c4astop-and-c4areopen-k43-15-dec-2026">0.9: c4a.stop and c4a.reopen (K43, 15 Dec 2026)</h2>
+<p>Constant <code>STOP</code>: the person may press Stop once (action <code>Stop</code>, which writes <code>run_stopped</code>), and the host may
+reopen the run once (action <code>Reopen</code>, which writes <code>run_reopened</code>). Both can happen at any step, between any two
+steps of any worker.</p>
+<p>The code's rules, as modelled:
+- While the run is stopped, an admission that would write a new intent is refused, with or without approval.
+  This covers a new action and a new attempt of an admitted one.
+- <code>Approve</code> is disabled while the run is stopped.
+- A yes at or before the latest stop is never spent.</p>
+<p>Tickets are not in the model (they are not in it for 0.8 either), so closing tickets at Stop is checked only by
+the kit (K43b).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>config</th>
+<th>what</th>
+<th>result (TLC 1.7.4, Windows, 15 Dec)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>stop_approval</code></td>
+<td>approval, crashes, errors; Stop and reopen at any step; 2 yeses</td>
+<td>no error, 572,862 distinct states, depth 35, 25 s</td>
+</tr>
+<tr>
+<td><code>stop_no_approval</code></td>
+<td>plain claims, 3 calls per worker</td>
+<td>no error, 124,293 distinct states, depth 46, 6 s</td>
+</tr>
+<tr>
+<td><code>stop_expiry_ordered</code></td>
+<td>Stop with ttl and an ordered run</td>
+<td>no error, 1,072,696 distinct states, depth 23, 38 s</td>
+</tr>
+<tr>
+<td><code>bug_stop_ignored</code> (seeded)</td>
+<td>the admission does not read the stop</td>
+<td><code>NoIntentWhileStopped</code> violated, 6-state trace</td>
+</tr>
+<tr>
+<td><code>bug_approve_after_stop</code> (seeded)</td>
+<td>a yes is recorded in a stopped run</td>
+<td><code>NoYesWhileStopped</code> violated, 4- or 5-state trace (two runs)</td>
+</tr>
+<tr>
+<td><code>bug_stop_keeps_yes</code> (seeded)</td>
+<td>a yes from before the stop is spent after a reopen</td>
+<td><code>PreStopYesVoid</code> violated, 8-state trace</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="what-is-modelled">What is modelled</h2>
 <ul>
 <li><strong>Workers</strong>: 2 or 3. Workers 1 and 2 make the same call (same run, tool and arguments, so the same key).
   Worker 3 makes either a call with other arguments, or a second named action (<code>c4a_key</code>) with the same arguments.</li>
@@ -221,7 +273,7 @@ earlier one is unsettled, with plain claims, approval, <code>reconcile=</code> a
   finished. Two kinds of owner: separate processes (a live process holds its attempt from the claim on),
   or threads of one process (only the in-progress mark counts).</li>
 </ul>
-<h2>Properties (each in one sentence)</h2>
+<h2 id="properties-each-in-one-sentence">Properties (each in one sentence)</h2>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -292,7 +344,7 @@ earlier one is unsettled, with plain claims, approval, <code>reconcile=</code> a
 </tr>
 </tbody>
 </table></div>
-<h2>Results</h2>
+<h2 id="results">Results</h2>
 <p>21 Nov 2026 (stored order): the 13 ordered and new configs and plain_approval were re-run with the <code>run_ordered</code> row in the model; their rows below are from that run (the mark is a new log entry, so the ordered configs with approval have more states). Configs with <code>ORDERED = FALSE</code> are unchanged (plain_approval: 130,029 again). One full run on 20 Nov 2026: 44 configs, all as expected, 31,555,339 distinct states in total, 1748 s. The 24 older configs give the same state counts as on 13 Nov for every passing config (the 0.8 additions are switched off there).</p>
 <div class="table-wrap"><table>
 <thead>
@@ -739,7 +791,7 @@ separate processes; no ttl (the clock does not move), one version, not ordered. 
 <p>TLC 1.7.4, <code>-workers auto</code>, Windows 10 laptop (13 Nov: Temurin 21.0.13; 20 Nov: Microsoft OpenJDK 17.0.21). "Depth" is the longest shortest path in the
 state graph (for a pass) and "trace" is the length of the shortest counterexample (for a violation). TLC searches breadth-first, but with several workers the trace it prints is not always the
 shortest: <code>finding_done_twice</code> printed 21 states on 13 Nov and 19 on 20 Nov with the same model.</p>
-<h2>Seeded bugs (each must be caught)</h2>
+<h2 id="seeded-bugs-each-must-be-caught">Seeded bugs (each must be caught)</h2>
 <p>A model whose properties can never fail proves nothing. Each seeded bug puts one real mistake back
 (<code>BUGS = {...}</code> in the config), and <code>run_tlc.py</code> fails if TLC does NOT report the named property.</p>
 <ul>
@@ -798,7 +850,7 @@ parser that reads the first state count (a progress line) instead of the last on
 <p>The last two rows mean: the second part of Fix 17 is two protections, and in the model <strong>each one alone is
 enough</strong> for AtMostOnce; only removing both (0.7.1, <code>bug_give_up_twice</code>) breaks it. <code>give_up</code>'s "once" rule
 also keeps a <code>Limit</code> hold from being released twice, which the model does not cover.</p>
-<h2>Map: model step -&gt; code (commit 5b26492)</h2>
+<h2 id="map-model-step-code-commit-5b26492">Map: model step -&gt; code (commit 5b26492)</h2>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -873,7 +925,7 @@ also keeps a <code>Limit</code> hold from being released twice, which the model 
 </tr>
 </tbody>
 </table></div>
-<h2>Simplifications (where the model is not the code)</h2>
+<h2 id="simplifications-where-the-model-is-not-the-code">Simplifications (where the model is not the code)</h2>
 <ol>
 <li>One run, one tool. Keys are names (<code>k1</code>, <code>k2</code>), not hashes; arguments are <code>a</code> or <code>b</code>. An HMAC match is
    modelled as "same arguments". <code>KeyConflict</code> (a named key reused with other arguments) is not modelled.</li>
@@ -893,7 +945,7 @@ also keeps a <code>Limit</code> hold from being released twice, which the model 
    that cannot be encoded (it acts like "raises after it happened").</li>
 <li>Bounds: at most 3 workers, 1-3 calls each, 1-2 "yes" and 1 "no". A bug that needs more steps is not seen.</li>
 </ol>
-<h2>What this does NOT prove</h2>
+<h2 id="what-this-does-not-prove">What this does NOT prove</h2>
 <ul>
 <li><strong>That the Python code matches the model.</strong> The model was written by reading the code; a mistake in that
   reading is not caught by TLC. The trace check (below) links them for some scenarios only.</li>
@@ -911,7 +963,7 @@ also keeps a <code>Limit</code> hold from being released twice, which the model 
 <li><strong>A provider that is slow</strong>: a request still being processed after the tool returned or raised (reconcile
   must then answer <code>UNKNOWN</code>). The model treats the provider as up to date when asked.</li>
 </ul>
-<h2>The trace check (links the model to the code)</h2>
+<h2 id="the-trace-check-links-the-model-to-the-code">The trace check (links the model to the code)</h2>
 <p><code>python -m tests.test_formal_trace</code> runs the <strong>real library</strong> through 72 crash/resume scenarios (216 processes)
 (real processes killed with <code>os._exit</code> before and after each write to the record, and inside the action;
 with approval + reconcile, approval + <code>retry_on</code>, and reconcile without approval; the second process either

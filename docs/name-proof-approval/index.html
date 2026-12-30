@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Name-proof approval for MCP tools you call (experimental) | Call4Agents docs</title>
+<meta name="description" content="Status: experimental, added in 0.9.0. The API can still change in a 1.x release.">
+<link rel="canonical" href="https://salahmakboul.github.io/call4agents/docs/name-proof-approval/">
+<meta name="robots" content="index, follow">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Call4Agents">
+<meta property="og:title" content="Name-proof approval for MCP tools you call (experimental)">
+<meta property="og:description" content="Status: experimental, added in 0.9.0. The API can still change in a 1.x release.">
+<meta property="og:url" content="https://salahmakboul.github.io/call4agents/docs/name-proof-approval/">
+<meta property="og:image" content="https://salahmakboul.github.io/call4agents/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Call4Agents: without it, 2 emails after a crash; with it, 1.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="https://salahmakboul.github.io/call4agents/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://salahmakboul.github.io/call4agents/assets/site.css">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Name-proof approval for MCP tools you call (experimental)", "description": "Status: experimental, added in 0.9.0. The API can still change in a 1.x release.", "url": "https://salahmakboul.github.io/call4agents/docs/name-proof-approval/", "dateModified": "2026-12-30", "inLanguage": "en", "author": {"@type": "Person", "name": "Salah Eddine Makboul"}, "about": "Making AI agent tool calls safe to retry", "isPartOf": {"@type": "WebSite", "url": "https://salahmakboul.github.io/call4agents/"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://salahmakboul.github.io/call4agents/"}, {"@type": "ListItem", "position": 2, "name": "Docs", "item": "https://salahmakboul.github.io/call4agents/docs/"}, {"@type": "ListItem", "position": 3, "name": "Name-proof approval for MCP tools you call (experimental)", "item": "https://salahmakboul.github.io/call4agents/docs/name-proof-approval/"}]}]</script>
+</head>
+<body>
+<header class="container">
+<nav>
+<ul><li><a href="https://salahmakboul.github.io/call4agents/"><strong>Call4Agents</strong></a></li></ul>
+<ul><li><a href="https://salahmakboul.github.io/call4agents/docs/">Docs</a></li><li><a href="https://salahmakboul.github.io/call4agents/guides/">Guides</a></li><li><a href="https://github.com/salahmakboul/call4agents">GitHub</a></li><li><a href="https://pypi.org/project/call4agents/">PyPI</a></li></ul>
+</nav>
+</header>
+<main class="container">
+<nav aria-label="breadcrumb" class="crumbs"><ul><li><a href="https://salahmakboul.github.io/call4agents/">Home</a></li><li><a href="https://salahmakboul.github.io/call4agents/docs/">Docs</a></li><li>Name-proof approval for MCP tools you call (experimental)</li></ul></nav>
+<article class="doc"><h1 id="name-proof-approval-for-mcp-tools-you-call-experimental">Name-proof approval for MCP tools you call (experimental)</h1>
+<p>Status: experimental, added in 0.9.0. The API can still change in a 1.x release.</p>
+<h2 id="the-problem">The problem</h2>
+<p>When your agent calls tools on an MCP server, the server chooses the tool names, the descriptions and the
+hints (<code>readOnlyHint</code>, <code>idempotentHint</code>, <code>destructiveHint</code>). A framework may also show the model another name
+than the one the server declared, for example with a prefix or a sanitized name. So an approval rule written
+as "ask before <code>transfer_money</code>" can miss in two ways:</p>
+<ul>
+<li>the server calls its write tool <code>get_balance</code>, or marks it <code>readOnlyHint: true</code>, or writes "read-only" in its
+  description, and a rule that trusts these lets it run without a person;</li>
+<li>the rule is written with one name and the framework compares another, so the rule never matches and nothing
+  tells you.</li>
+</ul>
+<h2 id="how-it-works">How it works</h2>
+<pre><code class="language-python">import call4agents as c4a
+from call4agents.adapters import mcp as c4a_mcp
+
+c4a.init(&quot;.c4a/ledger.sqlite&quot;)
+tools = await c4a_mcp.client_tools(
+    session,                                   # an mcp ClientSession, or an mcp 2.x Client
+    server=&quot;bank&quot;,                             # YOUR name for this connection
+    approval={&quot;transfer_money&quot;},               # tools you expect; they need a yes anyway
+    no_approval={&quot;get_balance&quot;: &quot;sha256:...&quot;}, # reads you checked, pinned by their definition digest
+)
+with c4a.run(&quot;thread-42&quot;):
+    await tools[&quot;get_balance&quot;](account=&quot;A&quot;)              # pinned and unchanged: runs
+    c4a.approve(tools[&quot;transfer_money&quot;], to=&quot;bob&quot;, amount=10)
+    await tools[&quot;transfer_money&quot;](to=&quot;bob&quot;, amount=10)   # runs once, with this yes
+</code></pre>
+<ul>
+<li><strong>Every tool needs a yes</strong> for its exact arguments, except a tool in <code>no_approval</code> whose listed definition
+  has exactly the pinned digest. The default is "ask", so a tool you did not expect asks.</li>
+<li><strong>The identity is (server=, the declared name, the digest).</strong> <code>server=</code> comes from your code, not from the
+  server. The record name is <code>mcp:&lt;server&gt;/&lt;declared name&gt;</code>, whatever name a framework shows the model.</li>
+<li><strong>The digest</strong> (<code>c4a_mcp.digest(tool)</code>) is a SHA-256 of the tools/list entry in canonical form (sorted
+  keys, no spaces), without <code>_meta</code>. The name, description, input and output schema and annotations are all
+  inside it. Hints and descriptions are never read to decide anything; a change in them is a changed
+  definition.</li>
+<li><strong>A changed definition needs a new yes.</strong> The yes is bound to the digest seen at listing time (it is the
+  effect's <code>version=</code>). After you list again and the definition changed, an old yes does not admit a new
+  action. A finished action still returns its recorded result and does not run again.</li>
+<li><strong>A rule that matches nothing is loud.</strong> A name in <code>approval</code> or <code>no_approval</code> that the server did not list,
+  or a pin whose digest differs from the listing, is logged once as a warning on the <code>call4agents</code> logger.
+  With <code>strict=True</code>, <code>client_tools</code> raises <code>ApprovalRuleUnmatched</code> and wraps nothing.</li>
+<li><strong>A reply with <code>isError: true</code> is not a result.</strong> The call raises <code>c4a_mcp.ToolCallFailed</code> (with the reply in
+  <code>e.result</code>) and the action is left in doubt, not recorded as done: the server said it failed, but that does not
+  prove nothing happened. A repeat raises <code>EffectInDoubt</code> and does not call the server again, and the yes is not
+  used up by a stored error. Check the outside world, then resolve the action (<code>call4agents resolve &lt;record&gt; &lt;key&gt; done|not-done "note"</code>) or pass
+  <code>reconcile=</code>.</li>
+<li>Fails closed on unclear setups: <code>server=</code> with "/", a pin that is a name and not a digest, a tool listed
+  twice, a name in both lists.</li>
+</ul>
+<p>To get the digests to pin, list once and read them: <code>{t.name: c4a_mcp.digest(t) for t in (await
+session.list_tools()).tools}</code>. Read each definition before you pin it: the pin says "I checked this one".</p>
+<h2 id="what-was-measured-11-dec-2026-windows-10-python-312">What was measured (11 Dec 2026, Windows 10, Python 3.12)</h2>
+<ul>
+<li><code>python -m tests.test_mcp_approval</code>: 25 offline checks with a fake session shaped like the wire, and
+  5 checks with the real <code>mcp</code> SDK in process (mcp 2.3.0 and mcp 1.30.0, both passed). In the real-SDK
+  part, a write tool with <code>readOnlyHint: true</code>, <code>idempotentHint: true</code> and a "Read-only" description asked
+  for a yes and wrote nothing; after a yes it wrote once.</li>
+<li>The same tool listed through mcp 2.3.0 and through mcp 1.30.0 gave the same digest.</li>
+<li>Mutation proof (<code>python -m tests.mutations.run_kit_mutations --suite tests.test_mcp_approval</code>): the no-op
+  control was missed, and all 12 mutations were caught, including "trust readOnlyHint", "trust the
+  description", "pin by name only", "ask only for named tools", "drop the warning" and "the yes is not bound
+  to the definition".</li>
+</ul>
+<h2 id="the-skeptics-case-what-this-does-not-stop">The skeptic's case: what this does not stop</h2>
+<ul>
+<li><strong>A server that lies the same way from its first listing.</strong> If you pin a tool after reading a definition
+  that already hides a write, the pin approves the lie. Pinning is trust on first use: it notices a change,
+  not a bad start. Pin only tools whose server you trust, and keep writes on "ask".</li>
+<li><strong>A server that behaves differently from its definition.</strong> The digest covers what the server says, not
+  what it runs. A <code>get_balance</code> with an honest definition can still move money. Only the server (or a
+  gateway in front of the real API) can stop that.</li>
+<li><strong>A change between the listing and the call.</strong> The yes binds what <code>client_tools</code> listed. If the server
+  changes the tool after that, the call still goes to the server under the same name. The docstring of
+  <code>Client.call_tool</code> in mcp 2.3.0 also says it re-lists and resends once when the server rejects a call
+  because the input schema changed (2026-07-28 connections; read, not tested). List again before an
+  important call.</li>
+<li><strong>A person who says yes without reading.</strong> The yes is for exact arguments, but nothing makes a person read
+  them.</li>
+<li><strong>Code that calls the API directly.</strong> An agent process that holds the credential can skip MCP and this
+  check. That needs a separate approver or a gateway.</li>
+<li><strong>A digest change that means nothing.</strong> A server that re-sends the same text in another Unicode form, or
+  adds a field, gets a new digest. Your pinned reads then ask until you pin again. This fails closed, but it
+  can be noisy.</li>
+<li><strong>Hints are ignored, also when they are honest.</strong> A true <code>readOnlyHint</code> does not let a tool run without a
+  yes; you pin it yourself. Each pinned read is once-only per run and exact arguments, like every effect:
+  a repeat returns the recorded result (pass <code>c4a_key=</code> for a fresh read).</li>
+</ul>
+<p>None of this is a new idea. Pinning tool definitions by hash is done by several MCP tools and proxies; this
+page only describes how Call4Agents binds the pin and the yes together.</p><p><small>Source: <a href="https://github.com/salahmakboul/call4agents/blob/main/docs/NAME_PROOF_APPROVAL.md">docs/NAME_PROOF_APPROVAL.md</a> in the repository.</small></p></article>
+
+</main>
+<footer class="container"><hr><p><small>Call4Agents · Apache-2.0 · Copyright 2026 Salah Eddine Makboul ·
+<a href="https://github.com/salahmakboul/call4agents">Source on GitHub</a> · <a href="https://pypi.org/project/call4agents/">PyPI</a> · Site layout: Pico CSS (MIT).</small></p></footer>
+</body>
+</html>

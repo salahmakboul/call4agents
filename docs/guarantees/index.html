@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="https://salahmakboul.github.io/call4agents/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://salahmakboul.github.io/call4agents/assets/site.css">
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Guarantees", "description": "This page lists what Call4Agents promises. Each promise comes with:", "url": "https://salahmakboul.github.io/call4agents/docs/guarantees/", "dateModified": "2026-12-01", "inLanguage": "en", "author": {"@type": "Person", "name": "Salah Eddine Makboul"}, "about": "Making AI agent tool calls safe to retry", "isPartOf": {"@type": "WebSite", "url": "https://salahmakboul.github.io/call4agents/"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://salahmakboul.github.io/call4agents/"}, {"@type": "ListItem", "position": 2, "name": "Docs", "item": "https://salahmakboul.github.io/call4agents/docs/"}, {"@type": "ListItem", "position": 3, "name": "Guarantees", "item": "https://salahmakboul.github.io/call4agents/docs/guarantees/"}]}]</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Guarantees", "description": "This page lists what Call4Agents promises. Each promise comes with:", "url": "https://salahmakboul.github.io/call4agents/docs/guarantees/", "dateModified": "2026-12-30", "inLanguage": "en", "author": {"@type": "Person", "name": "Salah Eddine Makboul"}, "about": "Making AI agent tool calls safe to retry", "isPartOf": {"@type": "WebSite", "url": "https://salahmakboul.github.io/call4agents/"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://salahmakboul.github.io/call4agents/"}, {"@type": "ListItem", "position": 2, "name": "Docs", "item": "https://salahmakboul.github.io/call4agents/docs/"}, {"@type": "ListItem", "position": 3, "name": "Guarantees", "item": "https://salahmakboul.github.io/call4agents/docs/guarantees/"}]}]</script>
 </head>
 <body>
 <header class="container">
@@ -30,7 +30,7 @@
 </header>
 <main class="container">
 <nav aria-label="breadcrumb" class="crumbs"><ul><li><a href="https://salahmakboul.github.io/call4agents/">Home</a></li><li><a href="https://salahmakboul.github.io/call4agents/docs/">Docs</a></li><li>Guarantees</li></ul></nav>
-<article class="doc"><h1>Guarantees</h1>
+<article class="doc"><h1 id="guarantees">Guarantees</h1>
 <p class="lead">What we promise, under which conditions, and what we do not promise. Read this before you rely on it.</p>
 <p>This page lists what Call4Agents promises. Each promise comes with:</p>
 <ul>
@@ -41,7 +41,7 @@
 <p>A promise with no check behind it is not on this page. Every check named here is also mutation-tested: we put the
 bug back on purpose, and the check must fail. You can rerun that with <code>python -m tests.mutations.run_kit_mutations</code>.</p>
 <p>The words used here are explained in <a href="https://salahmakboul.github.io/call4agents/docs/concepts/">CONCEPTS.md</a>.</p>
-<h2>G1. An action runs at most once</h2>
+<h2 id="g1-an-action-runs-at-most-once">G1. An action runs at most once</h2>
 <p><strong>The promise.</strong> For one run, one tool and the same arguments (or the same <code>c4a_key</code>), the function runs at most
 once. This holds when the process crashes, the framework retries or resumes, or several callers arrive at the same
 time. A later call returns the recorded result. If the kit cannot know whether the action happened, it raises
@@ -107,9 +107,28 @@ by @jabrailkhalil.</p>
 </ul>
 <p><strong>Not covered:</strong></p>
 <ul>
+<li>The same value in another form, with the default key (0.11.0; fix planned for a later release). Without <code>key=</code> or <code>c4a_key=</code>
+  the key uses the exact values, so <code>ship(1)</code>, <code>ship(1.0)</code> and <code>ship("1")</code> are three different calls and the body
+  runs for each. A caller key compares numbers by value (<code>1.0</code> and <code>"1"</code> count as <code>1</code>). If a model or client may
+  resend a number in another form, give a key. <code>tests/test_known_limits.py</code> D1-D4 pin both behaviours.</li>
 <li>A <code>reconcile</code> that lies. If it says <code>None</code> although the action happened, the action runs again.</li>
+<li>A request that is still on its way. The call timed out, the lookup finds nothing yet and says <code>None</code>, and the payment
+  arrives later: paid twice (<code>tests/test_settles.py</code> SE1). Return <code>c4a.UNKNOWN</code> while it can still arrive, or set
+  <code>settles=SECONDS</code> (experimental), and send <code>c4a.idempotency_key()</code> if the provider checks it.</li>
 <li>An attempt that runs longer than <code>lease=</code> (minus the clock skew between the machines) while its owner is
-  alive on another machine or in another process.</li>
+  alive on another machine or in another process.
+  This needs <code>reconcile=</code>: without it, an attempt with no result stops as <code>EffectInDoubt</code> however old it is. With
+  it, an owner that stalls past the lease (a GC pause, a slow disk, a stopped VM) and then sends can pay after
+  a second caller already did. A fence (a number that grows with each claim) kept in this record would refuse
+  only the stale owner's result, not the payment it sends: the receiving service has to check a key, as with
+  <code>idempotent_for=</code>. The stalled owner warns when it finishes ("returned AFTER it was given up").
+  What the receiver can check: <code>c4a.idempotency_key()</code> (the same on every attempt) and <code>c4a.attempt()</code> (the
+  attempt number, which only grows: send it as a fencing epoch; the receiver keeps the highest number it accepted
+  for the key and refuses anything not higher). Either one, checked by the receiver in the same transaction as the
+  payment, stops the stalled owner's payment.
+  <code>tests/test_lease_pause.py</code> runs L1-L3 with a real second process, and L4 / L4k: the same case as L3 against a
+  fake receiver that checks the epoch, or the key, gives 1 payment, and the stalled owner is refused by the receiver.
+  The fake receiver is called by one process at a time; a real one must check and apply atomically.</li>
 <li>Power loss, as far as your disk or database does not keep a committed write (the record uses SQLite with
   <code>synchronous=FULL</code>, or PostgreSQL's own durability settings).</li>
 <li>Records changed by hand.</li>
@@ -117,7 +136,7 @@ by @jabrailkhalil.</p>
   raced (Fix 17), and 0.7.2, which still could when two threads of one process raced in a short window (Fix 19).
   See the CHANGELOG.</li>
 </ul>
-<h2>G2. A "yes" covers exactly the call that was shown, once</h2>
+<h2 id="g2-a-yes-covers-exactly-the-call-that-was-shown-once">G2. A "yes" covers exactly the call that was shown, once</h2>
 <p><strong>The promise.</strong> An action with <code>approval=True</code> runs only if <code>c4a.approve</code> recorded a "yes" for exactly its
 tool and arguments.</p>
 <ul>
@@ -145,7 +164,7 @@ sign a "yes".</p>
 <li>A "yes" without <code>ttl=</code> never expires, and one for a tool without <code>version=</code> is not bound to a version
   (see G2a and G2b).</li>
 </ul>
-<h2>G2a. A "yes" with <code>ttl=</code> expires, and expiry never causes a second action (0.8)</h2>
+<h2 id="g2a-a-yes-with-ttl-expires-and-expiry-never-causes-a-second-action-08">G2a. A "yes" with <code>ttl=</code> expires, and expiry never causes a second action (0.8)</h2>
 <p><strong>The promise.</strong> <code>c4a.approve(tool, ..., ttl=SECONDS)</code> records a "yes" that can admit a NEW action only until
 <code>ttl</code> seconds after it was recorded. After that, the call raises <code>ApprovalRequired</code> (the message says the yes
 expired), nothing runs and nothing is recorded for it; a new <code>c4a.approve</code> covers it again.</p>
@@ -213,7 +232,7 @@ admitted action run a second time.</p>
 <li>A kit older than 0.8 reading the record: it does not know the signed expiry, so it treats a yes with <code>ttl</code> as no
   yes at all (it refuses; it never runs on it).</li>
 </ul>
-<h2>G2b. A "yes" is bound to the tool's version (0.8)</h2>
+<h2 id="g2b-a-yes-is-bound-to-the-tools-version-08">G2b. A "yes" is bound to the tool's version (0.8)</h2>
 <p><strong>The promise.</strong> For a tool declared with <code>@c4a.effect(version="2")</code>, only a "yes" given for version "2"
 (<code>c4a.approve(that_tool, ...)</code>, or a ticket from <code>c4a.pause(that_tool, ...)</code>) admits a new action. A yes for
 another version, or for no version, does not, and a 0.7 approval row admits only tools without <code>version=</code>.</p>
@@ -239,7 +258,7 @@ ignored by <code>approve</code>, ignored by the admission, dropped by a ticket, 
 <li>The version is a label you set. The kit does not check that the code really changed, or that it did not.</li>
 <li><code>c4a.approve("module.tool", ...)</code> with a tool name instead of the tool gives a yes with no version.</li>
 </ul>
-<h2>G2c. An ordered run starts nothing new while an earlier action is uncertain (0.8, opt-in)</h2>
+<h2 id="g2c-an-ordered-run-starts-nothing-new-while-an-earlier-action-is-uncertain-08-opt-in">G2c. An ordered run starts nothing new while an earlier action is uncertain (0.8, opt-in)</h2>
 <p><strong>The promise.</strong> Once a caller has entered <code>with c4a.run(run_id, ordered=True):</code> and tried an action, the run is
 ordered for every caller: a NEW action (one with no intent in the record yet) is refused with <code>OrderRefused</code> (a kind
 of <code>EffectInDoubt</code>) while any other action of the same run has no final outcome. Nothing runs, nothing is recorded
@@ -302,29 +321,60 @@ attempt read (by the order check, and by <code>doubt</code>), "not done" counted
 <li>Actions started by callers without the flag before the run was marked (see conditions).</li>
 <li>A kit older than 0.8 does not know the <code>run_ordered</code> row: a 0.7 caller of the same record is not ordered.</li>
 </ul>
-<h2>G3. A "no" wins</h2>
+<h2 id="g3-a-no-wins">G3. A "no" wins</h2>
 <p><strong>The promise.</strong> <code>c4a.deny</code> cancels every earlier "yes" for the same arguments. This includes an action that is in
-doubt: its retry needs a new "yes".</p>
+doubt. A "no" after the action's "yes" was used closes that action: a later "yes" for the same call does not reopen
+it (the attempt that already started may still ask <code>reconcile=</code> what happened, but it never runs again). To do it
+anyway, start a new action with a new <code>c4a_key</code> and its own "yes". A "no" given before any "yes" was used does not
+block a later "yes".</p>
 <p><strong>Checks:</strong></p>
 <ul>
 <li>K17b: a "no" after the "yes" is enforced.</li>
 <li>K17c: a "no" stops the retry of an approved action that is in doubt. As a control, without the "no" it retries
   once.</li>
+<li><code>tests/test_known_limits.py</code> N4-N5: the limit below, and <code>c4a.stop</code> in the same case.</li>
+<li><code>tests/test_known_limits.py</code> N1-N3: a new "yes" after the "no" does not reopen the call, even when <code>reconcile=</code>
+  says the first attempt did not happen; a new <code>c4a_key</code> with its own "yes" runs; a "no" before any used "yes" does
+  not block a later one.</li>
 <li>The atomic admission tests: a denial written while another process is admitting the action waits for that
   commit, so it cannot slip between the check and the write.</li>
 </ul>
 <p><strong>Not covered:</strong> an action that already ran before the "no". The record shows that it ran; the kit cannot take it
 back. That is what <code>undo=</code> is for.</p>
-<h2>G4. A named action is never confused with another</h2>
+<p><strong>Also not covered: an effect without <code>approval=True</code>.</strong> If your framework holds the approval (for example Google
+ADK's <code>require_confirmation=True</code>), this library has no "yes" to cancel, so <code>c4a.deny</code> changes nothing: after a crash
+the retry can still run the action. Use <code>c4a.stop(run_id)</code>: nothing new starts in the run, and <code>reconcile=</code> can still
+return the receipt of an action that happened. Or let the library hold the approval with <code>approval=True</code>. Found while
+answering ulookme (google/adk-python discussion 8039).</p>
+<h2 id="g3a-a-stopped-run-starts-nothing-new-09">G3a. A stopped run starts nothing new (0.9)</h2>
+<p><strong>The promise.</strong> After <code>c4a.stop(run_id)</code>, and until <code>c4a.reopen(run_id)</code>:
+- no new action of that run is admitted (with or without approval, under a limit or not);
+- no yes and no ticket is recorded for that run, and a decision on one of its open tickets is refused.</p>
+<p>A yes or ticket from before the stop never admits anything, also after a reopen.</p>
+<p><strong>Conditions:</strong> the stop and every admission share one record (one SQLite file or one PostgreSQL database), and
+the stop row is not deleted (it is not signed; see THREAT_MODEL.md).</p>
+<p><strong>Checks:</strong>
+- K43a-c in the kit.
+- 13 mutations, each caught.
+- TLA+: properties <code>NoIntentWhileStopped</code>, <code>NoYesWhileStopped</code> and <code>PreStopYesVoid</code> in the configs <code>stop_approval</code>, <code>stop_no_approval</code> and <code>stop_expiry_ordered</code>. The seeded bugs <code>stop_ignored</code>, <code>approve_after_stop</code> and <code>stop_keeps_yes</code> are each caught.</p>
+<p><strong>Not covered:</strong>
+- code that is already running when Stop is pressed;
+- a stop in another record;
+- a host that never calls <code>c4a.stop</code> (the adapters do not call it for you).</p>
+<h2 id="g4-a-named-action-is-never-confused-with-another">G4. A named action is never confused with another</h2>
 <p><strong>The promise.</strong> A <code>c4a_key</code> (or <code>key=</code>) used again with arguments that mean something else is a conflict, not a
 cache hit. Nothing runs, and you never get another call's result. Numbers that are equal (10, 10.0,
 <code>Decimal("10.00")</code>) count as the same.</p>
 <p><strong>Checks:</strong> K21 (three checks) and the crash matrix M4.</p>
-<h2>G5. The record tells the truth about itself</h2>
+<h2 id="g5-the-record-tells-the-truth-about-itself">G5. The record tells the truth about itself</h2>
 <p><strong>The promise.</strong></p>
 <ul>
 <li>The record only grows: rows are added, never changed or deleted.</li>
 <li>A damaged record gives a clear error, never a silent wrong answer.</li>
+<li>A deleted record is not a damaged one: the kit starts a new empty record. Approvals then fail closed (every earlier
+  yes and ticket is gone and is asked for again), but actions that already ran are no longer recorded and can run
+  again. When the record's <code>secret</code> file is still there, this start gives a <code>RuntimeWarning</code> naming the file (check
+  P21). With <code>C4A_SECRET</code> set and no <code>secret</code> file, a deleted record cannot be told from a first start.</li>
 <li><code>call4agents verify</code> reports the record's integrity, format version and late results.</li>
 <li><code>call4agents doubt</code> lists every action that may or may not have happened.</li>
 </ul>
@@ -336,7 +386,7 @@ cache hit. Nothing runs, and you never get another call's result. Numbers that a
 </ul>
 <p><strong>Not covered:</strong> someone with write access to the file who rewrites it on purpose. The audit export
 (<code>call4agents audit</code>) signs what was there when it was exported, not before.</p>
-<h2>How we look for what we missed</h2>
+<h2 id="how-we-look-for-what-we-missed">How we look for what we missed</h2>
 <ul>
 <li><strong>Mutation testing:</strong> every check above must fail when its bug is put back. Each batch includes a no-op
   control, which must not fail.</li>

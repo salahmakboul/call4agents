@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Coding agents: ask before the same outside action runs again (experimental) | Call4Agents docs</title>
+<meta name="description" content="A coding agent can repeat something it already finished, for example when a second session gets the same task, when a second copy of a session is still...">
+<link rel="canonical" href="https://salahmakboul.github.io/call4agents/docs/coding-agents/">
+<meta name="robots" content="index, follow">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Call4Agents">
+<meta property="og:title" content="Coding agents: ask before the same outside action runs again (experimental)">
+<meta property="og:description" content="A coding agent can repeat something it already finished, for example when a second session gets the same task, when a second copy of a session is still...">
+<meta property="og:url" content="https://salahmakboul.github.io/call4agents/docs/coding-agents/">
+<meta property="og:image" content="https://salahmakboul.github.io/call4agents/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Call4Agents: without it, 2 emails after a crash; with it, 1.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="https://salahmakboul.github.io/call4agents/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://salahmakboul.github.io/call4agents/assets/site.css">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Coding agents: ask before the same outside action runs again (experimental)", "description": "A coding agent can repeat something it already finished, for example when a second session gets the same task, when a second copy of a session is still...", "url": "https://salahmakboul.github.io/call4agents/docs/coding-agents/", "dateModified": "2026-12-30", "inLanguage": "en", "author": {"@type": "Person", "name": "Salah Eddine Makboul"}, "about": "Making AI agent tool calls safe to retry", "isPartOf": {"@type": "WebSite", "url": "https://salahmakboul.github.io/call4agents/"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://salahmakboul.github.io/call4agents/"}, {"@type": "ListItem", "position": 2, "name": "Docs", "item": "https://salahmakboul.github.io/call4agents/docs/"}, {"@type": "ListItem", "position": 3, "name": "Coding agents: ask before the same outside action runs again (experimental)", "item": "https://salahmakboul.github.io/call4agents/docs/coding-agents/"}]}]</script>
+</head>
+<body>
+<header class="container">
+<nav>
+<ul><li><a href="https://salahmakboul.github.io/call4agents/"><strong>Call4Agents</strong></a></li></ul>
+<ul><li><a href="https://salahmakboul.github.io/call4agents/docs/">Docs</a></li><li><a href="https://salahmakboul.github.io/call4agents/guides/">Guides</a></li><li><a href="https://github.com/salahmakboul/call4agents">GitHub</a></li><li><a href="https://pypi.org/project/call4agents/">PyPI</a></li></ul>
+</nav>
+</header>
+<main class="container">
+<nav aria-label="breadcrumb" class="crumbs"><ul><li><a href="https://salahmakboul.github.io/call4agents/">Home</a></li><li><a href="https://salahmakboul.github.io/call4agents/docs/">Docs</a></li><li>Coding agents: ask before the same outside action runs again (experimental)</li></ul></nav>
+<article class="doc"><h1>Coding agents: ask before the same outside action runs again (experimental)</h1>
+<p>A coding agent can repeat something it already finished, for example when a second session gets the same task, when a second copy
+of a session is still alive, or when a compaction drops what was done. Tests and builds can run twice without harm. A comment, a deploy or
+a payment can't.</p>
+<p>People have reported it (some of these versions are older, and some reports are closed):
+- resumed agents that made commits nobody approved: <a href="https://github.com/anthropics/claude-code/issues/77684">claude-code #77684</a>
+- two live copies of one session, both committing and pushing: <a href="https://github.com/anthropics/claude-code/issues/75761">claude-code #75761</a>
+- Slack messages sent again after compaction: <a href="https://github.com/NousResearch/hermes-agent/issues/48855">hermes-agent #48855</a></p>
+<p><code>call4agents hook</code> is a small hook for Claude Code. It keeps a record outside the conversation, so the model does not
+have to remember. When the same outside action comes again, it stops and asks you.</p>
+<h2 id="set-it-up">Set it up</h2>
+<p>In Claude Code 2.1.275 or later:</p>
+<pre><code>/plugin install ask-before-repeat --marketplace salahmakboul/call4agents
+</code></pre>
+<p>Without the plugin: <code>call4agents hook --config</code> prints a <code>hooks</code> block for <code>.claude/settings.json</code> in your project.</p>
+<h2 id="what-it-does">What it does</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Situation</th>
+<th>Answer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>An outside action it has not seen</td>
+<td>nothing; your normal permission rules apply</td>
+</tr>
+<tr>
+<td>The same action already finished, in this or another session</td>
+<td>asks you, with the date</td>
+</tr>
+<tr>
+<td>It started and no result was recorded, or the connection was lost</td>
+<td>asks you: "it may have happened"</td>
+</tr>
+<tr>
+<td>Two copies of a session start it at the same moment</td>
+<td>one goes on, the other asks</td>
+</tr>
+<tr>
+<td>It failed with a plain error</td>
+<td>nothing; a retry is fine</td>
+</tr>
+<tr>
+<td>A deploy or publish after the code changed</td>
+<td>nothing; that is a new version</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Outside actions</strong> are: <code>gh</code> comments, issues, releases, merges and API writes; <code>curl</code> with POST, PUT, PATCH, DELETE or a body;
+  publish, deploy, <code>terraform apply</code>, <code>kubectl apply</code> and migrations; mail; and MCP tools whose name says send, pay, post, book and
+  so on. The list is in <a href="https://github.com/salahmakboul/call4agents/blob/main/call4agents/hook.py"><code>call4agents/hook.py</code></a>.</li>
+<li><strong>It never answers "allow".</strong> It can only ask, or block with <code>C4A_HOOK_MODE=deny</code>.</li>
+<li><strong>Your commands are not stored.</strong> The record (<code>~/.call4agents/hook.sqlite</code>) holds a hash, a short label, a time and the session id.</li>
+</ul>
+<h2 id="what-we-measured">What we measured</h2>
+<ul>
+<li><strong>In Claude Code 2.1.358</strong> (Windows, one run each): two sessions were told to post the same comment with a fake <code>gh</code>. Without
+  the hook, 2 comments. With it, 1, and the second session said that the comment was already there. The plugin gave the same result.</li>
+<li><strong>On our own log:</strong> 13,620 tool calls over four months, replayed through the rules. 381 were outside actions, and the hook would have
+  asked 12 times. We found no harmful repeat among those 12: most were a test workflow started again on purpose. So we know that it
+  is quiet. We don't yet know how often it saves someone.</li>
+<li><code>python -m tests.test_hook</code>: 12 checks, each hook call in its own process, including 10 pairs of simultaneous starts.</li>
+</ul>
+<h2 id="when-you-do-not-need-it">When you do not need it</h2>
+<p>Claude Code 2.1.358 already handles a plain crash well. We tested it with a scripted model and a command that leaves one file per start:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>What happened</th>
+<th>Runs</th>
+<th>Command started</th>
+<th>What the model is told</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>connection reset or closed after the tool call arrived</td>
+<td>8</td>
+<td>once in each</td>
+<td>the result</td>
+</tr>
+<tr>
+<td>killed after the command finished, then <code>--continue</code></td>
+<td>3</td>
+<td>once in each</td>
+<td>the result</td>
+</tr>
+<tr>
+<td>killed while the command was running, then <code>--continue</code></td>
+<td>5</td>
+<td>once in each</td>
+<td>"its outcome is unknown. Check whether it took effect"</td>
+</tr>
+</tbody>
+</table></div>
+<p>So for one session that crashes and continues, Claude Code itself gives the model what it needs. This hook is for what it cannot know: another
+session, or a history that no longer holds the action. We have not measured how often a compaction causes a repeat.</p>
+<h2 id="what-it-does-not-catch">What it does not catch</h2>
+<ul>
+<li><strong>The same action in other words.</strong> <code>--body "Done"</code> and <code>--body "Finished"</code> are two actions here.</li>
+<li><strong>A write that does not look like one:</strong> a script <code>./notify.sh</code> that sends mail, or an MCP tool with a harmless name.</li>
+<li><strong>A call you refused at the permission prompt</strong> has no result, so the next try says "it may have happened".</li>
+<li><strong>If the hook itself breaks,</strong> it prints a note and makes no decision; the action then runs under your normal rules.</li>
+<li><strong>A person or another tool</strong> that does the same thing outside this hook.</li>
+</ul>
+<p>For a tool you write yourself, use <code>@c4a.effect</code>: it also binds the approval to the exact arguments and can ask the
+provider what happened. See the <a href="https://github.com/salahmakboul/call4agents/blob/main/README.md">README</a>.</p>
+<p><strong>Did it ask when it should not, or stay silent when it should ask?</strong> Please
+<a href="https://github.com/salahmakboul/call4agents/issues/new">open an issue</a>. Those cases are what we need most.</p><p><small>Source: <a href="https://github.com/salahmakboul/call4agents/blob/main/docs/CODING_AGENTS.md">docs/CODING_AGENTS.md</a> in the repository.</small></p></article>
+
+</main>
+<footer class="container"><hr><p><small>Call4Agents · Apache-2.0 · Copyright 2026 Salah Eddine Makboul ·
+<a href="https://github.com/salahmakboul/call4agents">Source on GitHub</a> · <a href="https://pypi.org/project/call4agents/">PyPI</a> · Site layout: Pico CSS (MIT).</small></p></footer>
+</body>
+</html>

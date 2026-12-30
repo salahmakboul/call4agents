@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="https://salahmakboul.github.io/call4agents/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://salahmakboul.github.io/call4agents/assets/site.css">
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Google ADK", "description": "Call4Agents makes an ADK tool act at most once per session, tool and exact arguments, and can bind ADK's tool confirmation to the exact arguments the...", "url": "https://salahmakboul.github.io/call4agents/docs/frameworks/google-adk/", "dateModified": "2026-12-01", "inLanguage": "en", "author": {"@type": "Person", "name": "Salah Eddine Makboul"}, "about": "Making AI agent tool calls safe to retry", "isPartOf": {"@type": "WebSite", "url": "https://salahmakboul.github.io/call4agents/"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://salahmakboul.github.io/call4agents/"}, {"@type": "ListItem", "position": 2, "name": "Docs", "item": "https://salahmakboul.github.io/call4agents/docs/"}, {"@type": "ListItem", "position": 3, "name": "Google ADK", "item": "https://salahmakboul.github.io/call4agents/docs/frameworks/google-adk/"}]}]</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Google ADK", "description": "Call4Agents makes an ADK tool act at most once per session, tool and exact arguments, and can bind ADK's tool confirmation to the exact arguments the...", "url": "https://salahmakboul.github.io/call4agents/docs/frameworks/google-adk/", "dateModified": "2026-12-30", "inLanguage": "en", "author": {"@type": "Person", "name": "Salah Eddine Makboul"}, "about": "Making AI agent tool calls safe to retry", "isPartOf": {"@type": "WebSite", "url": "https://salahmakboul.github.io/call4agents/"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://salahmakboul.github.io/call4agents/"}, {"@type": "ListItem", "position": 2, "name": "Docs", "item": "https://salahmakboul.github.io/call4agents/docs/"}, {"@type": "ListItem", "position": 3, "name": "Google ADK", "item": "https://salahmakboul.github.io/call4agents/docs/frameworks/google-adk/"}]}]</script>
 </head>
 <body>
 <header class="container">
@@ -30,15 +30,15 @@
 </header>
 <main class="container">
 <nav aria-label="breadcrumb" class="crumbs"><ul><li><a href="https://salahmakboul.github.io/call4agents/">Home</a></li><li><a href="https://salahmakboul.github.io/call4agents/docs/">Docs</a></li><li>Google ADK</li></ul></nav>
-<article class="doc"><h1>Google ADK</h1>
+<article class="doc"><h1 id="google-adk">Google ADK</h1>
 <p class="lead">How to use Call4Agents with Google ADK: where the run id comes from and what to wrap.</p>
 <p>Call4Agents makes an ADK tool act at most once per session, tool and exact arguments, and can bind
 ADK's tool confirmation to the exact arguments the person saw.</p>
-<h2>Install</h2>
+<h2 id="install">Install</h2>
 <pre><code class="language-bash">pip install call4agents google-adk
 </code></pre>
 <p>Tested with google-adk 2.14.0 (the newest release on 12 November 2026), Python 3.12.</p>
-<h2>Example</h2>
+<h2 id="example">Example</h2>
 <pre><code class="language-python">import call4agents as c4a
 from call4agents.adapters import google_adk as c4a_adk
 from google.adk.agents import LlmAgent
@@ -56,7 +56,7 @@ agent = LlmAgent(name=&quot;mailer&quot;, model=..., tools=[send_email])
 <p>A runnable version with a scripted model (no API key, no network):
 <code>python -m call4agents.examples.google_adk_tool</code>. It sends the same message twice in one session:
 2 emails without the kit, 1 with it.</p>
-<h2>Where the run id comes from</h2>
+<h2 id="where-the-run-id-comes-from">Where the run id comes from</h2>
 <p>From the ADK session in the tool context: app name, user id and session id together
 (<code>c4a_adk.run_id(session)</code> shows it). We use the session, not the invocation id:</p>
 <ul>
@@ -70,7 +70,7 @@ identical action, pass <code>c4a_key="..."</code> at call time.</p>
 <code>ToolContext</code> / <code>Context</code>, or named <code>tool_context</code>), so a model argument named <code>context</code> stays in the
 key. An active <code>with c4a.run(...)</code> wins over the session. A tool with no context parameter needs
 <code>with c4a.run(...)</code> around the run, or it stops with a clear error.</p>
-<h2>Tool confirmation</h2>
+<h2 id="tool-confirmation">Tool confirmation</h2>
 <pre><code class="language-python">from google.adk.tools import FunctionTool
 
 guarded = c4a_adk.effect(approval=True)(send_email)
@@ -84,7 +84,83 @@ runner.run_async(user_id=..., session_id=..., new_message=answer)
 call, then returns the answer for ADK. When the tool runs, Call4Agents checks the yes against the
 arguments it really runs with. It refuses a tool not wrapped with <code>approval=True</code>, because the yes
 would then bind nothing.</p>
-<h2>What is tested</h2>
+<h2 id="without-call4agents-a-key-from-the-call-id">Without Call4Agents: a key from the call id</h2>
+<p>If the payment API takes an idempotency key, ADK already gives you a stable one. Suggested by
+<a href="https://github.com/google/adk-python/discussions/8039#discussioncomment-20695957">sekera-radim</a> on
+google/adk-python discussion 8039: <code>tool_context.function_call_id</code> stays the same when ADK runs the confirmed call
+again, also in a new process, so a key built from the session id and that call id lets the provider refuse the
+second payment.</p>
+<pre><code class="language-python">def pay(amount: int, to: str, tool_context: ToolContext) -&gt; dict:
+    key = f&quot;{tool_context.session.id}:{tool_context.function_call_id}&quot;
+    return bank.pay(amount, to, idempotency_key=key)
+</code></pre>
+<p>Measured on google-adk 2.15.1, Python 3.12.10, Windows 10, 24 Dec 2026: scripted model, <code>SqliteSessionService</code>,
+<code>FunctionTool(pay, require_confirmation=True)</code>, the process dies right after the payment, each step in its own
+process, 5 runs per row, every run in a row the same
+(<a href="https://github.com/salahmakboul/call4agents/blob/main/docs/finding/more_frameworks/adk_callid_key.py">script</a>, <a href="https://github.com/salahmakboul/call4agents/blob/main/docs/finding/more_frameworks/adk_callid_result.json">results</a>).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>After the crash</th>
+<th>Provider key</th>
+<th>Payments</th>
+<th>Tool ran</th>
+<th>Same call id both times</th>
+<th>Asked again</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Resumable <code>App</code>, <code>run_async(..., invocation_id=...)</code></td>
+<td>none</td>
+<td>2</td>
+<td>2</td>
+<td>yes</td>
+<td>no</td>
+</tr>
+<tr>
+<td>Resumable <code>App</code>, <code>run_async(..., invocation_id=...)</code></td>
+<td>session id + call id</td>
+<td><strong>1</strong></td>
+<td>2</td>
+<td>yes</td>
+<td>no</td>
+</tr>
+<tr>
+<td>No <code>ResumabilityConfig</code>, the same <code>{"confirmed": true}</code> sent again</td>
+<td>none</td>
+<td>2</td>
+<td>2</td>
+<td>yes</td>
+<td>no</td>
+</tr>
+<tr>
+<td>No <code>ResumabilityConfig</code>, the same <code>{"confirmed": true}</code> sent again</td>
+<td>session id + call id</td>
+<td><strong>1</strong></td>
+<td>2</td>
+<td>yes</td>
+<td>no</td>
+</tr>
+<tr>
+<td>No <code>ResumabilityConfig</code>, the user's message sent again, new yes</td>
+<td>session id + call id</td>
+<td>2</td>
+<td>2</td>
+<td>no</td>
+<td>yes</td>
+</tr>
+</tbody>
+</table></div>
+<p>What this shows:</p>
+<ul>
+<li>The tool itself still runs twice; the provider refuses the second payment. Anything the tool does before the API
+  call happens twice.</li>
+<li>A retry that goes back through the model gets a new function call, so a new call id and a new key: 2 payments.
+  Call4Agents keys on the session, the tool and the exact arguments instead (see "Where the run id comes from").</li>
+<li>For a provider without idempotency keys you still need a check of the provider's record, such as <code>reconcile=</code>.</li>
+</ul>
+<h2 id="what-is-tested">What is tested</h2>
 <p><code>python -m tests.test_adapters_more2 --require-frameworks</code> (real ADK, scripted model, offline; a
 socket guard fails the run on any non-loopback connection):</p>
 <ul>
@@ -99,7 +175,7 @@ socket guard fails the run on any non-loopback connection):</p>
   sends the message again): a repeat is found without the guard, none with it.</li>
 </ul>
 <p>Each check is mutation-proven (<code>python -m tests.mutations.run_kit_mutations --adapters-more2</code>).</p>
-<h2>Known limits</h2>
+<h2 id="known-limits">Known limits</h2>
 <ul>
 <li>Only the session and the arguments ADK passes are known. The changed-call test edits an in-memory
   session; it is not a test of ADK's SQL or Vertex session stores.</li>

@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Recipe: a ticket is decided, then the run is replayed | Call4Agents docs</title>
+<meta name="description" content="What does the caller get back at each step when a person approves a call with a ticket, and the same run is later replayed offline? This page shows one...">
+<link rel="canonical" href="https://salahmakboul.github.io/call4agents/docs/recipes/ticket-then-replay/">
+<meta name="robots" content="index, follow">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Call4Agents">
+<meta property="og:title" content="Recipe: a ticket is decided, then the run is replayed">
+<meta property="og:description" content="What does the caller get back at each step when a person approves a call with a ticket, and the same run is later replayed offline? This page shows one...">
+<meta property="og:url" content="https://salahmakboul.github.io/call4agents/docs/recipes/ticket-then-replay/">
+<meta property="og:image" content="https://salahmakboul.github.io/call4agents/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Call4Agents: without it, 2 emails after a crash; with it, 1.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="https://salahmakboul.github.io/call4agents/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://salahmakboul.github.io/call4agents/assets/site.css">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Recipe: a ticket is decided, then the run is replayed", "description": "What does the caller get back at each step when a person approves a call with a ticket, and the same run is later replayed offline? This page shows one...", "url": "https://salahmakboul.github.io/call4agents/docs/recipes/ticket-then-replay/", "dateModified": "2026-12-30", "inLanguage": "en", "author": {"@type": "Person", "name": "Salah Eddine Makboul"}, "about": "Making AI agent tool calls safe to retry", "isPartOf": {"@type": "WebSite", "url": "https://salahmakboul.github.io/call4agents/"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://salahmakboul.github.io/call4agents/"}, {"@type": "ListItem", "position": 2, "name": "Docs", "item": "https://salahmakboul.github.io/call4agents/docs/"}, {"@type": "ListItem", "position": 3, "name": "Recipe: a ticket is decided, then the run is replayed", "item": "https://salahmakboul.github.io/call4agents/docs/recipes/ticket-then-replay/"}]}]</script>
+</head>
+<body>
+<header class="container">
+<nav>
+<ul><li><a href="https://salahmakboul.github.io/call4agents/"><strong>Call4Agents</strong></a></li></ul>
+<ul><li><a href="https://salahmakboul.github.io/call4agents/docs/">Docs</a></li><li><a href="https://salahmakboul.github.io/call4agents/guides/">Guides</a></li><li><a href="https://github.com/salahmakboul/call4agents">GitHub</a></li><li><a href="https://pypi.org/project/call4agents/">PyPI</a></li></ul>
+</nav>
+</header>
+<main class="container">
+<nav aria-label="breadcrumb" class="crumbs"><ul><li><a href="https://salahmakboul.github.io/call4agents/">Home</a></li><li><a href="https://salahmakboul.github.io/call4agents/docs/">Docs</a></li><li>Recipe: a ticket is decided, then the run is replayed</li></ul></nav>
+<article class="doc"><h1 id="recipe-a-ticket-is-decided-then-the-run-is-replayed">Recipe: a ticket is decided, then the run is replayed</h1>
+<p>What does the caller get back at each step when a person approves a call with a ticket, and the same run is later
+replayed offline? This page shows one run end to end, with the output it printed. krivonosoff161 asked for this
+example in issue #3; it uses the replay diff fixed in issue #37.</p>
+<p>Setup for every output below: Windows 10, Python 3.12, Call4Agents from this repository's main branch with the #37
+fix (PR #38). The model is a stub: no API key and no network. Sections 1-3 run in order in <strong>one</strong> Python session,
+so <code>paid</code> keeps the payment from section 1; the replays check that it does not grow (thanks to krivonosoff161 for
+pointing this out in #37).</p>
+<h2 id="the-agent">The agent</h2>
+<pre><code class="language-python">import call4agents as c4a
+from call4agents import replay
+
+paid = []
+
+@c4a.recorded
+def ask_model(prompt):                       # your real model call goes here
+    return {&quot;tool&quot;: &quot;pay&quot;, &quot;amount&quot;: 10, &quot;to&quot;: &quot;alice&quot;}
+
+@c4a.effect(name=&quot;pay&quot;, approval=True)
+def pay(amount, to):
+    paid.append((amount, to))
+    return f&quot;paid {amount} to {to}&quot;
+
+def agent(step):
+    with c4a.run(&quot;order-42&quot;):
+        plan = ask_model(&quot;refund order 42&quot;)
+        if step == &quot;ask&quot;:
+            return c4a.pause(pay, amount=plan[&quot;amount&quot;], to=plan[&quot;to&quot;])   # a ticket to show the person
+        return pay(plan[&quot;amount&quot;], plan[&quot;to&quot;])
+</code></pre>
+<h2 id="1-record-ask-decide-resume">1. Record: ask, decide, resume</h2>
+<pre><code class="language-python">c4a.init(&quot;run.sqlite&quot;)
+ticket = agent(&quot;ask&quot;)
+c4a.decide(ticket, &quot;approve&quot;, by=&quot;sam&quot;)
+agent(&quot;go&quot;)
+agent(&quot;go&quot;)              # the same request again, e.g. after a lost reply
+</code></pre>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Step</th>
+<th>The caller gets back</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>agent("ask")</code></td>
+<td>a ticket string, <code>c4a1.&lt;id&gt;.&lt;signature&gt;</code>. It holds no arguments, so nothing a client sends back can change the call.</td>
+</tr>
+<tr>
+<td><code>c4a.decide(ticket, "approve", by="sam")</code></td>
+<td><code>{'run_id': 'order-42', 'tool': 'pay', 'args': {'amount': 10, 'to': 'alice'}, 'decision': 'approve', 'by': 'sam'}</code></td>
+</tr>
+<tr>
+<td><code>agent("go")</code></td>
+<td><code>'paid 10 to alice'</code>. <code>paid == [(10, 'alice')]</code></td>
+</tr>
+<tr>
+<td><code>agent("go")</code> again</td>
+<td><code>'paid 10 to alice'</code> from the record. <code>paid</code> is still <code>[(10, 'alice')]</code>: the payment ran once.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The record (<code>run.sqlite</code>) now holds, in order: the model call, <code>pause</code>, <code>ticket_decided</code>, <code>approval</code>, the second
+model call, <code>approval_used</code>, <code>effect_approved</code>, <code>tool_intent</code>, <code>tool_done</code>, the third model call.</p>
+<h2 id="2-replay-with-a-new-decision">2. Replay with a new decision</h2>
+<pre><code class="language-python">before = list(paid)                          # [(10, 'alice')] from section 1
+c4a.init(&quot;replay.sqlite&quot;, replay_from=&quot;run.sqlite&quot;)
+ticket = agent(&quot;ask&quot;)
+c4a.decide(ticket, &quot;approve&quot;, by=&quot;sam&quot;)
+agent(&quot;go&quot;)
+agent(&quot;go&quot;)
+assert paid == before                        # no new payment in replay
+replay.diff(&quot;run.sqlite&quot;, &quot;replay.sqlite&quot;, &quot;order-42&quot;)
+</code></pre>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Step</th>
+<th>The caller gets back</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>agent("ask")</code></td>
+<td>a <strong>new</strong> ticket. The model's answer comes from the recording.</td>
+</tr>
+<tr>
+<td><code>c4a.decide(...)</code></td>
+<td>the same dictionary as in the recording</td>
+</tr>
+<tr>
+<td><code>agent("go")</code>, twice</td>
+<td><code>'paid 10 to alice'</code>, taken from the recording. <strong><code>paid == before</code></strong>: in replay the payment never runs.</td>
+</tr>
+<tr>
+<td><code>replay.diff(...)</code></td>
+<td><code>{'same': True, 'steps': 4}</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>An approval from the recording does not carry over.</strong> If the replay skips the decision, <code>agent("go")</code> raises
+<code>ApprovalRequired: pay needs approval for exactly {"amount":10,"to":"alice"}</code>. The approval is checked against the
+new record before the recorded result is used, so a replay cannot use a "yes" given in another record.</p>
+<h2 id="3-replay-where-the-person-says-no">3. Replay where the person says no</h2>
+<pre><code class="language-python">before = list(paid)
+c4a.init(&quot;replay2.sqlite&quot;, replay_from=&quot;run.sqlite&quot;)
+ticket = agent(&quot;ask&quot;)
+c4a.decide(ticket, &quot;deny&quot;, by=&quot;kim&quot;)
+try:
+    agent(&quot;go&quot;)
+    raise AssertionError(&quot;a denied payment must not return&quot;)
+except c4a.ApprovalRequired:
+    pass                                     # expected: the person said no
+assert paid == before
+replay.diff(&quot;run.sqlite&quot;, &quot;replay2.sqlite&quot;, &quot;order-42&quot;)
+</code></pre>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Step</th>
+<th>The caller gets back</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>c4a.decide(ticket, "deny", by="kim")</code></td>
+<td><code>{..., 'decision': 'deny', 'by': 'kim'}</code></td>
+</tr>
+<tr>
+<td><code>agent("go")</code></td>
+<td>raises <code>ApprovalRequired</code> (the same exception as with no decision). <code>paid == before</code>.</td>
+</tr>
+<tr>
+<td><code>replay.diff("run.sqlite", "replay2.sqlite", "order-42")</code></td>
+<td><code>{'same': False, 'first_difference': 3, 'field': 'length', 'steps_a': 4, 'steps_b': 2}</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="what-the-diff-does-not-show">What the diff does not show</h2>
+<ul>
+<li><strong>Decisions are not steps.</strong> <code>trace()</code> lists model calls and tool calls (with <code>done</code> and <code>result</code>). It does not
+  list <code>pause</code>, <code>ticket_decided</code> or <code>approval</code>. A replay approved by a different person diffs as <code>same: True</code>. A
+  denied replay shows up only as a shorter run (<code>field: 'length'</code>), not as "the decision differs". To compare who
+  decided, read the <code>approval</code> and <code>ticket_decided</code> rows (<code>lg.entries(run_id)</code>).</li>
+<li><strong>A denial raises the same exception as a missing decision.</strong> The caller can tell them apart only from the record.</li>
+<li><strong>A false warning when records share a folder.</strong> Each <code>c4a.init()</code> of a new file in a folder that already holds
+  a <code>secret</code> prints <code>RuntimeWarning: replay.sqlite is missing but its secret file is still there ...</code>. Here nothing
+  was lost: the replay files are new. The warning is wrong in this case; see the issue linked from #37.</li>
+<li><strong>Only a stub model and a local function were run.</strong> Nothing here was measured with a framework's own pause and
+  resume. For those, see <code>tests/test_tickets.py</code> T9-T13 (Pydantic AI, OpenAI Agents SDK, LangGraph).</li>
+</ul><p><small>Source: <a href="https://github.com/salahmakboul/call4agents/blob/main/docs/recipes/ticket_then_replay.md">docs/recipes/ticket_then_replay.md</a> in the repository.</small></p></article>
+
+</main>
+<footer class="container"><hr><p><small>Call4Agents · Apache-2.0 · Copyright 2026 Salah Eddine Makboul ·
+<a href="https://github.com/salahmakboul/call4agents">Source on GitHub</a> · <a href="https://pypi.org/project/call4agents/">PyPI</a> · Site layout: Pico CSS (MIT).</small></p></footer>
+</body>
+</html>

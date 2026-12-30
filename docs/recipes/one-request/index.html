@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Recipe: one request, one payment | Call4Agents docs</title>
+<meta name="description" content="Status: experimental. c4a.request, request=True, same= and unchanged= can still change in a 1.x release.">
+<link rel="canonical" href="https://salahmakboul.github.io/call4agents/docs/recipes/one-request/">
+<meta name="robots" content="index, follow">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Call4Agents">
+<meta property="og:title" content="Recipe: one request, one payment">
+<meta property="og:description" content="Status: experimental. c4a.request, request=True, same= and unchanged= can still change in a 1.x release.">
+<meta property="og:url" content="https://salahmakboul.github.io/call4agents/docs/recipes/one-request/">
+<meta property="og:image" content="https://salahmakboul.github.io/call4agents/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Call4Agents: without it, 2 emails after a crash; with it, 1.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="https://salahmakboul.github.io/call4agents/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://salahmakboul.github.io/call4agents/assets/site.css">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Recipe: one request, one payment", "description": "Status: experimental. c4a.request, request=True, same= and unchanged= can still change in a 1.x release.", "url": "https://salahmakboul.github.io/call4agents/docs/recipes/one-request/", "dateModified": "2026-12-30", "inLanguage": "en", "author": {"@type": "Person", "name": "Salah Eddine Makboul"}, "about": "Making AI agent tool calls safe to retry", "isPartOf": {"@type": "WebSite", "url": "https://salahmakboul.github.io/call4agents/"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://salahmakboul.github.io/call4agents/"}, {"@type": "ListItem", "position": 2, "name": "Docs", "item": "https://salahmakboul.github.io/call4agents/docs/"}, {"@type": "ListItem", "position": 3, "name": "Recipe: one request, one payment", "item": "https://salahmakboul.github.io/call4agents/docs/recipes/one-request/"}]}]</script>
+</head>
+<body>
+<header class="container">
+<nav>
+<ul><li><a href="https://salahmakboul.github.io/call4agents/"><strong>Call4Agents</strong></a></li></ul>
+<ul><li><a href="https://salahmakboul.github.io/call4agents/docs/">Docs</a></li><li><a href="https://salahmakboul.github.io/call4agents/guides/">Guides</a></li><li><a href="https://github.com/salahmakboul/call4agents">GitHub</a></li><li><a href="https://pypi.org/project/call4agents/">PyPI</a></li></ul>
+</nav>
+</header>
+<main class="container">
+<nav aria-label="breadcrumb" class="crumbs"><ul><li><a href="https://salahmakboul.github.io/call4agents/">Home</a></li><li><a href="https://salahmakboul.github.io/call4agents/docs/">Docs</a></li><li>Recipe: one request, one payment</li></ul></nav>
+<article class="doc"><h1 id="recipe-one-request-one-payment">Recipe: one request, one payment</h1>
+<p>Status: experimental. <code>c4a.request</code>, <code>request=True</code>, <code>same=</code> and <code>unchanged=</code> can still change in a 1.x release.</p>
+<p>A customer asks for a refund. Your app gives that request an id. The refund should be paid once for that id, also
+when the program dies, the reply is lost or the model uses other words. If a person refunds by hand after the tool's
+first try, the tool stops and asks. Some cases still pay twice: see <a href="#limits">Limits</a>.</p>
+<pre><code class="language-python">import call4agents as c4a
+
+@c4a.effect(
+    request=True,                              # one action per request id, not per wording
+    same=(&quot;order_id&quot;, &quot;amount&quot;),               # these must not change on a repeat; `reason` may
+    reconcile=find_refund,                     # ask the payment service: did it happen?
+    settles=120,                               # a refund can still arrive this long after a timeout (your provider's number)
+    unchanged=refunded_total,                  # did anyone touch the order meanwhile?
+    retry_on=(NothingWasPaid,),                # errors that prove nothing was paid
+)
+def refund(order_id: str, amount: float, reason: str) -&gt; str:
+    return payments.refund(order_id, amount, metadata={&quot;request&quot;: current_request_id()})
+
+def find_refund(order_id, amount, reason):
+    try:
+        found = payments.find(metadata={&quot;request&quot;: current_request_id()})
+    except ServiceDown:
+        return c4a.UNKNOWN                     # cannot tell: stay in doubt
+    return found.receipt if found else None    # None: not there (believed only after `settles`)
+
+def refunded_total(order_id, amount, reason):
+    return payments.order(order_id).refunded_total
+
+with c4a.run(&quot;thread-42&quot;), c4a.request(&quot;REQ-1001&quot;):     # the id comes from your app, never from the model
+    agent.run(...)
+</code></pre>
+<p><code>current_request_id()</code> is your own function. If one request can refund several lines of an order, add
+<code>key=lambda **a: a["line_id"]</code>. The line id must come from your order data. If the model writes it ("1", then "line 1"),
+both are paid.</p>
+<h2 id="what-happens">What happens</h2>
+<p><code>python -m tests.test_one_request</code> runs these cases with real process deaths and a fake payment service that accepts
+every payment.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Case</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The program dies after paying</td>
+<td>the service is asked, one refund</td>
+</tr>
+<tr>
+<td>The program dies before paying</td>
+<td>one refund</td>
+</tr>
+<tr>
+<td>It dies before paying, then support refunds by hand</td>
+<td><code>EffectInDoubt</code>: a person decides</td>
+</tr>
+<tr>
+<td>The reply is lost and the model rewords the reason, or sends <code>20.0</code> for <code>20</code></td>
+<td>one refund</td>
+</tr>
+<tr>
+<td>The reply is lost and the model changes the amount</td>
+<td><code>KeyConflict</code>, nothing more is paid</td>
+</tr>
+<tr>
+<td>The payment service cannot be asked</td>
+<td><code>EffectInDoubt</code></td>
+</tr>
+<tr>
+<td>Two customers send equal requests</td>
+<td>two refunds</td>
+</tr>
+<tr>
+<td>Eight runs work on the same request at once</td>
+<td>one refund</td>
+</tr>
+<tr>
+<td>No request id</td>
+<td><code>RequestMissing</code>, nothing runs</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="limits">Limits</h2>
+<p><strong>These cases still pay twice</strong> (R16 to R18 in the test):</p>
+<ul>
+<li>One customer request reaches your app under two ids, for example an e-mail and a chat message, or a webhook sent again
+  with a new id. Your app must give both the same id.</li>
+<li>Support refunded by hand before the tool's first try. <code>unchanged=</code> compares with the first try, not with the time of
+  the customer's request. If your app knows the refunded total at that time, compare it inside the tool.</li>
+<li>Two tools can both refund. The tool's name is part of the action's name, so each tool pays once per request.</li>
+</ul>
+<p><strong>Other limits</strong></p>
+<ul>
+<li>A request id must be unique in the run record, for all time. The run id is not part of the name.</li>
+<li>Request ids are compared exactly. <code>REQ-1</code> and <code>req-1</code> are two requests and pay twice.</li>
+<li>Put every argument that matters in <code>same=</code>. If you leave out <code>amount</code>, a repeat with another amount is not paid and
+  returns the first receipt, without an error. Without <code>same=</code>, all arguments must stay the same.</li>
+<li>If <code>unchanged=</code> cannot read the state, let it raise. Nothing runs then.</li>
+<li><code>unchanged=</code> leaves a small gap between the check and the payment. A person who refunds by hand in that moment is not
+  seen. Only the payment service can close this gap, for example with an idempotency key.</li>
+<li><code>unchanged=</code> reports any change of the value you return, also a harmless one. Return only what matters.</li>
+<li><code>same=</code> does not loosen an approval. With <code>approval=True</code>, a new try with other words needs a new yes.</li>
+<li>After a crash, <code>reconcile=</code> is asked only when the first process is provably gone (see <code>lease=</code> in the API docs).</li>
+</ul>
+<h2 id="earlier-work">Earlier work</h2>
+<p>The parts are not our ideas. AWS Lambda
+<a href="https://docs.aws.amazon.com/powertools/python/latest/utilities/idempotency/">Powertools</a> lets the app choose the key and
+name the fields that must not change. <a href="https://docs.stripe.com/api/idempotent_requests">Stripe</a> refuses a used key with
+other parameters. <a href="https://nango.dev/blog/how-to-make-agent-tool-calls-safe-to-retry">Nango</a> describes both for agent
+tools. The closest to <code>request=</code> with <code>unchanged=</code> is guard-bench's
+<a href="https://github.com/Ravjot03/guard-bench/blob/main/docs/own-guard.md">own guard</a>.</p>
+<p>The cases follow the scenarios of <a href="https://github.com/Ravjot03/guard-bench">guard-bench</a> by Ravjot03, which found that
+Call4Agents 0.8.0 paid twice when the model reworded a request, and when support had refunded by hand.</p><p><small>Source: <a href="https://github.com/salahmakboul/call4agents/blob/main/docs/recipes/one_request.md">docs/recipes/one_request.md</a> in the repository.</small></p></article>
+
+</main>
+<footer class="container"><hr><p><small>Call4Agents · Apache-2.0 · Copyright 2026 Salah Eddine Makboul ·
+<a href="https://github.com/salahmakboul/call4agents">Source on GitHub</a> · <a href="https://pypi.org/project/call4agents/">PyPI</a> · Site layout: Pico CSS (MIT).</small></p></footer>
+</body>
+</html>
