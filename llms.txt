@@ -19,6 +19,7 @@
 - [Crash test video](https://salahmakboul.github.io/call4agents/video/): 77 seconds, captions and sources
 
 ## Project
+- [Check our numbers](https://salahmakboul.github.io/call4agents/check/): Commands that repeat the main Call4Agents measurements on your own computer, what each one should print, and how long it took on our PC.
 - [What we got wrong](https://salahmakboul.github.io/call4agents/mistakes/): Security problems, wrong numbers and known gaps in Call4Agents: what happened, who was affected, which version fixed it and who found it.
 - [Source and README](https://github.com/salahmakboul/call4agents)
 - [PyPI package](https://pypi.org/project/call4agents/)
