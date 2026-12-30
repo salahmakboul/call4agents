@@ -1,6 +1,20 @@
 # Changelog
 
-## Unreleased
+## 0.11.0 (30 Dec 2026)
+
+Two experimental features. Nothing changes for code that does not use them.
+
+**New (experimental): `settles=SECONDS`, for a payment that arrives late**
+- A call times out, the payment is still on its way, and `reconcile=` honestly says "not found": the retry paid again
+  (5 of 5 runs, scripted bank). With `settles=`, "not found" counts as "cannot tell yet" for that long. After it, the
+  action runs. A payment that arrives even later is still paid twice; a key checked by the provider closes that.
+  `tests/test_settles.py` SE1-SE9. Earlier work: "Where Does Exactly-Once Live?" (arXiv 2609.29095) shows that checking
+  alone is not enough while a request is in flight, and that waiting works when the longest delay is known.
+
+**Added (experimental)**
+- `call4agents hook`: a Claude Code hook that asks before the same outside action (a comment, a deploy, a payment) runs again in
+  another session or after a compaction. Also as a plugin, `ask-before-repeat`. `docs/CODING_AGENTS.md`,
+  `tests/test_hook.py` (HK1-HK12).
 
 **Docs and tests (no change to the library)**
 - Withdrawing an approval that your framework holds: `c4a.deny` does nothing there, `c4a.stop` does. Checked in
@@ -12,6 +26,12 @@
 - New recipe `docs/recipes/step_retry.md`: a workflow runner repeats a whole step after a lost reply or a crash.
   `tests/test_step_retry.py` (SR1-SR6) counts the writes, including one case the default key does not stop. Credit: slauger,
   agenticworkflowprotocol/agenticworkflowprotocol.org#37.
+- Scoreboard: what three more Python MCP clients do when the reply is lost (`bench/scoreboard/lrr_py_2026-12-29`).
+- A shared test for an approval that is withdrawn during a decision or between sessions
+  (`bench/interop/withdrawn_approval/ulookme`), written and contributed by ulookme.
+- A one-page summary of the comparison of four ways to check an approval (`bench/interop/approval_mock_2026-12-24`),
+  reviewed by Chenggong Shi.
+- A shorter README.
 
 ## 0.10.0 (26 Dec 2026)
 

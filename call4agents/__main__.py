@@ -190,6 +190,9 @@ def main() -> int:
         from call4agents.examples.approval_incident import main as incident
         incident()
         return 0
+    if len(sys.argv) > 1 and sys.argv[1] == "hook":
+        from call4agents.hook import main as hook
+        return hook(sys.argv[2:])
     if len(sys.argv) > 1 and sys.argv[1] == "crashtest":
         from call4agents.crashtest import main as crashtest
         return crashtest(sys.argv[2:])
@@ -231,7 +234,7 @@ def main() -> int:
         print(json.dumps(diff(sys.argv[2], sys.argv[3], sys.argv[4] if len(sys.argv) > 4 else None), indent=1))
         return 0
     if len(sys.argv) < 2 or sys.argv[1] != "demo":
-        print("usage: python -m call4agents quickstart | incident | demo | crashtest <script> --test-accounts | scan <path> | audit <record> <out.json> | audit-verify <out.json> | story <record> [--run id] | spans <record> <out.json> | selftest | doctor | report | status|doubt|verify <record> | "
+        print("usage: python -m call4agents quickstart | incident | demo | crashtest <script> --test-accounts | hook [--config] | scan <path> | audit <record> <out.json> | audit-verify <out.json> | story <record> [--run id] | spans <record> <out.json> | selftest | doctor | report | status|doubt|verify <record> | "
               "resolve <record> <key> done|not-done [note] | archive <record> <archive> <days> | "
               "prove <spec.json> | diff <a.sqlite> <b.sqlite> [run_id]")
         return 2

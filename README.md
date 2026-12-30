@@ -1,66 +1,20 @@
 # Call4Agents
 
-**Stop AI agents from repeating an action after a crash, retry or resume.**
+**Your AI agent already did that. Call4Agents stops it from doing it twice.**
 
-AI agents now pay, book, refund and send emails. When a program crashes and the agent retries, an approved action can run twice: two payments, two emails, two bookings.
-We measured it: one approval, one crash, two payments, in LangGraph, Pydantic AI, the OpenAI Agents SDK, Google ADK and Microsoft Agent Framework.
-Call4Agents gives you one yes, one payment, even after a crash, and one command to test your own agent. [Why this matters](docs/WHY_IT_MATTERS.md) · [Research](docs/RESEARCH.md)
+An agent sends a payment, then the program crashes. On restart it pays again. Call4Agents keeps a record of every outside
+action, so a finished action is not repeated, and an unclear one stops and asks.
 
 ![call4agents crashtest: a small agent is killed at every step and restarted. Without the guard its refund runs twice; with one line added it does not.](docs/crashtest.gif)
 
-```
-pip install call4agents && call4agents crashtest --demo
-```
+| You | Start here |
+|---|---|
+| use Claude Code | `/plugin install ask-before-repeat --marketplace salahmakboul/call4agents` (experimental, [what it catches](docs/CODING_AGENTS.md)) |
+| build an agent in Python | `pip install call4agents`, then one line per tool (below) |
+| want to know if your agent has the problem | `call4agents crashtest your_agent.py --test-accounts` (kills it at every step and counts; test accounts only) |
 
----
-
-**One yes, one payment, even after a crash.** Call4Agents makes the actions of a Python agent safe to retry. You add it to the agent you already
-have: LangGraph, Pydantic AI, the OpenAI Agents SDK, Google ADK, Microsoft Agent Framework, CrewAI, LlamaIndex,
-smolagents, an MCP server, or plain Python. It does not replace any of them.
-
-**Write-up, 5 November 2026:** [A "yes" is not exactly-once](docs/finding/). One approved payment, a crash
-right after it, a documented resume: 2 payments in LangGraph, Pydantic AI and the OpenAI Agents SDK, and later in
-Google ADK and Microsoft Agent Framework too. Script and every run's data included. In later runs on other machines (25 December 2026), LangGraph sometimes asked for approval again instead of paying twice: [details](bench/resume_control_2026-12-25/README.md).
-
-**Taken up by others:**
-- the [hitl-spec](https://github.com/hitly-net/hitl-spec) draft (a human-in-the-loop specification) merged our
-  single-use rule ([PR 10](https://github.com/hitly-net/hitl-spec/pull/10)) and our replay-after-restart
-  conformance check ([PR 11](https://github.com/hitly-net/hitl-spec/pull/11));
-- the proposed OWASP MCP Security Testing Guide test for approval replay includes our restart step, measured
-  10 out of 10 by its author ([PR #63](https://github.com/OWASP/MCP-Security-Testing-Guide/pull/63), under review).
-
-Neither depends on this library.
-
-**In one minute:** [every problem it handles, the line for each, and what was measured](docs/ONE_MINUTE.md).
-
-**Does your agent repeat an action after a crash?** This kills it at every step, restarts it, and tells you which
-action ran twice. Your agent does not need to use our guard first.
-
-```
-pip install call4agents
-call4agents crashtest --demo          # a small agent, without and with the one-line fix
-call4agents crashtest your_agent.py --test-accounts   # yours (experimental; every action really runs: test accounts only)
-```
-
-For Node.js and TypeScript there is an experimental port of the core on npm, sharing the same run record: `npm install call4agents@experimental` ([js/README.md](js/README.md)).
-
-![call4agents crashtest: a small agent is killed at every step and restarted. Without the guard its refund runs twice; with one line added it does not.](docs/crashtest.svg)
-
-Then the kit makes it stop:
-
-![call4agents quickstart: an agent crashes right after sending an email, then resumes. Without call4agents 2 emails are sent; with it, 1.](docs/demo.svg)
-
-- **Once-only actions.** A crash, a retry or a resume does not send the same email or payment twice.
-- **Approvals bound to exact arguments.** A "yes" to `pay(10, alice)` cannot run `pay(9999, mallory)`.
-  A "yes" covers one action, and a later "no" is enforced.
-- **Undo.** Register how to reverse an action (`undo=`), and `c4a.undo()` reverses a run newest first,
-  each undo once only, even across crashes.
-- **Idempotency keys for outside APIs.** The same key across crashes and resumes, so the payment API
-  itself can drop the duplicate.
-- **Record, replay, diff.** Rerun a recorded run offline with zero model calls, and find the step where
-  two runs (for example two models) begin to differ.
-
-Early (before 1.0; see [PyPI](https://pypi.org/project/call4agents/) for the current version). Standard library only, zero dependencies (PostgreSQL for several machines is an optional extra). Apache-2.0.
+Works with LangGraph, Pydantic AI, the OpenAI Agents SDK, Google ADK, Microsoft Agent Framework, CrewAI, LlamaIndex,
+smolagents, MCP servers and plain Python. No dependencies. Early (before 1.0). Apache-2.0.
 
 ```python
 # pip install call4agents
@@ -90,6 +44,37 @@ call4agents.ApprovalRequired: __main__.pay needs approval for exactly {"amount":
 Run it a second time: `pay` prints nothing, because the record already holds the result.
 
 Guides with runnable code for each framework: [salahmakboul.github.io/call4agents/guides](https://salahmakboul.github.io/call4agents/guides/).
+
+## What it does
+
+- **Once-only actions.** A crash, a retry or a resume does not send the same email or payment twice.
+- **Approvals bound to exact arguments.** A "yes" to `pay(10, alice)` cannot run `pay(9999, mallory)`.
+  A "yes" covers one action, and a later "no" is enforced.
+- **Undo.** Register how to reverse an action (`undo=`), and `c4a.undo()` reverses a run newest first,
+  each undo once only, even across crashes.
+- **Idempotency keys for outside APIs.** The same key across crashes and resumes, so the payment API
+  itself can drop the duplicate.
+- **Record, replay, diff.** Rerun a recorded run offline with zero model calls, and find the step where
+  two runs (for example two models) begin to differ.
+
+For Node.js and TypeScript there is an experimental port of the core on npm, sharing the same run record: `npm install call4agents@experimental` ([js/README.md](js/README.md)).
+
+**Write-up, 5 November 2026:** [A "yes" is not exactly-once](docs/finding/). One approved payment, a crash
+right after it, a documented resume: 2 payments in LangGraph, Pydantic AI and the OpenAI Agents SDK, and later in
+Google ADK and Microsoft Agent Framework too. Script and every run's data included. In later runs on other machines (25 December 2026), LangGraph sometimes asked for approval again instead of paying twice: [details](bench/resume_control_2026-12-25/README.md).
+
+**Taken up by others:**
+- the [hitl-spec](https://github.com/hitly-net/hitl-spec) draft (a human-in-the-loop specification) merged our
+  single-use rule ([PR 10](https://github.com/hitly-net/hitl-spec/pull/10)) and our replay-after-restart
+  conformance check ([PR 11](https://github.com/hitly-net/hitl-spec/pull/11));
+- the proposed OWASP MCP Security Testing Guide test for approval replay includes our restart step, measured
+  10 out of 10 by its author ([PR #63](https://github.com/OWASP/MCP-Security-Testing-Guide/pull/63), under review);
+- Microsoft's FreeHand now saves tool calls and results during a turn ([#685](https://github.com/microsoft/FreeHand/pull/685)); we had
+  reproduced the reported crash ([#473](https://github.com/microsoft/FreeHand/issues/473)) and proposed a similar change.
+
+None of them depends on this library.
+
+**In one minute:** [every problem it handles, the line for each, and what was measured](docs/ONE_MINUTE.md) · [Why this matters](docs/WHY_IT_MATTERS.md) · [Research](docs/RESEARCH.md)
 
 **Tested on every change** ([tests.yml](.github/workflows/tests.yml)). These are the only systems we claim:
 
@@ -378,7 +363,7 @@ In GitHub Actions (experimental; it installs the published 0.7.3 by default). Pi
 
 ```yaml
 - uses: actions/checkout@v4
-- uses: salahmakboul/call4agents@v0.10.0
+- uses: salahmakboul/call4agents@v0.11.0
   with:
     script: agents/refund_agent.py
     test-accounts: "true"      # required: every action really runs, many times

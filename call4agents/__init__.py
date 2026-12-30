@@ -37,7 +37,7 @@ __all__ = ["init", "run", "effect", "approve", "deny", "current_ledger", "idempo
            "pause", "decide", "TicketRefused", "KeyConflict", "UNKNOWN", "Limit", "LimitReached",
            "Rules", "RuleRefused", "OrderRefused", "RunIsOrdered", "stop", "reopen", "RunStopped",
            "request", "RequestMissing"]
-__version__ = "0.10.0"
+__version__ = "0.11.0"
 
 _LEDGER: Optional[Ledger] = None
 _RUN: contextvars.ContextVar[Optional[str]] = contextvars.ContextVar("c4a_run", default=None)
@@ -414,7 +414,7 @@ def effect(fn: Optional[Callable] = None, *, approval: bool = False, name: Optio
            exclude: tuple = (), undo: Optional[Callable[..., Any]] = None, retries: int = 0,
            backoff: float = 0.5, limit: Optional["Limit"] = None, rules: Any = None, lease: float = 600.0,
            version: Optional[str] = None, request: bool = False, same: Optional[tuple] = None,
-           unchanged: Optional[Callable[..., Any]] = None):
+           unchanged: Optional[Callable[..., Any]] = None, settles: Optional[float] = None):
     """Mark a function that changes the outside world.
 
     - Once-only per (run, tool, exact arguments): a repeat returns the recorded result.
@@ -439,7 +439,7 @@ def effect(fn: Optional[Callable] = None, *, approval: bool = False, name: Optio
       ApprovalRequired (nothing runs twice).
     - Explicit key: pass c4a_key="..." at call time, or key=lambda **args: ... here.
       A deliberate second identical action uses a new key. Default: same run + tool + arguments.
-      Known limit (0.10.0, fix planned for a later release): the default key uses the exact values, so 1, 1.0
+      Known limit (0.11.0, fix planned for a later release): the default key uses the exact values, so 1, 1.0
       and "1" are three different calls and the body runs for each. A caller key (c4a_key= or
       key=) compares numbers by value. Give one if callers may send a number in another form.
     - Callers racing on the same effect: exactly one runs it; the others wait up to `wait`
@@ -485,6 +485,11 @@ def effect(fn: Optional[Callable] = None, *, approval: bool = False, name: Optio
       refunded total). It is recorded before the first attempt and read again before any later one; if it differs,
       someone may have acted by hand: EffectInDoubt, nothing runs. After a person resolves the action as not done,
       the next attempt runs. A small gap stays between this check and the action: only the provider can close it.
+    - settles=SECONDS (experimental; needs reconcile=): how long a request can still arrive after the call failed. For
+      that long, None from reconcile counts as "cannot tell yet": EffectInDoubt, nothing runs. It counts from the
+      attempt's error, or from its start if it left none (a crash), so set it to the longest attempt PLUS the longest
+      delay PLUS the clock skew between machines. A request that arrives even later is still paid twice; only a key
+      that the provider checks closes that (c4a.idempotency_key()).
     """
     def wrap(f: Callable) -> Callable:
         if inspect.isgeneratorfunction(f) or inspect.isasyncgenfunction(f):
@@ -507,6 +512,11 @@ def effect(fn: Optional[Callable] = None, *, approval: bool = False, name: Optio
         gate, per_run = gate_for(rules, tool) if rules is not None else (None, None)
         if isinstance(lease, bool) or not isinstance(lease, (int, float)) or not lease > 0:
             raise ValueError("lease= must be a number of seconds above 0")
+        if settles is not None:
+            if isinstance(settles, bool) or not isinstance(settles, (int, float)) or not settles > 0:
+                raise ValueError("settles= must be a number of seconds above 0")
+            if reconcile is None:
+                raise ValueError(f"{tool}: settles= needs reconcile=: it says how long its None is not yet a proof")
         if not isinstance(retries, int) or isinstance(retries, bool) or retries < 0:
             raise ValueError("retries must be a whole number, 0 or more")
         if retries and not (retry_on or idempotent_for is not None or reconcile is not None):
@@ -679,6 +689,13 @@ def effect(fn: Optional[Callable] = None, *, approval: bool = False, name: Optio
                                                          "have done it by hand); a person must check")
                 return {"state": state}
 
+            def may_still_arrive(attempt: int) -> bool:
+                """Is it too early to believe "not found"? A clock that went back also counts as too early."""
+                last = lg.latest("tool_error", k)
+                if last is None or last["payload"].get("attempt") != attempt:
+                    last = lg.latest("tool_intent", intent_key(k, attempt))
+                return settles is not None and last is not None and time.time() - last["t"] < settles
+
             for _ in range(2):
                 done = lg.latest("tool_done", k)
                 if done is not None:
@@ -719,12 +736,15 @@ def effect(fn: Optional[Callable] = None, *, approval: bool = False, name: Optio
                     raise EffectInDoubt(tool, call_args, why)
                 if reconcile is None:
                     raise EffectInDoubt(tool, call_args, why)
+                early = may_still_arrive(attempt)       # before asking: a slow lookup answers for the past
                 found = reconcile(**call_args)
                 if found is UNKNOWN:      # the outside world cannot tell yet: never a reason to run again
                     raise EffectInDoubt(tool, call_args, "reconcile could not tell yet")
                 if found is not None:
                     lg.append(run_id, "tool_done", k, {"result": _codec.encode(found), "reconciled": True})
                     return {"replay": found}
+                if early:
+                    raise EffectInDoubt(tool, call_args, f"not found, but it can still arrive (settles={settles:g} s)")
                 if unchanged is not None:
                     changed(attempt + 1)        # before closing it, so that a person can still resolve this attempt
                 # It did not happen: close this attempt and give its holds back, ONCE. Whoever closes it is

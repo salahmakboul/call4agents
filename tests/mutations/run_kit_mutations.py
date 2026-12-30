@@ -19,6 +19,7 @@ PYT = "call4agents/adapters/pytest_plugin.py"
 RULES = "call4agents/rules.py"
 MCPC = "call4agents/adapters/mcp.py"
 SPANS = "call4agents/spans.py"
+HOOK = "call4agents/hook.py"
 STORY = "call4agents/story.py"
 MULTI = "call4agents/examples/multi_step.py"
 BENCH, BENCH_ENV = "bench/run.py", "bench/subject.py"
@@ -35,7 +36,18 @@ MUTATIONS = [
     ("K17e a no blocks reconciling the past again", LEDGER, 'if denied > spent["seq"] and self._latest_in(conn, "tool_intent", key) is not None:', "if False:", "tests.test_c4a_kit"),
     ("K17f the past-clause also admits new attempts", LEDGER, 'if denied > spent["seq"] and self._latest_in(conn, "tool_intent", key) is not None:', 'if denied > spent["seq"]:', "tests.test_c4a_kit"),
     ("K17 no unique index on a use", LEDGER, "CREATE UNIQUE INDEX IF NOT EXISTS one_use", "CREATE INDEX IF NOT EXISTS one_use", "tests.test_atomic_admission"),
-    # --- documented limits of 0.10.0 (tests/test_known_limits.py)
+    # --- the coding-agent hook (tests/test_hook.py)
+    ("control (no-op)", HOOK, "a refused line claims nothing", "a refused line claims nothing", "tests.test_hook"),
+    ("HK a finished action is not remembered", HOOK, 'state = ("done" if', 'state = ("failed" if', "tests.test_hook"),
+    ("HK a lost connection counts as a plain failure", HOOK, 'event.get("is_interrupt") or LOST.search(error)', "False", "tests.test_hook"),
+    ("HK the claim is not atomic", HOOK, '            db.execute("BEGIN IMMEDIATE")            # two copies of one session: only one can claim\n            for key, label in keys:\n                row = db.execute("SELECT state, at, session, call FROM action WHERE key=?", (key,)).fetchone()\n',
+     '            seen = {k: db.execute("SELECT state, at, session, call FROM action WHERE key=?", (k,)).fetchone() for k, _ in keys}\n            time.sleep(0.5)\n            db.execute("BEGIN IMMEDIATE")\n            for key, label in keys:\n                row = seen[key]\n', "tests.test_hook"),
+    ("HK a deploy ignores the code", HOOK, 'code if kind == "code" else ""', '""', "tests.test_hook"),
+    ("HK a body file is not read", HOOK, "_with_files(text, cwd)", "text", "tests.test_hook"),
+    ("HK it allows by itself", HOOK, '== "deny" else "ask"', '== "deny" else "allow"', "tests.test_hook"),
+    ("HK the command is stored", HOOK, 'out.append((hashlib.sha256(raw.encode()).hexdigest(), label))', 'out.append((raw, label))', "tests.test_hook"),
+    ("HK the same call counts as a repeat", HOOK, 'row[3] and row[3] == event.get("tool_use_id")', "False", "tests.test_hook"),
+    # --- documented limits of 0.11.0 (tests/test_known_limits.py)
     ("control (no-op)", LEDGER, "void = max(denied, self._cutoff_in(conn, run_id))", "void = max(denied, self._cutoff_in(conn, run_id))", "tests.test_known_limits"),
     ("KL a no is ignored", LEDGER, 'denied = max(self._matching_in(conn, run_id, tool, args, "denial"), default=0)', "denied = 0", "tests.test_known_limits"),
     ("KL a stop does not refuse a retry", LEDGER, 'return RunStopped(run_id, "a new action", stop)', "return None", "tests.test_known_limits"),
@@ -652,6 +664,15 @@ MUTATIONS = [
      "tests.test_formal_trace"),
     ("TR reconcile's result ignored", INIT, "                if found is not None:", "                if False:",
      "tests.test_formal_trace"),
+    # --- a payment that arrives late (tests/test_settles.py)
+    ("control (no-op)", INIT, "early = may_still_arrive(attempt)", "early = may_still_arrive(attempt)", "tests.test_settles"),
+    ("SE the window is ignored", INIT, "                if early:", "                if False:", "tests.test_settles"),
+    ("SE the window never ends", INIT, "                if early:", "                if settles is not None:", "tests.test_settles"),
+    ("SE the window also hides a payment that arrived", INIT, "                found = reconcile(**call_args)" + chr(10), "                found = UNKNOWN if early else reconcile(**call_args)" + chr(10), "tests.test_settles"),
+    ("SE counted from the start, not from the error", INIT, 'last = lg.latest("tool_error", k)', "last = None", "tests.test_settles"),
+    ("SE a crash leaves no error, so no window", INIT, "last = lg.latest(\"tool_intent\", intent_key(k, attempt))" + chr(10) + "                return settles", "last = None" + chr(10) + "                return settles", "tests.test_settles"),
+    ("SE the age is read after the lookup", INIT, "                if early:", "                if may_still_arrive(attempt):", "tests.test_settles"),
+    ("SE settles= without a lookup is accepted", INIT, 'raise ValueError(f"{tool}: settles= needs', 'str(f"{tool}: settles= needs', "tests.test_settles"),
     # --- one request, one payment (tests/test_one_request.py)
     ("control (no-op)", INIT, "def changed(attempt: int) -> Any:", "def changed(attempt: int) -> Any:", "tests.test_one_request"),
     ("OR the run id is part of the request's name", INIT, 'return effect_key("", tool, {"__c4a_request__"', 'return effect_key(run_id, tool, {"__c4a_request__"', "tests.test_one_request"),
@@ -826,7 +847,8 @@ def copy_tree(dst: Path) -> None:
               "test_formal_trace.py", "test_story.py", "test_multi_step.py", "test_action.py",
               "test_lease_pause.py", "test_mcp_approval.py", "test_queued_runs.py", "test_known_limits.py",
               "test_stalled_worker.py", "test_repeat_after_error.py", "test_step_retry.py",
-              "test_exact_option.py", "test_one_request.py"):
+              "test_exact_option.py", "test_one_request.py", "test_settles.py",
+              "test_hook.py"):
         shutil.copy(ROOT / "tests" / f, dst / "tests" / f)
     for f in ("action.yml", "pyproject.toml"):            # tests.test_action reads both
         shutil.copy(ROOT / f, dst / f)
@@ -844,6 +866,13 @@ def main() -> int:
         return adapter_batch(ADAPTERS_MORE, "test_adapters_more.py")
     if sys.argv[1:] == ["--bench"]:
         return bench_batch()
+    shard = None             # --shard I/N: entries I, I+N, I+2N, ... of the full list; the N shards together run every entry
+    if len(sys.argv) == 3 and sys.argv[1] == "--shard":
+        i, n = (int(x) for x in sys.argv[2].split("/"))
+        if not 1 <= i <= n <= 20:                       # 20: every shard must hold a real entry
+            print(f"no such shard: {sys.argv[2]}")
+            return 2
+        shard, sys.argv[1:] = (i - 1, n), []
     only = None              # --suite NAME: only the entries whose suite starts with NAME (default: all)
     match = None             # --suite NAME --match A,B: only entries whose name starts with A or B, and the controls
     if len(sys.argv) in (3, 5) and sys.argv[1] == "--suite" and (len(sys.argv) == 3 or sys.argv[3] == "--match"):
@@ -851,7 +880,7 @@ def main() -> int:
         match = tuple(sys.argv[4].split(",")) if len(sys.argv) == 5 else None
     elif len(sys.argv) != 1:
         print("usage: python -m tests.mutations.run_kit_mutations [--postgres-admission | --adapters-more2 | "
-              "--adapters-more | --bench | --suite NAME [--match PREFIX,...]]")
+              "--adapters-more | --bench | --shard I/N | --suite NAME [--match PREFIX,...]]")
         return 2
     if only is not None and not any(m[4].startswith(only) and not m[0].startswith("control") for m in MUTATIONS):
         print(f"no mutation entry for suite {only!r}: nothing was checked")     # an empty run must not look like a pass
@@ -861,8 +890,10 @@ def main() -> int:
     if stale:
         print("pattern not found once (the code moved: update this script): " + "; ".join(stale))
         return 1
-    bad = 0
-    for name, rel, old, new, suite in MUTATIONS:
+    bad, todo = 0, MUTATIONS if shard is None else MUTATIONS[shard[0]::shard[1]]
+    if shard is not None:
+        print(f"shard {shard[0] + 1}/{shard[1]}: {len(todo)} of {len(MUTATIONS)} entries")
+    for name, rel, old, new, suite in todo:
         if only is not None and not suite.startswith(only):
             continue
         if match is not None and not name.startswith(match + ("control",)):

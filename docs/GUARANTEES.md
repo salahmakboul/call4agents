@@ -80,11 +80,14 @@ by @jabrailkhalil.
 
 **Not covered:**
 
-- The same value in another form, with the default key (0.10.0; fix planned for a later release). Without `key=` or `c4a_key=`
+- The same value in another form, with the default key (0.11.0; fix planned for a later release). Without `key=` or `c4a_key=`
   the key uses the exact values, so `ship(1)`, `ship(1.0)` and `ship("1")` are three different calls and the body
   runs for each. A caller key compares numbers by value (`1.0` and `"1"` count as `1`). If a model or client may
   resend a number in another form, give a key. `tests/test_known_limits.py` D1-D4 pin both behaviours.
 - A `reconcile` that lies. If it says `None` although the action happened, the action runs again.
+- A request that is still on its way. The call timed out, the lookup finds nothing yet and says `None`, and the payment
+  arrives later: paid twice (`tests/test_settles.py` SE1). Return `c4a.UNKNOWN` while it can still arrive, or set
+  `settles=SECONDS` (experimental), and send `c4a.idempotency_key()` if the provider checks it.
 - An attempt that runs longer than `lease=` (minus the clock skew between the machines) while its owner is
   alive on another machine or in another process.
   This needs `reconcile=`: without it, an attempt with no result stops as `EffectInDoubt` however old it is. With

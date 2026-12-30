@@ -2,6 +2,8 @@
 
 This is a deterministic mechanism-level mock, not a reproduction of the paper's model-driven rate.
 
+A one-page version is in [SUMMARY.md](SUMMARY.md).
+
 It follows a problem described in "When Approval Becomes Execution: Authorization-Grounded Workflow Attacks on
 Tool-Using Agents" (arXiv 2610.23077): an agent gets a normal approval token, and the document service treats
 having the token as enough. We compare four ways to check an approval against the same scripted agent. There is
