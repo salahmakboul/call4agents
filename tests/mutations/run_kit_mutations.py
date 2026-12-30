@@ -47,7 +47,7 @@ MUTATIONS = [
     ("HK it allows by itself", HOOK, '== "deny" else "ask"', '== "deny" else "allow"', "tests.test_hook"),
     ("HK the command is stored", HOOK, 'out.append((hashlib.sha256(raw.encode()).hexdigest(), label))', 'out.append((raw, label))', "tests.test_hook"),
     ("HK the same call counts as a repeat", HOOK, 'row[3] and row[3] == event.get("tool_use_id")', "False", "tests.test_hook"),
-    # --- documented limits of 0.10.0 (tests/test_known_limits.py)
+    # --- documented limits of 0.11.0 (tests/test_known_limits.py)
     ("control (no-op)", LEDGER, "void = max(denied, self._cutoff_in(conn, run_id))", "void = max(denied, self._cutoff_in(conn, run_id))", "tests.test_known_limits"),
     ("KL a no is ignored", LEDGER, 'denied = max(self._matching_in(conn, run_id, tool, args, "denial"), default=0)', "denied = 0", "tests.test_known_limits"),
     ("KL a stop does not refuse a retry", LEDGER, 'return RunStopped(run_id, "a new action", stop)', "return None", "tests.test_known_limits"),
