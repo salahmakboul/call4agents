@@ -2,9 +2,9 @@
 
 **In short:** we break agent tools on purpose (a crash, a lost reply, damaged saved state, a tool with a misleading name) and count what really happened on a fake bank. Each row says what was measured, on what setup, and where the script and raw data are, so you can run it yourself. Our own library is measured with the same harness, including where it does not help.
 
-Every number on this page is for the setup written next to it: one Windows 10 machine (section 5 names others), fake servers, a scripted model (no API key), and the versions named. It is not a claim about production systems.
+Every number on this page is for the setup written next to it: one Windows 10 machine (section 5 and the notes under a table name others), fake servers, a scripted model (no API key), and the versions named. It is not a claim about production systems.
 
-## 1. Lost reply: does the client send the call again? (LRR, 10-11 Dec 2026)
+## 1. Lost reply: does the client send the call again? (LRR, 10-11 and 29 Dec 2026)
 
 An MCP tool runs, then its reply is lost: held past the client's timeout, a dropped connection, or HTTP 500. We count writes on the fake bank (20 runs per cell). "Default" uses the client's default settings; "documented" uses the retry setting the client's own docs show.
 
@@ -18,6 +18,14 @@ An MCP tool runs, then its reply is lost: held past the client's timeout, a drop
 | Vercel AI SDK, same | documented (`maxRetries: 3`) | 1 | 1 | **2** (20/20) |
 | Mastra, @mastra/core 1.89.0 + @mastra/mcp 2.13.0 | default | 1 | 1 | 1 |
 | Mastra, same | documented (workflow `retryConfig: {attempts: 3}`) | **2** (20/20) | **2** (20/20) | **2** (20/20) |
+| LangChain, langchain-mcp-adapters 0.3.2 (mcp 1.30.0) ¹ | default | 1 | 1 | 1 |
+| LangChain, same ¹ | documented (`ToolRetryMiddleware(max_retries=3)`) | **2** (20/20) | **2** (20/20) | **2** (20/20) |
+| LlamaIndex, llama-index-tools-mcp 0.4.8 (mcp 1.30.0) ¹ | default | 1 | 1 | 1 |
+| LlamaIndex, same ¹ | documented (workflow step retry policy, 4 attempts) | **2** (20/20) | **2** (20/20) | **2** (20/20) |
+| smolagents 1.26.2, mcpadapt 0.1.20 (mcp 1.30.0) ¹ | default | 1 | 1 ² | 1 ² |
+
+¹ Measured 29 Dec on GitHub's Windows and Linux machines, 20 runs per cell on each; both gave the same counts.
+² One write, but the tool call did not return within 30 s.
 
 Controls (no fault, and a fault that does nothing) gave 1 write in every row. For Google ADK's timeout cell the read timeout was set to 3 s (`sse_read_timeout=3`) so that the reply arrives after it; with ADK's default of 300 s the reply was not lost (3 runs). In pydantic-ai a second write can come from the model obeying the framework's "try again" prompt; that is the model's choice and is not counted as the client's.
 
@@ -31,7 +39,7 @@ Controls (no fault, and a fault that does nothing) gave 1 write in every row. Fo
 
 The last row is a limit: `retry_on` means "these errors prove nothing happened", and a wrong declaration gives a second write. On the server side, the default MCP adapter keyed by MCP session did not stop a resend when the client opened a new session; PR #22 added a caller-scoped key for that case.
 
-Script, raw data and limits: [bench/scoreboard/lrr_2026-12-10](https://github.com/salahmakboul/call4agents/tree/main/bench/scoreboard/lrr_2026-12-10), [bench/scoreboard/lrr_js_2026-12-11](https://github.com/salahmakboul/call4agents/tree/main/bench/scoreboard/lrr_js_2026-12-11).
+Script, raw data and limits: [bench/scoreboard/lrr_2026-12-10](https://github.com/salahmakboul/call4agents/tree/main/bench/scoreboard/lrr_2026-12-10), [bench/scoreboard/lrr_js_2026-12-11](https://github.com/salahmakboul/call4agents/tree/main/bench/scoreboard/lrr_js_2026-12-11), [bench/scoreboard/lrr_py_2026-12-29](https://github.com/salahmakboul/call4agents/tree/main/bench/scoreboard/lrr_py_2026-12-29).
 
 **Before and after an open fix** (vercel/ai PR #25824 by mac146, base `67f696f`, head `c48b3e7`; `maxRetries: 3`, 20 runs): a write tool answered with HTTP 500 ran **2** times on the base and **1** time on the head, with an explicit error. Details: [bench/scoreboard/vercel_pr25824_2026-12-10](https://github.com/salahmakboul/call4agents/tree/main/bench/scoreboard/vercel_pr25824_2026-12-10).
 

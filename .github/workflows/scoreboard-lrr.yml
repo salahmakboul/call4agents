@@ -1,0 +1,33 @@
+# Lost-reply test on three Python MCP clients (bench/scoreboard/lrr_py_2026-12-29). Run by hand; no secrets, no network
+# calls except pip. The results are artifacts and are copied into the folder by hand.
+name: scoreboard-lrr
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  lrr:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+        case: [langchain default, langchain documented, llamaindex default, llamaindex documented, smolagents default]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+        working-directory: bench/scoreboard/lrr_py_2026-12-29
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q -r requirements.txt
+      - run: |
+          for f in none noop timeout drop 500; do LRR_OUT=out.txt LRR_PARALLEL=4 python lrr_py.py ${{ matrix.case }} $f 20; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.os }} ${{ matrix.case }}
+          path: bench/scoreboard/lrr_py_2026-12-29/out.txt
