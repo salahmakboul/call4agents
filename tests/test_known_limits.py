@@ -9,7 +9,9 @@ N1-N3, a "no" after a used "yes" (docs/GUARANTEES.md G3):
 N1 a new "yes" for the same call does not reopen it: the body does not run again, even when reconcile= says the
    first attempt did not happen (the no closed it);
 N2 a new action with a new c4a_key and its own "yes" runs;
-N3 a "no" given before any "yes" was used does not block a later "yes"."""
+N3 a "no" given before any "yes" was used does not block a later "yes";
+N4 without approval=True on the effect (the framework holds the approval) a "no" stops nothing: the retry runs;
+N5 c4a.stop does stop that retry, and reconcile= may still return the receipt of a payment that happened."""
 import sys
 import tempfile
 from pathlib import Path
@@ -115,10 +117,37 @@ def no_after_yes(d):
         check("N3 a no before any yes was used does not block a later yes", got == "ConnectionError" and len(ran) == 1, (got, ran))
 
 
+def framework_holds_the_approval(d):
+    for n, name, withdraw, happened in (
+            (5, "N4 no approval=True: a no does not stop the retry", "deny", False),
+            (6, "N5 no approval=True: a stop does stop the retry", "stop", False),
+            (7, "N5 after a stop the retry still gets the receipt of a payment that happened", "stop", True)):
+        fresh(d, n)
+        ran = []
+
+        @c4a.effect(name="pay", reconcile=lambda amount, to: "receipt" if happened else None)
+        def pay(amount, to):
+            ran.append(amount)
+            if len(ran) == 1:
+                raise ConnectionError("no answer")
+            return "paid again"
+
+        with c4a.run(f"r{n}"):
+            attempt(pay, amount=10, to="alice")
+            c4a.stop() if withdraw == "stop" else c4a.deny(pay, amount=10, to="alice")
+            try:
+                got = pay(amount=10, to="alice")
+            except Exception as e:      # noqa: BLE001 - compared below
+                got = type(e).__name__
+        want = ("paid again", 2) if withdraw == "deny" else ("receipt", 1) if happened else ("RunStopped", 1)
+        check(name, (got, len(ran)) == want, (got, ran))
+
+
 def main() -> int:
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:   # Windows: the record file may still be open
         derived_key(d)
         no_after_yes(d)
+        framework_holds_the_approval(d)
     print("test_known_limits:", "FAILED " + ", ".join(FAILED) if FAILED else "all passed")
     return 1 if FAILED else 0
 

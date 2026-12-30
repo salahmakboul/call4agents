@@ -3,6 +3,9 @@
 ## Unreleased
 
 **Docs and tests (no change to the library)**
+- Withdrawing an approval that your framework holds: `c4a.deny` does nothing there, `c4a.stop` does. Checked in
+  `tests/test_known_limits.py` N4-N5. Credit: ulookme, google/adk-python discussion 8039.
+- Before you resolve an action as `not-done`, stop the worker that started it.
 - smolagents page: when one of two calls in a step fails, the other call's result is missing from the agent's memory and
   the model may repeat it (2 payments; 1 with the adapter). Checked in `tests/test_adapters_more.py`. Credit: ahmedessouaied,
   huggingface/smolagents#3566.
