@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Problems fixed in other projects | Call4Agents</title>
+<meta name="description" content="Six repeated-action problems in other open-source projects: what happened, what we measured, and the change the project merged.">
+<link rel="canonical" href="https://salahmakboul.github.io/call4agents/fixed/">
+<meta name="robots" content="index, follow">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Call4Agents">
+<meta property="og:title" content="Problems fixed in other projects">
+<meta property="og:description" content="Six repeated-action problems in other open-source projects: what happened, what we measured, and the change the project merged.">
+<meta property="og:url" content="https://salahmakboul.github.io/call4agents/fixed/">
+<meta property="og:image" content="https://salahmakboul.github.io/call4agents/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Call4Agents: without it, 2 emails after a crash; with it, 1.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="https://salahmakboul.github.io/call4agents/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://salahmakboul.github.io/call4agents/assets/site.css">
+</head>
+<body>
+<header class="container">
+<nav>
+<ul><li><a href="https://salahmakboul.github.io/call4agents/"><strong>Call4Agents</strong></a></li></ul>
+<ul><li><a href="https://salahmakboul.github.io/call4agents/docs/">Docs</a></li><li><a href="https://salahmakboul.github.io/call4agents/guides/">Guides</a></li><li><a href="https://github.com/salahmakboul/call4agents">GitHub</a></li><li><a href="https://pypi.org/project/call4agents/">PyPI</a></li></ul>
+</nav>
+</header>
+<main class="container">
+<nav aria-label="breadcrumb" class="crumbs"><ul><li><a href="https://salahmakboul.github.io/call4agents/">Home</a></li><li><a href="https://salahmakboul.github.io/call4agents/docs/">Docs</a></li><li>Problems fixed in other projects</li></ul></nav>
+<article class="doc"><h1>Problems fixed in other projects</h1>
+<p><strong>In short:</strong> we test what agent tools do after a crash or a lost reply, and we report what we see. Here are six cases that ended in a merged change. The people of each project wrote and merged those changes, not us.</p>
+<p><strong>This is not a list of users.</strong> None of these projects has said that it uses or recommends Call4Agents.</p>
+<h2>The code changed after we measured it</h2>
+<h3>AutoGPT</h3>
+<p>A client can send a retry key when it starts an agent. If the first call failed or was cancelled after the run had started, the key was given back, and a retry could start a second paid run.</p>
+<p><strong>Our part:</strong> two reviewers had already pointed at it. We measured it with stand-ins for the databases (2 paid runs where there should be 1) and suggested recording the run at the moment it is created. The merged change does that.</p>
+<p><a href="https://github.com/Significant-Gravitas/AutoGPT/pull/18018#issuecomment-7702174512">Our measurement</a> · <a href="https://github.com/Significant-Gravitas/AutoGPT/pull/18018">The change (merged 15 December 2026)</a></p>
+<h3>Google Calendar MCP server</h3>
+<p>After a timeout, the new code looked for the event. If it was not there, the tool said that the event was never saved. But the first request could still arrive later.</p>
+<p><strong>Our part:</strong> we showed this with a stand-in service, not with the real Calendar. Now the tool says that the event may still have been created, and gives its ID.</p>
+<p><a href="https://github.com/nspady/google-calendar-mcp/pull/227#issuecomment-6892834963">Our comment</a> · <a href="https://github.com/nspady/google-calendar-mcp/pull/227">The change (merged 12 December 2026)</a></p>
+<h2>The documentation changed after our report</h2>
+<h3>OpenAI Agents SDK</h3>
+<p>If a program stops after an approved tool ran, but before the new state is stored, the tool runs again on resume. This change did not alter the behaviour. The documentation now explains it and says what to do.</p>
+<p><strong>Our part:</strong> we opened the report with a script that shows it.</p>
+<p><a href="https://github.com/openai/openai-agents-python/issues/5409">Our report</a> · <a href="https://github.com/openai/openai-agents-python/pull/5424">The change (merged 26 October 2026)</a></p>
+<h3>Pydantic AI</h3>
+<p>The same window exists when you resume by hand with a stored message history. The project confirmed that this is expected, and the documentation now says so.</p>
+<p><strong>Our part:</strong> we opened the report with a script. Other people in the thread improved the advice about keys, and one of them wrote the first version of the text.</p>
+<p><a href="https://github.com/pydantic/pydantic-ai/issues/10926">Our report</a> · <a href="https://github.com/pydantic/pydantic-ai/pull/16029">The change (merged 7 December 2026)</a></p>
+<h2>They fixed it, and we measured it</h2>
+<h3>FreeHand</h3>
+<p>If the process stopped right after a tool ran, the resumed session did not know about it. FreeHand now saves each tool call before it runs.</p>
+<p><strong>Our part:</strong> somebody else reported it. We reproduced it on Windows and suggested where to save.</p>
+<p><a href="https://github.com/microsoft/FreeHand/issues/473">The report</a> · <a href="https://github.com/microsoft/FreeHand/pull/685">The change (merged 29 December 2026)</a></p>
+<h3>Vercel AI SDK, MCP client</h3>
+<p>When the reply was lost, the client sent the tool call again, also for tools that change something.</p>
+<p><strong>Our part:</strong> somebody else reported it and wrote the first fix. We measured that open fix before the merge: after a server error, 2 writes without it and 1 with it, in 20 of 20 runs.</p>
+<p><a href="https://github.com/vercel/ai/pull/25824">The open fix we measured</a> · <a href="https://github.com/vercel/ai/pull/26533">The change (merged 20 December 2026)</a></p>
+<h2>A change that was declined</h2>
+<p>We also wrote a fix ourselves for Agent Native, and the project <a href="https://github.com/BuilderIO/agent-native/pull/10259">did not take it</a>. Their reasons were fair: a second identical call can be on purpose, and they had already changed what made the model repeat itself.</p>
+<h2>What we left out</h2>
+<p>In several other projects we added a measurement and the problem was fixed later. We cannot show that our comment changed anything there, so those projects are not on this list.</p>
+<p>To repeat our own measurements, see <a href="https://salahmakboul.github.io/call4agents/check/">Check our numbers</a>. For our own bugs, see <a href="https://salahmakboul.github.io/call4agents/mistakes/">What we got wrong</a>.</p>
+<p><small>Something here is not right about your project? Please <a href="https://github.com/salahmakboul/call4agents/issues">tell us</a> and we will correct it. Last updated: 30 December 2026.</small></p></article>
+
+</main>
+<footer class="container"><hr><p><small>Call4Agents · Apache-2.0 · Copyright 2026 Salah Eddine Makboul ·
+<a href="https://github.com/salahmakboul/call4agents">Source on GitHub</a> · <a href="https://pypi.org/project/call4agents/">PyPI</a> · Site layout: Pico CSS (MIT).</small></p></footer>
+</body>
+</html>
