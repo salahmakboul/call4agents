@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+**Added (experimental)**
+- `call4agents canretry <path>`: finds calls to 48 known services and says if a repeat is safe, from the "Can I retry?" list
+  (`retry/services.py`, official documentation only). `tests/test_canretry.py` CR1-CR9, results in `docs/CAN_I_RETRY.md`.
+
 ## 0.11.0 (30 Dec 2026)
 
 Two experimental features. Nothing changes for code that does not use them.

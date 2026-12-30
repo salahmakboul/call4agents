@@ -20,6 +20,7 @@ RULES = "call4agents/rules.py"
 MCPC = "call4agents/adapters/mcp.py"
 SPANS = "call4agents/spans.py"
 HOOK = "call4agents/hook.py"
+CANR = "call4agents/canretry.py"
 STORY = "call4agents/story.py"
 MULTI = "call4agents/examples/multi_step.py"
 BENCH, BENCH_ENV = "bench/run.py", "bench/subject.py"
@@ -36,6 +37,15 @@ MUTATIONS = [
     ("K17e a no blocks reconciling the past again", LEDGER, 'if denied > spent["seq"] and self._latest_in(conn, "tool_intent", key) is not None:', "if False:", "tests.test_c4a_kit"),
     ("K17f the past-clause also admits new attempts", LEDGER, 'if denied > spent["seq"] and self._latest_in(conn, "tool_intent", key) is not None:', 'if denied > spent["seq"]:', "tests.test_c4a_kit"),
     ("K17 no unique index on a use", LEDGER, "CREATE UNIQUE INDEX IF NOT EXISTS one_use", "CREATE INDEX IF NOT EXISTS one_use", "tests.test_atomic_admission"),
+    # --- call4agents canretry (tests/test_canretry.py)
+    ("control (no-op)", CANR, "named, never counted as clean", "named, never counted as clean", "tests.test_canretry"),
+    ("CR every call counts as keyed", CANR, "    todo, seen = [call], 0\n", "    return True\n    todo, seen = [call], 0\n", "tests.test_canretry"),
+    ("CR a key in a headers name is not seen", CANR, "isinstance(names.get(name), (ast.Dict, ast.Call))", "False", "tests.test_canretry"),
+    ("CR any messages.create is Twilio", CANR, '("twilio-sms", "twilio", r', '("twilio-sms", None, r', "tests.test_canretry"),
+    ("CR the quick look skips slack.com", CANR, "twilio|slack|chat_postMessage", "twilio|chat_postMessage", "tests.test_canretry"),
+    ("CR a file that cannot be read counts as clean", CANR, 'code = 1 if open_calls or result["unreadable"] else 0', "code = 1 if open_calls else 0", "tests.test_canretry"),
+    ("CR request('GET') counts as a write", CANR, 'str(m.value).upper() in ("POST", "PUT")', "True", "tests.test_canretry"),
+    ("CR a PayPal login is a payment", CANR, "/(?!v1/oauth2)", "/", "tests.test_canretry"),
     # --- the coding-agent hook (tests/test_hook.py)
     ("control (no-op)", HOOK, "a refused line claims nothing", "a refused line claims nothing", "tests.test_hook"),
     ("HK a finished action is not remembered", HOOK, 'state = ("done" if', 'state = ("failed" if', "tests.test_hook"),
@@ -841,7 +851,7 @@ def copy_tree(dst: Path) -> None:
     (dst / "tests").mkdir()
     (dst / "tests" / "__init__.py").write_text("", encoding="utf-8")
     for f in ("test_c4a_kit.py", "c4a_codec_types.py", "c4a_k18_child.py", "c4a_prove_sample.py", "test_idempotency.py",
-              "test_c4a_production.py", "test_undo.py", "c4a_undo_child.py", "test_adapters.py",
+              "test_c4a_production.py", "test_canretry.py", "test_undo.py", "c4a_undo_child.py", "test_adapters.py",
               "test_shared_record.py", "test_tickets.py", "test_crashtest.py", "test_audit.py", "test_atomic_admission.py",
               "test_pytest_plugin.py", "test_spans.py", "test_recipes.py", "test_properties.py",
               "test_formal_trace.py", "test_story.py", "test_multi_step.py", "test_action.py",
@@ -854,6 +864,7 @@ def copy_tree(dst: Path) -> None:
         shutil.copy(ROOT / f, dst / f)
     (dst / "docs").mkdir()
     shutil.copy(ROOT / "docs" / "GUARANTEES.md", dst / "docs" / "GUARANTEES.md")   # K35x reads G1
+    shutil.copytree(ROOT / "retry", dst / "retry", ignore=shutil.ignore_patterns("__pycache__"))
     shutil.copytree(ROOT / "bench", dst / "bench", ignore=shutil.ignore_patterns("__pycache__", "results", "*.md"))
 
 
