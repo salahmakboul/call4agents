@@ -92,7 +92,10 @@ call4agents resolve .c4a/ledger.sqlite 3fa9c2 not-done "provider dashboard shows
 call4agents resolve .c4a/ledger.sqlite 7b01de done     "charge ch_123 exists"
 call4agents verify  .c4a/ledger.sqlite                 # exit 1 on damage or on a late result
 ```
-- **`not-done`:** the next call runs the action again.
+- **`not-done`:** the next call runs the action again. **First stop the worker that started it.** A worker that is only
+  paused (a sleeping machine, a frozen container) can wake up and still do the action, so it would happen twice. The
+  provider showing nothing does not prove that the worker is dead. If you can't be sure, send `c4a.idempotency_key()`
+  to a provider that checks it.
 - **`done`:** the next call returns without running it.
 - **Every resolution is a new row,** stamped "operator", with your note.
 - **A late result:** if an action you marked `not-done` later returns after all, it is recorded as

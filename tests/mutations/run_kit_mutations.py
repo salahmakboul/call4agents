@@ -50,6 +50,7 @@ MUTATIONS = [
     # --- documented limits of 0.10.0 (tests/test_known_limits.py)
     ("control (no-op)", LEDGER, "void = max(denied, self._cutoff_in(conn, run_id))", "void = max(denied, self._cutoff_in(conn, run_id))", "tests.test_known_limits"),
     ("KL a no is ignored", LEDGER, 'denied = max(self._matching_in(conn, run_id, tool, args, "denial"), default=0)', "denied = 0", "tests.test_known_limits"),
+    ("KL a stop does not refuse a retry", LEDGER, 'return RunStopped(run_id, "a new action", stop)', "return None", "tests.test_known_limits"),
     ("KL a no blocks every later yes", LEDGER, "void = max(denied, self._cutoff_in(conn, run_id))", "void = max(10**12, self._cutoff_in(conn, run_id))", "tests.test_known_limits"),
     ("KL a caller key compares numbers exactly", INIT, "if na is not None and nb is not None and (not isinstance(a, str) or not isinstance(b, str)):", "if False:", "tests.test_known_limits"),
     # --- K18: bugs found by an outside tester

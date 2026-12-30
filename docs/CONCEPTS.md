@@ -92,7 +92,8 @@ those arguments.
 - **One yes, one action.** The "yes" is spent by one action. A retry or resume of that same action reuses
   it. A deliberate second action needs a new "yes".
 - **A "no" wins.** `c4a.deny(tool, **args)` cancels the earlier "yes" answers for those arguments, also for an
-  action that is in doubt.
+  action that is in doubt. It works on the library's own "yes" (`approval=True`). If your framework asks the person,
+  use `c4a.stop(run_id)`.
 - Spending the "yes" and writing the intent happen in **one database transaction**. Eight callers racing on
   one "yes": exactly one runs.
 - **A yes can expire (0.8).** `c4a.approve(tool, ttl=600, **args)`: after 10 minutes it no longer starts a new

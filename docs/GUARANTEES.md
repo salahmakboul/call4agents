@@ -310,6 +310,7 @@ block a later "yes".
 - K17b: a "no" after the "yes" is enforced.
 - K17c: a "no" stops the retry of an approved action that is in doubt. As a control, without the "no" it retries
   once.
+- `tests/test_known_limits.py` N4-N5: the limit below, and `c4a.stop` in the same case.
 - `tests/test_known_limits.py` N1-N3: a new "yes" after the "no" does not reopen the call, even when `reconcile=`
   says the first attempt did not happen; a new `c4a_key` with its own "yes" runs; a "no" before any used "yes" does
   not block a later one.
@@ -318,6 +319,12 @@ block a later "yes".
 
 **Not covered:** an action that already ran before the "no". The record shows that it ran; the kit cannot take it
 back. That is what `undo=` is for.
+
+**Also not covered: an effect without `approval=True`.** If your framework holds the approval (for example Google
+ADK's `require_confirmation=True`), this library has no "yes" to cancel, so `c4a.deny` changes nothing: after a crash
+the retry can still run the action. Use `c4a.stop(run_id)`: nothing new starts in the run, and `reconcile=` can still
+return the receipt of an action that happened. Or let the library hold the approval with `approval=True`. Found while
+answering ulookme (google/adk-python discussion 8039).
 
 ## G3a. A stopped run starts nothing new (0.9)
 
