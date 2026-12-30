@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>What we got wrong | Call4Agents</title>
+<meta name="description" content="Security problems, wrong numbers and known gaps in Call4Agents: what happened, who was affected, which version fixed it and who found it.">
+<link rel="canonical" href="https://salahmakboul.github.io/call4agents/mistakes/">
+<meta name="robots" content="index, follow">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Call4Agents">
+<meta property="og:title" content="What we got wrong">
+<meta property="og:description" content="Security problems, wrong numbers and known gaps in Call4Agents: what happened, who was affected, which version fixed it and who found it.">
+<meta property="og:url" content="https://salahmakboul.github.io/call4agents/mistakes/">
+<meta property="og:image" content="https://salahmakboul.github.io/call4agents/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Call4Agents: without it, 2 emails after a crash; with it, 1.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="https://salahmakboul.github.io/call4agents/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://salahmakboul.github.io/call4agents/assets/site.css">
+</head>
+<body>
+<header class="container">
+<nav>
+<ul><li><a href="https://salahmakboul.github.io/call4agents/"><strong>Call4Agents</strong></a></li></ul>
+<ul><li><a href="https://salahmakboul.github.io/call4agents/docs/">Docs</a></li><li><a href="https://salahmakboul.github.io/call4agents/guides/">Guides</a></li><li><a href="https://github.com/salahmakboul/call4agents">GitHub</a></li><li><a href="https://pypi.org/project/call4agents/">PyPI</a></li></ul>
+</nav>
+</header>
+<main class="container">
+<nav aria-label="breadcrumb" class="crumbs"><ul><li><a href="https://salahmakboul.github.io/call4agents/">Home</a></li><li><a href="https://salahmakboul.github.io/call4agents/docs/">Docs</a></li><li>What we got wrong</li></ul></nav>
+<article class="doc"><h1>What we got wrong</h1>
+<p><strong>In short:</strong> this library exists to stop an action from running twice, and some of our own versions let that happen. Here are the problems we know about, in one place. If you use Python 0.9.0 or older, or npm 0.2.0 or older, please upgrade.</p>
+<h2>Security problems, all fixed</h2>
+<div class="table-wrap"><table><thead><tr><th>Published</th><th>What could happen</th><th>Affected</th><th>Fixed in</th><th>Found by</th><th>Severity and details</th></tr></thead><tbody><tr><td>30 Oct 2026</td><td>A yes for one payment could let another payment run, if both used the same explicit key.</td><td>Python 0.1.0 to 0.5.0</td><td>0.5.2</td><td>krivonosoff161</td><td><a href="https://github.com/salahmakboul/call4agents/security/advisories/GHSA-gxg5-95g9-xw4w">High</a></td></tr><tr><td>13 Nov 2026</td><td>An action with <code>reconcile=</code> or <code>idempotent_for=</code> could run twice when two callers reached it at the same time. 0.7.2 closed most of it and left a short window open.</td><td>Python 0.7.2 and earlier</td><td>0.7.3</td><td>The window left in 0.7.2: our formal model</td><td><a href="https://github.com/salahmakboul/call4agents/security/advisories/GHSA-256j-96j9-r2ff">Medium</a></td></tr><tr><td>26 Dec 2026</td><td>In the Google ADK and Agent Framework adapters, the text <code>"no"</code> was recorded as a yes, and the tool ran. The mistake was in our adapters, not in the frameworks.</td><td>Python 0.7.2 to 0.9.0</td><td>0.9.1</td><td>Our own checks</td><td><a href="https://github.com/salahmakboul/call4agents/security/advisories/GHSA-w826-93wv-f69p">Medium</a></td></tr><tr><td>26 Dec 2026</td><td>In plain JavaScript, <code>approval: "true"</code> switched the approval check off instead of on.</td><td>npm 0.1.0 and 0.2.0</td><td>npm 0.2.1</td><td>Our own checks</td><td><a href="https://github.com/salahmakboul/call4agents/security/advisories/GHSA-96rr-9c3h-v52r">Medium</a></td></tr></tbody></table></div>
+<h2>A number that was not true everywhere</h2>
+<p>In November we wrote that LangGraph paid twice in 30 of 30 runs after a crash. That was the result on one Windows PC. On 25 December we ran the test on GitHub's Linux and Windows machines: LangGraph paid twice in 53 of 120 runs and asked for approval again in the other 67. We corrected the leaderboard, the README and the other pages that had the old number. The runs are on the <a href="https://salahmakboul.github.io/call4agents/leaderboard/">leaderboard</a>.</p>
+<h2>Where an outside test found us paying twice</h2>
+<p><a href="https://github.com/Ravjot03/guard-bench">guard-bench</a>, a benchmark by Ravjot03, tested version 0.8.0 with its default settings on twelve failure scenarios. We were correct in 3, asked a person in 6, paid twice in 2 and missed a real refund in 1.</p>
+<ul>
+<li><strong>Paid twice:</strong> the reply is lost, and the model asks again with other words or another amount. Our default key uses the exact arguments, so the second call looks new.</li>
+<li><strong>Missed:</strong> a customer really wants two refunds for two identical items, and the second one is treated as a repeat.</li>
+</ul>
+<p>Version 0.10.0 added <code>request=True</code> for the first problem. You have to switch it on; the default has not changed. guard-bench has not tested 0.10.0 yet, so this is our own claim until somebody else checks it.</p>
+<h2>What still pays twice today</h2>
+<p>With the default settings: a model that repeats a call with other words or another amount. With <code>request=True</code> as well:</p>
+<ul>
+<li>One request that reaches your app with two different IDs.</li>
+<li>A refund that a person makes by hand before the tool's first try.</li>
+<li>Two different tools that can both make the same payment.</li>
+<li>A key that the model writes itself, when it writes a different one the second time.</li>
+</ul>
+<p>The <a href="https://github.com/salahmakboul/call4agents/blob/main/docs/recipes/one_request.md">one request recipe</a> explains each case.</p>
+<h2>What nobody has checked</h2>
+<p>There has been no security audit, and no outside person has reviewed the whole code. Most of our tests use a fake bank and a scripted model, not a real payment service. <a href="https://github.com/salahmakboul/call4agents/blob/main/docs/REVIEWED.md">What has been reviewed</a> lists the parts that others did look at.</p>
+<h2>Found another one?</h2>
+<p>For a security problem, please use the <a href="https://github.com/salahmakboul/call4agents/security/advisories/new">private report form</a>. We answer within 24 hours. For a wrong number or anything else, <a href="https://github.com/salahmakboul/call4agents/issues">open an issue</a>. We will add it here, with your name if you want.</p>
+<p><small>Last updated: 30 December 2026.</small></p></article>
+
+</main>
+<footer class="container"><hr><p><small>Call4Agents · Apache-2.0 · Copyright 2026 Salah Eddine Makboul ·
+<a href="https://github.com/salahmakboul/call4agents">Source on GitHub</a> · <a href="https://pypi.org/project/call4agents/">PyPI</a> · Site layout: Pico CSS (MIT).</small></p></footer>
+</body>
+</html>
