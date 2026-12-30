@@ -5,6 +5,9 @@
 **Added (experimental)**
 - `call4agents canretry <path>`: finds calls to 48 known services and says if a repeat is safe, from the "Can I retry?" list
   (`retry/services.py`, official documentation only). `tests/test_canretry.py` CR1-CR9, results in `docs/CAN_I_RETRY.md`.
+- Docs: `repeat_after_error.md` has the case "one of two approved calls fails" (RE4, credit: suirindo, google/adk-java#2127);
+  `CAN_I_RETRY.md` says that a client library may retry on its own (credit: Tharun2075, Adyen/adyen-java-api-library#2150).
+- `SECURITY.md` lists the four past security problems.
 
 ## 0.11.0 (30 Dec 2026)
 

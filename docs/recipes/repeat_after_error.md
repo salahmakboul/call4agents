@@ -32,6 +32,22 @@ def refund(order_id: str, amount: float, reason: str) -> str:
 A repeat with the same key and the same arguments raises `EffectInDoubt`, because the first try may have paid. A
 repeat with the same key and other arguments raises `KeyConflict`. Nothing is sent in either case.
 
+## One of two approved calls fails
+
+A person approves two calls, `transfer` and `notify`. `notify` fails, the framework drops the results of both, and the
+next step runs both again on the same yes. suirindo reported this for Google ADK Java
+([google/adk-java#2127](https://github.com/google/adk-java/issues/2127)); in 2.0.1 we saw up to 4 transfers for one
+approval, and [a callback that stops it](https://github.com/google/adk-java/issues/2127#issuecomment-8223825828).
+
+The test (RE4) has a Python loop that behaves the same way, with 4 steps:
+
+| Order of the calls | no guard | `@c4a.effect` (default key) |
+|---|---|---|
+| `transfer`, then `notify` | 4 transfers | 1, and each repeat gets the first receipt |
+| `notify`, then `transfer` | 0 | 0 |
+
+The second row is a limit: a guard stops a repeat, but it cannot run a call that the framework never reached.
+
 ## Limits
 
 - A key on the order alone also blocks a real second partial refund on the same order in the same run. If you allow

@@ -15,6 +15,20 @@ It does not prove that there is none: for Zendesk, the answer was on another pag
 
 To correct or add a row, change `retry/services.py` and give the official page.
 
+## Your client library may already retry
+
+Some HTTP clients send a request again on their own, and your code sees one call. Tharun2075 found this in
+[Adyen/adyen-java-api-library#2150](https://github.com/Adyen/adyen-java-api-library/issues/2150): Apache HttpClient 5 repeats
+once after a 503 or 429, for any method. We measured it with version 43.3.0 and a local server that stores the payment and
+then answers 503 (10 runs each):
+
+| | Requests | Payments |
+|---|---:|---:|
+| no key | 2 | 2 |
+| `new RequestOptions().idempotencyKey(key)` | 2, with the same key | 1 |
+
+So pass a key even if your own code never retries. The key handling was our local server's, not the live API.
+
 ## The command on ten open-source agent projects
 
 Measured on 30 December 2026 on the newest public source of ten projects, chosen before we saw a result. This checks the
