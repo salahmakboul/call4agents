@@ -68,7 +68,7 @@
    "answer": "key",
    "how": "nonce together with enforce_nonce: true",
    "kept": "\"the past few minutes\"",
-   "note": "A nonce without enforce_nonce does not stop a second message.",
+   "note": "A nonce without enforce_nonce does not stop a second message. In discord.py, pass nonce= yourself: the library then adds enforce_nonce. If you leave it out, it makes a new one for each call, which does not help after a crash.",
    "source": "https://docs.discord.com/developers/resources/message.md"
   },
   {
