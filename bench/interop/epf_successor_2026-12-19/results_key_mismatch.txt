@@ -1,0 +1,7 @@
+call4agents 0.11.0 python 3.12.10 win32
+exact match                         | successor: returned receipt-of-alice-100 | results recorded then: 1 | lookups: 1 | original after: returned receipt-of-alice-100 | effects: 1 | 10 runs
+payload changed                     | successor: KeyConflict | results recorded then: 0 | lookups: 0 | original after: returned receipt-of-alice-100 | effects: 1 | 10 runs
+principal changed                   | successor: KeyConflict | results recorded then: 0 | lookups: 0 | original after: returned receipt-of-alice-100 | effects: 1 | 10 runs
+both changed                        | successor: KeyConflict | results recorded then: 0 | lookups: 0 | original after: returned receipt-of-alice-100 | effects: 1 | 10 runs
+principal changed, not an argument  | successor: returned receipt-of-alice-100 | results recorded then: 1 | lookups: 1 | original after: returned receipt-of-alice-100 | effects: 1 | 10 runs
+payload changed, no key named       | successor: returned receipt-of-alice-900 | results recorded then: 1 | lookups: 0 | original after: returned receipt-of-alice-100 | effects: 2 | 10 runs

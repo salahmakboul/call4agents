@@ -41,6 +41,29 @@ Before the change a "no" was safe (never a second payment) but hid what had happ
 started may still ask the service: found -> recorded; not done -> refused; cannot tell -> in doubt. New attempts stay
 refused. Library checks: K17e-g in `tests/test_c4a_kit.py`, two mutation entries.
 
+## 3. The same key with another payload or principal (`key_mismatch.py`, 31 Dec 2026)
+
+Also proposed by jbrenes76: the first worker pays and is killed before it saves the reply. A new process then makes a
+**changed** request for the same invoice. The lookup finds a receipt by invoice only, so it returns the original receipt to
+anyone. The service does not refuse duplicates, so a second payment would be visible. Call4Agents 0.11.0 from PyPI, 10 runs
+per row, all 10 the same.
+
+    python key_mismatch.py 10
+
+| Second request | What it gets | Original request afterwards | Payments |
+|---|---|---|---|
+| exact match | original receipt, recorded | same receipt | 1 |
+| payload changed | `KeyConflict`, nothing recorded | reconciled | 1 |
+| principal changed | `KeyConflict`, nothing recorded | reconciled | 1 |
+| both changed | `KeyConflict`, nothing recorded | reconciled | 1 |
+| principal changed, but the tool does not take it as an argument | **the original receipt, as if it were its own** | same receipt | 1 |
+| payload changed, no `key=` | **pays, as a new action** | reconciled | **2** |
+
+The last two rows are limits. A principal that lives in a session or a token is invisible to the library: make it an argument
+or a part of the key. Without `key=`, other arguments are another action. The refused requests leave no trace in the record.
+hdxdfff tried the same question in [their own fixture](https://github.com/salahmakboul/call4agents/discussions/2), where the
+changed request stays in the store as a held row without a receipt.
+
 ## Limits
 One machine; the service lookup is trusted (if it answers wrongly, the record believes it); the "no" is what the host
 records (`by=` is not signed).
