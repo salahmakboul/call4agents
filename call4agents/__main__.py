@@ -205,6 +205,9 @@ def main() -> int:
     if len(sys.argv) > 1 and sys.argv[1] == "spans":
         from call4agents.spans import main as spans
         return spans(sys.argv[2:])
+    if len(sys.argv) > 1 and sys.argv[1] == "canretry":
+        from call4agents.canretry import main as canretry
+        return canretry(sys.argv[2:])
     if len(sys.argv) > 1 and sys.argv[1] == "scan":
         from call4agents.scan import main as scan
         return scan(sys.argv[2:])
