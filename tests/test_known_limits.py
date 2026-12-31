@@ -1,4 +1,4 @@
-"""Two documented limits of 0.11.0, pinned so a change to either is noticed. Run: python -m tests.test_known_limits
+"""Documented limits, pinned so a change to either is noticed. Run: python -m tests.test_known_limits
 
 D1-D3, the derived key (no key= and no c4a_key=) uses the exact values, so `1`, `1.0` and `"1"` are three different
 calls and the body runs again for each (docs/GUARANTEES.md G1, "Not covered"). Planned fix: a later release. When it lands,
@@ -11,7 +11,16 @@ N1 a new "yes" for the same call does not reopen it: the body does not run again
 N2 a new action with a new c4a_key and its own "yes" runs;
 N3 a "no" given before any "yes" was used does not block a later "yes";
 N4 without approval=True on the effect (the framework holds the approval) a "no" stops nothing: the retry runs;
-N5 c4a.stop does stop that retry, and reconcile= may still return the receipt of a payment that happened."""
+N5 c4a.stop does stop that retry, and reconcile= may still return the receipt of a payment that happened.
+
+R1-R5, an older copy of the record is put back (docs/GUARANTEES.md G1, "Not covered"; idea: junseongparkk's OWASP entry
+"Recovery Replay and Authority Resurrection"):
+R1 paid after the copy was made: paid again; R2 reconcile= is not asked, so it does not help;
+R3 a provider that checks c4a.idempotency_key() keeps it at one payment;
+R4 a yes that was withdrawn after the copy was made counts again;
+R5 c4a.stop on the restored record: nothing new runs."""
+import shutil
+import sqlite3
 import sys
 import tempfile
 from pathlib import Path
@@ -143,11 +152,55 @@ def framework_holds_the_approval(d):
         check(name, (got, len(ran)) == want, (got, ran))
 
 
+def older_copy_put_back(d):
+    def case(n, *, lookup=False, checks_key=False, withdraw=False, stop=False):
+        paid, asked = [], []
+        folder = Path(d) / f"restore{n}"
+        folder.mkdir()
+
+        def find(amount, to):
+            asked.append(1)
+            return "receipt" if paid else None
+
+        @c4a.effect(name="pay", approval=True, reconcile=find if lookup else None)
+        def pay(amount, to):
+            key = c4a.idempotency_key()
+            if not (checks_key and key in paid):
+                paid.append(key)
+            return "receipt"
+
+        def opened(name):
+            c4a.init(str(folder / name), secret=b"known-limits-test")
+
+        opened("before.sqlite")
+        with c4a.run("r-restore"):
+            c4a.approve(pay, amount=10, to="alice")
+        source, target = (sqlite3.connect(folder / f) for f in ("before.sqlite", "copy.sqlite"))
+        source.backup(target)           # the older, genuine copy
+        source.close(), target.close()
+        with c4a.run("r-restore"):
+            c4a.deny(pay, amount=10, to="alice") if withdraw else pay(amount=10, to="alice")
+        shutil.move(folder / "copy.sqlite", folder / "restored.sqlite")
+        opened("restored.sqlite")
+        with c4a.run("r-restore"):
+            if stop:
+                c4a.stop()
+            got = attempt(pay, amount=10, to="alice")
+        return got, len(paid), len(asked)
+
+    check("R1 older copy put back: paid again (known limit)", case(1)[1] == 2)
+    check("R2 reconcile= is not asked after a restore: paid again (known limit)", case(2, lookup=True)[1:] == (2, 0))
+    check("R3 a provider that checks the key: one payment", case(3, checks_key=True)[1] == 1)
+    check("R4 a yes withdrawn after the copy counts again (known limit)", case(4, withdraw=True)[1] == 1)
+    check("R5 the restored run is stopped first: nothing new runs", case(5, stop=True)[:2] == ("RunStopped", 1))
+
+
 def main() -> int:
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:   # Windows: the record file may still be open
         derived_key(d)
         no_after_yes(d)
         framework_holds_the_approval(d)
+        older_copy_put_back(d)
     print("test_known_limits:", "FAILED " + ", ".join(FAILED) if FAILED else "all passed")
     return 1 if FAILED else 0
 

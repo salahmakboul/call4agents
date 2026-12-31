@@ -119,6 +119,19 @@ arguments, **in plain text**. Treat it like your database: set access rights, ba
 `archive` for retention. The approval secret file (`.c4a/secret`) must not be readable by anyone who
 should not approve actions.
 
+## Restoring a backup
+
+A backup of the record is older than the world. **Everything done since the backup was made can be done again,** and every
+"yes" withdrawn since then counts again (`docs/GUARANTEES.md` G1). No error is shown. So, after you put an old copy back:
+1. Do not start the agents yet.
+2. Stop each run that was active since the backup, before any agent resumes: `with c4a.run(run_id): c4a.stop()`. A stopped run
+   starts nothing new.
+3. Compare with the provider what really happened since the backup, and continue in a new run with only the actions that
+   are still missing. Each of them needs a new "yes".
+
+To be safe without these steps, let the provider refuse repeats: send `c4a.idempotency_key()` with every action. It is the
+same after a restore. A withdrawal has to be known outside the record too, for example as a cancelled order at the provider.
+
 ## Errors you may see, and what they mean
 
 | Error | Meaning | What to do |
@@ -130,7 +143,7 @@ should not approve actions.
 | `TypeError: ... no stable text form` | an argument would give a different key after a restart | pass plain values or `c4a_key=` |
 | `LedgerError: ... newer Call4Agents` | the record was written by a newer kit | upgrade; never downgrade a record |
 | `LedgerError: ... network drive` | the record is not on a local disk | move it, or `allow_network_drive=True` |
-| `LedgerError: row N ... is damaged` | someone edited the file, or it is corrupted | `call4agents verify`, restore from backup |
+| `LedgerError: row N ... is damaged` | someone edited the file, or it is corrupted | `call4agents verify`, then [restore a backup](#restoring-a-backup): read the steps first, a restored record can repeat actions |
 
 ## Platforms
 

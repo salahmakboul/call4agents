@@ -8,6 +8,9 @@
 - Docs: `repeat_after_error.md` has the case "one of two approved calls fails" (RE4, credit: suirindo, google/adk-java#2127);
   `CAN_I_RETRY.md` says that a client library may retry on its own (credit: Tharun2075, Adyen/adyen-java-api-library#2150).
 - `SECURITY.md` lists the four past security problems.
+- A limit we had not written down: an older copy of the record put back (a backup, a snapshot) can repeat an action or bring
+  back a withdrawn yes. `docs/PRODUCTION.md` had said "restore from backup" without a warning; it now has the steps.
+  `tests/test_known_limits.py` R1-R5. Idea: junseongparkk's proposed OWASP entry on recovery replay.
 
 ## 0.11.0 (30 Dec 2026)
 

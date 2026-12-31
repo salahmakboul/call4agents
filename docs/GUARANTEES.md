@@ -105,6 +105,12 @@ by @jabrailkhalil.
 - Power loss, as far as your disk or database does not keep a committed write (the record uses SQLite with
   `synchronous=FULL`, or PostgreSQL's own durability settings).
 - Records changed by hand.
+- **An older copy of the record put back** (a restored backup, a rolled-back disk or VM snapshot). The record no longer
+  knows what happened after the copy was made. A payment made since then is paid again, and a "yes" that was withdrawn
+  since then counts again. `reconcile=` is not asked, because the old copy holds no attempt to ask about.
+  Only something outside the copy can stop this: a provider that checks `c4a.idempotency_key()` stops the second
+  payment, and it has to know about the withdrawal too. What to do after a restore: [PRODUCTION.md](PRODUCTION.md#restoring-a-backup).
+  `tests/test_known_limits.py` R1-R5.
 - Versions up to 0.7.1, which could run an action twice with `reconcile=` or `idempotent_for=` when two callers
   raced (Fix 17), and 0.7.2, which still could when two threads of one process raced in a short window (Fix 19).
   See the CHANGELOG.
