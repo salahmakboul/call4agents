@@ -1833,12 +1833,13 @@ def main():
     lg = fresh()
     sent.clear()
 
-    @c4a.effect(limit=c4a.Limit("k27-window", 1, per=0.3))
+    # 3 s, not 0.3: on a slow runner more than 0.3 s passed between the two calls, so the hold was rightly over
+    @c4a.effect(limit=c4a.Limit("k27-window", 1, per=3))
     def k27g(to):
         sent.append(to)
         return "sent"
     first, second = k27_call(k27g, "a"), k27_call(k27g, "b")
-    time.sleep(0.4)
+    time.sleep(3.2)
     third = k27_call(k27g, "c")
     check("K27g per=SECONDS: a hold older than the window no longer counts", (first, second, third) ==
           ("sent", "limit", "sent") and sent == ["a", "c"], (first, second, third, sent))
