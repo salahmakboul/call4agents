@@ -335,6 +335,7 @@ class Ledger:
         """Refuse an older copy, then bring the witness to the record's last row (also rows written without it)."""
         seen = witness.read()            # before the record: rows added in between only move the record further ahead
         with self._conn() as conn:
+            conn.execute("BEGIN")        # one view for all three reads: another process may write in between
             r = conn.execute("SELECT seq FROM sqlite_sequence WHERE name = 'entries'").fetchone()   # archive keeps it
             top = r[0] if r else 0
             row = None if seen is None else conn.execute(

@@ -14,7 +14,8 @@ W10 a witness in the record's folder, or with PostgreSQL, is refused
 W11 six processes at once, 60 actions: no false refusal, each runs once, the witness ends at the last row
 W12 a documented limit: record and witness put back together are not noticed, it pays twice
 W13 the witness only goes up, also when two processes report in the wrong order
-W14 a "no" written by a program without the witness is known after the next start with it"""
+W14 a "no" written by a program without the witness is known after the next start with it
+W15 a row written by another process in the middle of a start does not make the next start refuse"""
 import os
 import shutil
 import sqlite3
@@ -25,7 +26,7 @@ import threading
 from pathlib import Path
 
 import call4agents as c4a
-from call4agents.ledger import LedgerError, _Witness
+from call4agents.ledger import LedgerError, _RecordConnection, _Witness
 from call4agents.ops import archive
 
 ROOT = str(Path(c4a.__file__).resolve().parents[1])
@@ -236,6 +237,22 @@ def w14():
     return go("pay"), paid()
 
 
+def w15():
+    go("many0", "")                                          # rows exist, the witness is used for the first time
+    wrote = []
+
+    def execute(self, sql, *args):                            # another process writes just before the last row is read
+        if "ORDER BY seq DESC LIMIT 1" in sql and not wrote:
+            wrote.append(go("many1", ""))
+        return sqlite3.Connection.execute(self, sql, *args)
+    _RecordConnection.execute = execute
+    try:
+        c4a.init("record/ledger.sqlite", witness="outside/w.sqlite")._conn().close()
+    finally:
+        del _RecordConnection.execute
+    return wrote, go("many2")
+
+
 def main():
     for name, fn, want in (
             ("W1 control: without a witness an older copy put back pays twice", w1, ("receipt", "receipt", 2)),
@@ -252,7 +269,8 @@ def main():
             ("W11 six processes, 60 actions: no false refusal, each once", w11, (["10"] * 6, 60, True)),
             ("W12 limit: record and witness put back together are not noticed", w12, ("receipt", 2)),
             ("W13 the witness only goes up", w13, (5, "five")),
-            ("W14 a no written without the witness is known after the next start", w14, ("OlderCopy", 0))):
+            ("W14 a no written without the witness is known after the next start", w14, ("OlderCopy", 0)),
+            ("W15 a row written in the middle of a start does not make the next start refuse", w15, (["10"], "10"))):
         got = world(fn)
         check(name, got == want, got)
     print("test_witness: " + ("all passed" if not FAILED else f"{len(FAILED)} FAILED"))

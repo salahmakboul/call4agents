@@ -111,7 +111,7 @@ by @jabrailkhalil.
   Only something outside the copy can stop this: a provider that checks `c4a.idempotency_key()` stops the second
   payment, and it has to know about the withdrawal too. What to do after a restore: [PRODUCTION.md](PRODUCTION.md#restoring-a-backup).
   `tests/test_known_limits.py` R1-R5. With `witness=` (experimental) an older copy is refused, unless the witness file was
-  put back with it: `tests/test_witness.py` W1-W14.
+  put back with it: `tests/test_witness.py` W1-W15.
 - Versions up to 0.7.1, which could run an action twice with `reconcile=` or `idempotent_for=` when two callers
   raced (Fix 17), and 0.7.2, which still could when two threads of one process raced in a short window (Fix 19).
   See the CHANGELOG.
