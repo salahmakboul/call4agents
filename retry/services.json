@@ -1,5 +1,5 @@
 {
- "checked": "2026-12-30",
+ "checked": "2026-12-31",
  "how": "official page read by a script; not tested with real accounts",
  "license": "Apache-2.0",
  "answers": {
@@ -264,11 +264,11 @@
   {
    "slug": "telnyx",
    "service": "Telnyx",
-   "action": "requests whose reference page lists the header",
+   "action": "sending SMS and MMS, and other requests whose page lists the header",
    "answer": "partly",
    "how": "Idempotency-Key header",
    "kept": "24 hours, for successful responses",
-   "note": "Check the page of the endpoint: not every endpoint has it.",
+   "note": "Not every endpoint has it, so check its page. Starting a call uses command_id in the request body instead.",
    "source": "https://developers.telnyx.com/docs/development/api-fundamentals/idempotency.md"
   },
   {
