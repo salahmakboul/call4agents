@@ -115,6 +115,11 @@ by @jabrailkhalil.</p>
 <li>A request that is still on its way. The call timed out, the lookup finds nothing yet and says <code>None</code>, and the payment
   arrives later: paid twice (<code>tests/test_settles.py</code> SE1). Return <code>c4a.UNKNOWN</code> while it can still arrive, or set
   <code>settles=SECONDS</code> (experimental), and send <code>c4a.idempotency_key()</code> if the provider checks it.</li>
+<li>A lookup that is out of date. If <code>reconcile=</code> asks a copy that misses the latest payment (a read replica, a cache, a
+  search index), "not found" means "not found yet", and the library cannot see the difference: it paid twice in 10 of 10
+  runs (0.11.0, 31 Dec 2026). Ask the main system, or let the lookup check how fresh the copy is and return
+  <code>c4a.UNKNOWN</code> when it is behind: then the action stops in doubt, 1 payment in 10 of 10. A provider that checks
+  <code>c4a.idempotency_key()</code> also kept it at 1.</li>
 <li>An attempt that runs longer than <code>lease=</code> (minus the clock skew between the machines) while its owner is
   alive on another machine or in another process.
   This needs <code>reconcile=</code>: without it, an attempt with no result stops as <code>EffectInDoubt</code> however old it is. With
