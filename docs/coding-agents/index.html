@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="https://salahmakboul.github.io/call4agents/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://salahmakboul.github.io/call4agents/assets/site.css">
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Coding agents: ask before the same outside action runs again (experimental)", "description": "A coding agent can repeat something it already finished, for example when a second session gets the same task, when a second copy of a session is still...", "url": "https://salahmakboul.github.io/call4agents/docs/coding-agents/", "dateModified": "2026-12-30", "inLanguage": "en", "author": {"@type": "Person", "name": "Salah Eddine Makboul"}, "about": "Making AI agent tool calls safe to retry", "isPartOf": {"@type": "WebSite", "url": "https://salahmakboul.github.io/call4agents/"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://salahmakboul.github.io/call4agents/"}, {"@type": "ListItem", "position": 2, "name": "Docs", "item": "https://salahmakboul.github.io/call4agents/docs/"}, {"@type": "ListItem", "position": 3, "name": "Coding agents: ask before the same outside action runs again (experimental)", "item": "https://salahmakboul.github.io/call4agents/docs/coding-agents/"}]}]</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Coding agents: ask before the same outside action runs again (experimental)", "description": "A coding agent can repeat something it already finished, for example when a second session gets the same task, when a second copy of a session is still...", "url": "https://salahmakboul.github.io/call4agents/docs/coding-agents/", "dateModified": "2026-12-31", "inLanguage": "en", "author": {"@type": "Person", "name": "Salah Eddine Makboul"}, "about": "Making AI agent tool calls safe to retry", "isPartOf": {"@type": "WebSite", "url": "https://salahmakboul.github.io/call4agents/"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://salahmakboul.github.io/call4agents/"}, {"@type": "ListItem", "position": 2, "name": "Docs", "item": "https://salahmakboul.github.io/call4agents/docs/"}, {"@type": "ListItem", "position": 3, "name": "Coding agents: ask before the same outside action runs again (experimental)", "item": "https://salahmakboul.github.io/call4agents/docs/coding-agents/"}]}]</script>
 </head>
 <body>
 <header class="container">
@@ -34,10 +34,12 @@
 <p>A coding agent can repeat something it already finished, for example when a second session gets the same task, when a second copy
 of a session is still alive, or when a compaction drops what was done. Tests and builds can run twice without harm. A comment, a deploy or
 a payment can't.</p>
-<p>People have reported it (some of these versions are older, and some reports are closed):
-- resumed agents that made commits nobody approved: <a href="https://github.com/anthropics/claude-code/issues/77684">claude-code #77684</a>
-- two live copies of one session, both committing and pushing: <a href="https://github.com/anthropics/claude-code/issues/75761">claude-code #75761</a>
-- Slack messages sent again after compaction: <a href="https://github.com/NousResearch/hermes-agent/issues/48855">hermes-agent #48855</a></p>
+<p>People have reported it (some of these versions are older, and some reports are closed):</p>
+<ul>
+<li>resumed agents that made commits nobody approved: <a href="https://github.com/anthropics/claude-code/issues/77684">claude-code #77684</a></li>
+<li>two live copies of one session, both committing and pushing: <a href="https://github.com/anthropics/claude-code/issues/75761">claude-code #75761</a></li>
+<li>Slack messages sent again after compaction: <a href="https://github.com/NousResearch/hermes-agent/issues/48855">hermes-agent #48855</a></li>
+</ul>
 <p><code>call4agents hook</code> is a small hook for Claude Code. It keeps a record outside the conversation, so the model does not
 have to remember. When the same outside action comes again, it stops and asks you.</p>
 <h2 id="set-it-up">Set it up</h2>

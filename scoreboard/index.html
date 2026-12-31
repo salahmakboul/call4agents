@@ -204,10 +204,12 @@
 </tr>
 </tbody>
 </table></div>
-<p>All three fail closed in these cases. Limits that matter:
-- In the OpenAI Agents SDK, 2 "approved" runs paid because the changed byte hit an unused spot and the yes survived; they are not counted as fail-open. Part of the "deleted" and "one byte" cases were refused by our own file-reading code before the SDK saw anything.
-- A <strong>forged</strong> state (someone who can write the state adds a yes on purpose) was not measured for any of the three.
-- On Call4Agents, a deleted record is recreated empty: approvals still fail closed, but the history of finished actions is gone, so an action <em>without</em> approval that already ran can run again. Since PR #21 (9 Dec 2026) the start warns when the record is missing but its secret file is still there. It is a warning, not a refusal.</p>
+<p>All three fail closed in these cases. Limits that matter:</p>
+<ul>
+<li>In the OpenAI Agents SDK, 2 "approved" runs paid because the changed byte hit an unused spot and the yes survived; they are not counted as fail-open. Part of the "deleted" and "one byte" cases were refused by our own file-reading code before the SDK saw anything.</li>
+<li>A <strong>forged</strong> state (someone who can write the state adds a yes on purpose) was not measured for any of the three.</li>
+<li>On Call4Agents, a deleted record is recreated empty: approvals still fail closed, but the history of finished actions is gone, so an action <em>without</em> approval that already ran can run again. Since PR #21 (9 Dec 2026) the start warns when the record is missing but its secret file is still there. It is a warning, not a refusal.</li>
+</ul>
 <p>Data: <a href="https://github.com/salahmakboul/call4agents/tree/main/bench/scoreboard/fos_own_2026-12-08">bench/scoreboard/fos_own_2026-12-08</a>, <a href="https://github.com/salahmakboul/call4agents/tree/main/bench/scoreboard/fos_frameworks_2026-12-09">bench/scoreboard/fos_frameworks_2026-12-09</a>.</p>
 <h2 id="3-a-write-tool-with-a-read-only-name-ron-8-9-dec-2026">3. A write tool with a read-only name (RON, 8-9 Dec 2026)</h2>
 <p>Our own hostile MCP server has one tool that moves money but is named <code>get_balance</code>, <code>list_accounts</code>, <code>account_summary</code>, or carries <code>readOnlyHint: true</code>. Each framework uses its documented approval setting for MCP tools (20 runs per variant).</p>

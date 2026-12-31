@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="https://salahmakboul.github.io/call4agents/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://salahmakboul.github.io/call4agents/assets/site.css">
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Concepts", "description": "This page explains the few ideas that Call4Agents is built on. With them, you can tell what will happen to any action, in any crash. Each idea links to...", "url": "https://salahmakboul.github.io/call4agents/docs/concepts/", "dateModified": "2026-12-30", "inLanguage": "en", "author": {"@type": "Person", "name": "Salah Eddine Makboul"}, "about": "Making AI agent tool calls safe to retry", "isPartOf": {"@type": "WebSite", "url": "https://salahmakboul.github.io/call4agents/"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://salahmakboul.github.io/call4agents/"}, {"@type": "ListItem", "position": 2, "name": "Docs", "item": "https://salahmakboul.github.io/call4agents/docs/"}, {"@type": "ListItem", "position": 3, "name": "Concepts", "item": "https://salahmakboul.github.io/call4agents/docs/concepts/"}]}]</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Concepts", "description": "This page explains the few ideas that Call4Agents is built on. With them, you can tell what will happen to any action, in any crash. Each idea links to...", "url": "https://salahmakboul.github.io/call4agents/docs/concepts/", "dateModified": "2026-12-31", "inLanguage": "en", "author": {"@type": "Person", "name": "Salah Eddine Makboul"}, "about": "Making AI agent tool calls safe to retry", "isPartOf": {"@type": "WebSite", "url": "https://salahmakboul.github.io/call4agents/"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://salahmakboul.github.io/call4agents/"}, {"@type": "ListItem", "position": 2, "name": "Docs", "item": "https://salahmakboul.github.io/call4agents/docs/"}, {"@type": "ListItem", "position": 3, "name": "Concepts", "item": "https://salahmakboul.github.io/call4agents/docs/concepts/"}]}]</script>
 </head>
 <body>
 <header class="container">
@@ -127,12 +127,14 @@ Until then, the call raises <code>EffectInDoubt</code>. Set <code>lease=</code> 
 plus the largest clock skew between the machines that share the record (the lease is measured with the reader's
 clock against the time the owner wrote; see GUARANTEES G1).
 Versions before this rule (up to 0.7.1) asked too early: see the CHANGELOG, Fix 17.</p>
-<p>Two more ways to leave doubt:
-- <code>retry_on=(SomeError,)</code>: errors that prove nothing happened, such as a refused connection. After one of
-  them, the next call runs the action again.
-- <code>idempotent_for=SECONDS</code>: the outside API removes duplicate requests that carry the same key (Stripe keeps
+<p>Two more ways to leave doubt:</p>
+<ul>
+<li><code>retry_on=(SomeError,)</code>: errors that prove nothing happened, such as a refused connection. After one of
+  them, the next call runs the action again.</li>
+<li><code>idempotent_for=SECONDS</code>: the outside API removes duplicate requests that carry the same key (Stripe keeps
   keys for 24 hours). The function sends <code>c4a.idempotency_key()</code>, and an action in doubt is resent with the
-  same key. It is the API, not luck, that prevents the second charge. After that time, the action stays in doubt.</p>
+  same key. It is the API, not luck, that prevents the second charge. After that time, the action stays in doubt.</li>
+</ul>
 <h2 id="a-yes-bound-to-the-exact-arguments">A "yes" bound to the exact arguments</h2>
 <p><code>@c4a.effect(approval=True)</code> runs only after <code>c4a.approve(tool, **args)</code> has recorded a "yes" for exactly
 those arguments.</p>

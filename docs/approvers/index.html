@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="https://salahmakboul.github.io/call4agents/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://salahmakboul.github.io/call4agents/assets/site.css">
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Who may approve which tool", "description": "c4a.approve(tool, args) records a \"yes\" for one tool with exactly those arguments. It does not know who said yes, and it does not check whether that...", "url": "https://salahmakboul.github.io/call4agents/docs/approvers/", "dateModified": "2026-12-30", "inLanguage": "en", "author": {"@type": "Person", "name": "Salah Eddine Makboul"}, "about": "Making AI agent tool calls safe to retry", "isPartOf": {"@type": "WebSite", "url": "https://salahmakboul.github.io/call4agents/"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://salahmakboul.github.io/call4agents/"}, {"@type": "ListItem", "position": 2, "name": "Docs", "item": "https://salahmakboul.github.io/call4agents/docs/"}, {"@type": "ListItem", "position": 3, "name": "Who may approve which tool", "item": "https://salahmakboul.github.io/call4agents/docs/approvers/"}]}]</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Who may approve which tool", "description": "c4a.approve(tool, args) records a \"yes\" for one tool with exactly those arguments. It does not know who said yes, and it does not check whether that...", "url": "https://salahmakboul.github.io/call4agents/docs/approvers/", "dateModified": "2026-12-31", "inLanguage": "en", "author": {"@type": "Person", "name": "Salah Eddine Makboul"}, "about": "Making AI agent tool calls safe to retry", "isPartOf": {"@type": "WebSite", "url": "https://salahmakboul.github.io/call4agents/"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://salahmakboul.github.io/call4agents/"}, {"@type": "ListItem", "position": 2, "name": "Docs", "item": "https://salahmakboul.github.io/call4agents/docs/"}, {"@type": "ListItem", "position": 3, "name": "Who may approve which tool", "item": "https://salahmakboul.github.io/call4agents/docs/approvers/"}]}]</script>
 </head>
 <body>
 <header class="container">
@@ -88,17 +88,19 @@ def approve_as(roles, tool, **args):
   ticket from before the stop stays void (K43c). Limits: the stop cannot interrupt code that is already running.
   The stop row is not signed, so code running as the agent could delete it (as with any "no",
   <a href="https://salahmakboul.github.io/call4agents/docs/threat-model/">THREAT_MODEL.md</a>). The ADK and LangGraph adapters do not call <code>c4a.stop</code> for you: call it
-  from your Stop handler.
-- <strong><code>by=</code> names who answered (0.9).</strong> <code>c4a.approve(tool, by="alice", **args)</code> and <code>c4a.deny(..., by=)</code> record
+  from your Stop handler.</p>
+<ul>
+<li><strong><code>by=</code> names who answered (0.9).</strong> <code>c4a.approve(tool, by="alice", **args)</code> and <code>c4a.deny(..., by=)</code> record
   the name with the answer, like <code>c4a.decide(ticket, ..., by=)</code>. It is what your host says, not a proof: it is
-  not signed (K43d). Because of this, <code>by</code> (like <code>ttl</code>) cannot be a tool argument passed through <code>approve</code>.
-- <strong>Every yes expires after 24 hours by default (0.9).</strong> <code>c4a.approve(..., ttl=None)</code> gives a yes with no expiry,
-  as in 0.8. A yes from a ticket expires 24 hours after the decision (K43e). Set <code>ttl=</code> to the life of your dialog.
-- <strong>Roles come from your login system.</strong> If that system is wrong about a person's roles, this check is wrong too.
-- <strong>Signed approvals are not built.</strong> A design where each person signs their yes with their own key, and the
+  not signed (K43d). Because of this, <code>by</code> (like <code>ttl</code>) cannot be a tool argument passed through <code>approve</code>.</li>
+<li><strong>Every yes expires after 24 hours by default (0.9).</strong> <code>c4a.approve(..., ttl=None)</code> gives a yes with no expiry,
+  as in 0.8. A yes from a ticket expires 24 hours after the decision (K43e). Set <code>ttl=</code> to the life of your dialog.</li>
+<li><strong>Roles come from your login system.</strong> If that system is wrong about a person's roles, this check is wrong too.</li>
+<li><strong>Signed approvals are not built.</strong> A design where each person signs their yes with their own key, and the
   record checks the key against a per-tool list when the yes is spent, has been discussed. It is not in the
   library. Until it is, the table above is the way to limit approvers per tool. The next section describes a test
-  of the idea.</p>
+  of the idea.</li>
+</ul>
 <p>The check is tested by <code>tests/test_approvers_doc.py</code>, which runs the code block on this page as written.</p>
 <h2 id="experimental-test-two-approvers">Experimental test: two approvers</h2>
 <p><code>tests/two_approvers/</code> is a test, not a library feature. You cannot turn it on with <code>c4a</code>, and it can change or go

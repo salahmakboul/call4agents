@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="https://salahmakboul.github.io/call4agents/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://salahmakboul.github.io/call4agents/assets/site.css">
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Guarantees", "description": "This page lists what Call4Agents promises. Each promise comes with:", "url": "https://salahmakboul.github.io/call4agents/docs/guarantees/", "dateModified": "2026-12-30", "inLanguage": "en", "author": {"@type": "Person", "name": "Salah Eddine Makboul"}, "about": "Making AI agent tool calls safe to retry", "isPartOf": {"@type": "WebSite", "url": "https://salahmakboul.github.io/call4agents/"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://salahmakboul.github.io/call4agents/"}, {"@type": "ListItem", "position": 2, "name": "Docs", "item": "https://salahmakboul.github.io/call4agents/docs/"}, {"@type": "ListItem", "position": 3, "name": "Guarantees", "item": "https://salahmakboul.github.io/call4agents/docs/guarantees/"}]}]</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Guarantees", "description": "This page lists what Call4Agents promises. Each promise comes with:", "url": "https://salahmakboul.github.io/call4agents/docs/guarantees/", "dateModified": "2026-12-31", "inLanguage": "en", "author": {"@type": "Person", "name": "Salah Eddine Makboul"}, "about": "Making AI agent tool calls safe to retry", "isPartOf": {"@type": "WebSite", "url": "https://salahmakboul.github.io/call4agents/"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://salahmakboul.github.io/call4agents/"}, {"@type": "ListItem", "position": 2, "name": "Docs", "item": "https://salahmakboul.github.io/call4agents/docs/"}, {"@type": "ListItem", "position": 3, "name": "Guarantees", "item": "https://salahmakboul.github.io/call4agents/docs/guarantees/"}]}]</script>
 </head>
 <body>
 <header class="container">
@@ -347,20 +347,26 @@ the retry can still run the action. Use <code>c4a.stop(run_id)</code>: nothing n
 return the receipt of an action that happened. Or let the library hold the approval with <code>approval=True</code>. Found while
 answering ulookme (google/adk-python discussion 8039).</p>
 <h2 id="g3a-a-stopped-run-starts-nothing-new-09">G3a. A stopped run starts nothing new (0.9)</h2>
-<p><strong>The promise.</strong> After <code>c4a.stop(run_id)</code>, and until <code>c4a.reopen(run_id)</code>:
-- no new action of that run is admitted (with or without approval, under a limit or not);
-- no yes and no ticket is recorded for that run, and a decision on one of its open tickets is refused.</p>
+<p><strong>The promise.</strong> After <code>c4a.stop(run_id)</code>, and until <code>c4a.reopen(run_id)</code>:</p>
+<ul>
+<li>no new action of that run is admitted (with or without approval, under a limit or not);</li>
+<li>no yes and no ticket is recorded for that run, and a decision on one of its open tickets is refused.</li>
+</ul>
 <p>A yes or ticket from before the stop never admits anything, also after a reopen.</p>
 <p><strong>Conditions:</strong> the stop and every admission share one record (one SQLite file or one PostgreSQL database), and
 the stop row is not deleted (it is not signed; see THREAT_MODEL.md).</p>
-<p><strong>Checks:</strong>
-- K43a-c in the kit.
-- 13 mutations, each caught.
-- TLA+: properties <code>NoIntentWhileStopped</code>, <code>NoYesWhileStopped</code> and <code>PreStopYesVoid</code> in the configs <code>stop_approval</code>, <code>stop_no_approval</code> and <code>stop_expiry_ordered</code>. The seeded bugs <code>stop_ignored</code>, <code>approve_after_stop</code> and <code>stop_keeps_yes</code> are each caught.</p>
-<p><strong>Not covered:</strong>
-- code that is already running when Stop is pressed;
-- a stop in another record;
-- a host that never calls <code>c4a.stop</code> (the adapters do not call it for you).</p>
+<p><strong>Checks:</strong></p>
+<ul>
+<li>K43a-c in the kit.</li>
+<li>13 mutations, each caught.</li>
+<li>TLA+: properties <code>NoIntentWhileStopped</code>, <code>NoYesWhileStopped</code> and <code>PreStopYesVoid</code> in the configs <code>stop_approval</code>, <code>stop_no_approval</code> and <code>stop_expiry_ordered</code>. The seeded bugs <code>stop_ignored</code>, <code>approve_after_stop</code> and <code>stop_keeps_yes</code> are each caught.</li>
+</ul>
+<p><strong>Not covered:</strong></p>
+<ul>
+<li>code that is already running when Stop is pressed;</li>
+<li>a stop in another record;</li>
+<li>a host that never calls <code>c4a.stop</code> (the adapters do not call it for you).</li>
+</ul>
 <h2 id="g4-a-named-action-is-never-confused-with-another">G4. A named action is never confused with another</h2>
 <p><strong>The promise.</strong> A <code>c4a_key</code> (or <code>key=</code>) used again with arguments that mean something else is a conflict, not a
 cache hit. Nothing runs, and you never get another call's result. Numbers that are equal (10, 10.0,

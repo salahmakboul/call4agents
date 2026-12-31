@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="https://salahmakboul.github.io/call4agents/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://salahmakboul.github.io/call4agents/assets/site.css">
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Formal model of the Call4Agents protocol (TLA+)", "description": "formal/Call4Agents.tla is a model of what the code does when several workers call the same @c4a.effect, a person says yes and no, processes crash, and the...", "url": "https://salahmakboul.github.io/call4agents/docs/formal-model/", "dateModified": "2026-12-30", "inLanguage": "en", "author": {"@type": "Person", "name": "Salah Eddine Makboul"}, "about": "Making AI agent tool calls safe to retry", "isPartOf": {"@type": "WebSite", "url": "https://salahmakboul.github.io/call4agents/"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://salahmakboul.github.io/call4agents/"}, {"@type": "ListItem", "position": 2, "name": "Docs", "item": "https://salahmakboul.github.io/call4agents/docs/"}, {"@type": "ListItem", "position": 3, "name": "Formal model of the Call4Agents protocol (TLA+)", "item": "https://salahmakboul.github.io/call4agents/docs/formal-model/"}]}]</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Formal model of the Call4Agents protocol (TLA+)", "description": "formal/Call4Agents.tla is a model of what the code does when several workers call the same @c4a.effect, a person says yes and no, processes crash, and the...", "url": "https://salahmakboul.github.io/call4agents/docs/formal-model/", "dateModified": "2026-12-31", "inLanguage": "en", "author": {"@type": "Person", "name": "Salah Eddine Makboul"}, "about": "Making AI agent tool calls safe to retry", "isPartOf": {"@type": "WebSite", "url": "https://salahmakboul.github.io/call4agents/"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://salahmakboul.github.io/call4agents/"}, {"@type": "ListItem", "position": 2, "name": "Docs", "item": "https://salahmakboul.github.io/call4agents/docs/"}, {"@type": "ListItem", "position": 3, "name": "Formal model of the Call4Agents protocol (TLA+)", "item": "https://salahmakboul.github.io/call4agents/docs/formal-model/"}]}]</script>
 </head>
 <body>
 <header class="container">
@@ -203,11 +203,13 @@ earlier one is unsettled, with plain claims, approval, <code>reconcile=</code> a
 <p>Constant <code>STOP</code>: the person may press Stop once (action <code>Stop</code>, which writes <code>run_stopped</code>), and the host may
 reopen the run once (action <code>Reopen</code>, which writes <code>run_reopened</code>). Both can happen at any step, between any two
 steps of any worker.</p>
-<p>The code's rules, as modelled:
-- While the run is stopped, an admission that would write a new intent is refused, with or without approval.
-  This covers a new action and a new attempt of an admitted one.
-- <code>Approve</code> is disabled while the run is stopped.
-- A yes at or before the latest stop is never spent.</p>
+<p>The code's rules, as modelled:</p>
+<ul>
+<li>While the run is stopped, an admission that would write a new intent is refused, with or without approval.
+  This covers a new action and a new attempt of an admitted one.</li>
+<li><code>Approve</code> is disabled while the run is stopped.</li>
+<li>A yes at or before the latest stop is never spent.</li>
+</ul>
 <p>Tickets are not in the model (they are not in it for 0.8 either), so closing tickets at Stop is checked only by
 the kit (K43b).</p>
 <div class="table-wrap"><table>
