@@ -46,6 +46,25 @@ after the call would be missing.
 - **Do not use the number of the action in the step** (first call, second call) as the key. If the model makes the same
   calls in another order, a call gets the result of a different one.
 
+## The same in AWS Lambda durable functions
+
+A step with at-most-once semantics can still charge twice, because the default retry strategy starts a new attempt.
+suirindo reported this for the payment example in the AWS documentation
+([aws-durable-execution-docs#339](https://github.com/aws/aws-durable-execution-docs/issues/339)), and vladimirsejas
+proposed the fix ([#340](https://github.com/aws/aws-durable-execution-docs/pull/340)). We ran the Python example with a
+real process kill (SDK 3.2.0, the official local runner, no AWS account, 10 runs per cell, all the same):
+
+| Example | Killed after the charge | The charge goes through, then the reply times out |
+|---|---|---|
+| as published on 31 December 2026 | **2 charges** | **2 charges** |
+| with retries off (#340) | 1, ends as `unknown` | 1, but the execution ends as `FAILED` |
+| retries on, with an idempotency key that the provider keeps | 1, ends as `charged` | 1, ends as `charged` |
+
+So for a step that moves money: send a key that the provider keeps. If the provider has no keys, turn retries off, and
+treat a timeout like an interruption: the result is unknown, so look before you charge again. You don't need this
+library for that. The setup is in [our comment there](https://github.com/aws/aws-durable-execution-docs/pull/340#issuecomment-8256800400).
+We ran only the Python example.
+
 ## Limits
 
 - `in doubt` means a person or [`reconcile=`](../IDEMPOTENCY.md) must find out what happened. The step does not finish alone.
