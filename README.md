@@ -305,6 +305,7 @@ added to it, never changed or deleted.
 | `call4agents quickstart` | the demo plus a crash and resume in each installed framework |
 | `call4agents incident` | three approval incidents, without and with the kit |
 | `call4agents crashtest <script> --test-accounts` | kills your agent at every step, restarts it, reports what ran twice or without approval (experimental) |
+| `call4agents canretry <path>` | finds calls to 48 known services and says if sending them again is safe, and which pass no key; runs nothing (experimental, [results](docs/CAN_I_RETRY.md)) |
 | `call4agents scan <path>` | lists tools that send, pay, delete or write with no approval or once-only guard; runs nothing (experimental) |
 | `call4agents story <record> [--run id]` | what happened in a run, in plain words: each action done, uncertain, refused or waiting, and what to do next; read-only (experimental) |
 | `call4agents audit <record> <out.json> [--run id]` | a signed export: who approved what, when, for which arguments, and what ran (experimental) |
@@ -605,12 +606,13 @@ Places where this work was taken up, with links. Each line says only what the li
   - [PR #11](https://github.com/hitly-net/hitl-spec/pull/11), merged 2 Nov 2026, adds our replay-after-restart conformance check.
 - **Agentic Commerce Protocol**, [issue #325](https://github.com/agentic-commerce-protocol/agentic-commerce-protocol/issues/325): our "charged, then crashed before the order was saved" case and our clock test cases are discussed there. Scelto ran the clock cases against their own store and posted results from before and after their fix.
 - **OWASP MCP Security Testing Guide**, [PR #63](https://github.com/OWASP/MCP-Security-Testing-Guide/pull/63) (open, not merged yet): its approval-replay test includes a restart step credited to us.
-- **Pydantic AI**, [docs PR #14826](https://github.com/pydantic/pydantic-ai/pull/14826) (open, not merged yet): documents that an approved tool call can run again on resume.
+- **Pydantic AI**, [docs PR #16029](https://github.com/pydantic/pydantic-ai/pull/16029), merged 7 Dec 2026: documents that an approved tool call can run again on resume, after our [issue #10926](https://github.com/pydantic/pydantic-ai/issues/10926).
 
 Thanks to the people who reported bugs or sent code:
 - @krivonosoff161: issue #1 and PR #3, atomic admission.
 - @jabrailkhalil: cancellation during admission, and the clock margin on leases.
 - @joaorabuge: 120 LangGraph crash-test runs on macOS ([PR #53](https://github.com/salahmakboul/call4agents/pull/53)), which showed that LangGraph sometimes asks for approval again.
+- @ulookme (SAWM & Basira): a [shared test](bench/interop/withdrawn_approval/ulookme) for an approval that is withdrawn during a decision or between sessions ([PR #72](https://github.com/salahmakboul/call4agents/pull/72)).
 
 The details are in [CHANGELOG.md](CHANGELOG.md). If you use Call4Agents or the crash test and want to be listed, open an issue.
 
