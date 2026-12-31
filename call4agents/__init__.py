@@ -26,8 +26,8 @@ from typing import Any, Callable, Dict, Optional, Tuple
 from call4agents import codec as _codec
 from call4agents import owner as _owner
 from call4agents import replay as _replay
-from call4agents.ledger import (DEFAULT_YES_TTL, Ledger, LimitReached, RunIsOrdered, RunStopped, TicketRefused, Unsettled,
-                                 canonical, effect_key, intent_key)
+from call4agents.ledger import (DEFAULT_YES_TTL, Ledger, LimitReached, OlderCopy, RunIsOrdered, RunStopped,
+                                 TicketRefused, Unsettled, canonical, effect_key, intent_key)
 from call4agents.rules import RuleRefused, Rules, gate_for
 from call4agents.replay import ReplayMismatch, ReplayMissing, diff, recorded  # noqa: F401
 from call4agents.proof import prove  # noqa: F401  (module named proof: a 'prove' module would be hidden)
@@ -35,7 +35,7 @@ from call4agents.proof import prove  # noqa: F401  (module named proof: a 'prove
 __all__ = ["init", "run", "effect", "approve", "deny", "current_ledger", "idempotency_key", "idempotency_headers", "attempt", "recorded", "diff", "prove",
            "undo", "UndoFailed", "ReplayMismatch", "ReplayMissing", "ApprovalRequired", "EffectInDoubt", "Ledger",
            "pause", "decide", "TicketRefused", "KeyConflict", "UNKNOWN", "Limit", "LimitReached",
-           "Rules", "RuleRefused", "OrderRefused", "RunIsOrdered", "stop", "reopen", "RunStopped",
+           "Rules", "RuleRefused", "OrderRefused", "RunIsOrdered", "stop", "reopen", "RunStopped", "OlderCopy",
            "request", "RequestMissing"]
 __version__ = "0.11.0"
 
@@ -201,21 +201,26 @@ def _same_args(a: Any, b: Any) -> bool:
 
 def init(path: str = ".c4a/ledger.sqlite", secret: Optional[bytes] = None,
          replay_from: Optional[str] = None, old_secrets: Optional[list] = None,
-         allow_network_drive: bool = False) -> Ledger:
+         allow_network_drive: bool = False, witness: Optional[str] = None) -> Ledger:
     """Open (or create) the run record and the approval secret. Call it once, before any action.
 
     path: a SQLite file (default .c4a/ledger.sqlite; the secret goes next to it in .c4a/secret).
     secret: the approval secret as bytes; pass it when several processes or machines share one record.
     replay_from: a recorded run record. Model calls and effects then come from it (offline).
     old_secrets: secrets you rotated away from; approvals they signed still count (C4A_OLD_SECRETS works too).
+    witness (experimental): a small file OUTSIDE the record's folder that remembers the last row. If an older copy of
+    the record is put back, init() raises OlderCopy instead of running finished actions again. SQLite records only.
     path "postgresql://...": one run record shared by several machines (needs call4agents[postgres] and the
     same secret on every machine)."""
     global _LEDGER
     if str(path).startswith(("postgresql://", "postgres://")):
+        if witness is not None:
+            raise ValueError("witness= works with a SQLite run record only")
         from call4agents.stores.postgres import PostgresLedger
         _LEDGER = PostgresLedger(path, secret, old_secrets=old_secrets)
     else:
-        _LEDGER = Ledger(path, secret, old_secrets=old_secrets, allow_network_drive=allow_network_drive)
+        _LEDGER = Ledger(path, secret, old_secrets=old_secrets, allow_network_drive=allow_network_drive,
+                         witness=witness)
     _replay.set_source(replay_from)
     return _LEDGER
 

@@ -220,12 +220,78 @@ def _on_network_drive(path: Path, mounts: Optional[str] = None) -> bool:
     return best[1] in NETWORK_FS
 
 
+class OlderCopy(LedgerError):
+    """The run record is behind its witness file: an older copy was put back (a backup, a snapshot) or it was deleted.
+    Nothing ran. Put the newest copy back, or check what happened since and then delete the witness file."""
+
+
+class _RecordConnection(sqlite3.Connection):
+    """Tells the witness file about new rows right after their commit, so before any action runs."""
+    c4a_witness: Any = None
+    c4a_top: Optional[Tuple[int, str]] = None
+
+    def __exit__(self, *exc: Any) -> Any:
+        out = super().__exit__(*exc)
+        top, self.c4a_top = self.c4a_top, None
+        if top is not None and exc[0] is None:
+            self.c4a_witness.advance(*top)
+        return out
+
+
+class _Witness:
+    """The highest committed row number of ONE record, kept in a small SQLite file outside the record's folder.
+    It is written after the record's commit and before the action runs. A crash between the two leaves the witness
+    behind the record, which is allowed; a record behind its witness is an older copy."""
+
+    def __init__(self, path: Any, record: Path) -> None:
+        self.path = Path(path)
+        folder = record.resolve().parent
+        if folder == self.path.resolve().parent or folder in self.path.resolve().parents:
+            raise LedgerError(f"the witness file {self.path} is in the folder of the run record: a backup that puts the "
+                              "folder back would put both back. Give a path that the backup does not touch.")
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self._run(lambda c: c.execute("CREATE TABLE IF NOT EXISTS witness (one INTEGER PRIMARY KEY CHECK (one = 1), "
+                                      "row INTEGER NOT NULL, mark TEXT NOT NULL)"))
+
+    def _run(self, fn: Any, patience: float = 30.0) -> Any:
+        deadline = time.monotonic() + patience
+        while True:
+            try:
+                conn = sqlite3.connect(self.path, timeout=30)
+                try:
+                    conn.execute("PRAGMA synchronous=FULL")
+                    with conn:
+                        return fn(conn)
+                finally:
+                    conn.close()
+            except sqlite3.Error as exc:
+                # never an sqlite3 error to the caller: the record would take it for its own and write the row again
+                if time.monotonic() > deadline or not any(w in str(exc) for w in ("locked", "busy")):
+                    raise LedgerError(f"the witness file {self.path} cannot be used ({exc}). No action was started "
+                                      "by this call.") from exc
+                time.sleep(0.02)
+
+    def read(self) -> Optional[Tuple[int, str]]:
+        return self._run(lambda c: c.execute("SELECT row, mark FROM witness").fetchone())
+
+    def advance(self, row: int, mark: str) -> None:
+        self._run(lambda c: c.execute("INSERT INTO witness (one, row, mark) VALUES (1, ?, ?) ON CONFLICT (one) DO "
+                                      "UPDATE SET row = excluded.row, mark = excluded.mark WHERE excluded.row > row",
+                                      (row, mark)))
+
+
+def _mark(seq: int, run_id: str, kind: str, key: str, t: float) -> str:
+    return hashlib.sha256(f"{seq}\x00{run_id}\x00{kind}\x00{key}\x00{t!r}".encode("utf-8", "replace")).hexdigest()
+
+
 class Ledger:
     _DUPLICATE: Any = sqlite3.IntegrityError     # what the store raises when a UNIQUE index refuses a row
 
     def __init__(self, path: str = ".c4a/ledger.sqlite", secret: Optional[bytes] = None,
-                 old_secrets: Optional[List[bytes]] = None, allow_network_drive: bool = False) -> None:
+                 old_secrets: Optional[List[bytes]] = None, allow_network_drive: bool = False,
+                 witness: Optional[str] = None) -> None:
         self.path = Path(path)
+        self._witness: Optional[_Witness] = None
         if not allow_network_drive and _on_network_drive(self.path.parent):
             raise LedgerError(f"{self.path} is on a network drive: SQLite locking is not reliable there, so "
                               "once-only cannot be guaranteed. Put the run record on a local disk "
@@ -247,6 +313,8 @@ class Ledger:
         except (sqlite3.DatabaseError, ValueError) as exc:   # ValueError: damaged text (format version, PF1)
             raise LedgerError(f"{self.path} is not a usable Call4Agents run record ({exc}). "
                               "Point c4a.init() at a new file or at an existing run record.") from exc
+        if witness is not None:
+            self._attach_witness(_Witness(witness, self.path))
         self.secret = secret or self._load_secret()
         if not self.secret:
             raise LedgerError("the approval secret is empty; pass at least 16 random bytes (or let the kit create one)")
@@ -262,6 +330,29 @@ class Ledger:
                           stacklevel=3)
         env_old = os.environ.get("C4A_OLD_SECRETS", "")
         self.old_secrets = list(old_secrets or []) + [x.encode() for x in env_old.split(",") if x]
+
+    def _attach_witness(self, witness: _Witness) -> None:
+        """Refuse an older copy, then keep the witness up to date. First use: the witness starts at today's row."""
+        seen = witness.read()            # before the record: rows added in between only move the record further ahead
+        with self._conn() as conn:
+            r = conn.execute("SELECT seq FROM sqlite_sequence WHERE name = 'entries'").fetchone()   # archive keeps it
+            top = r[0] if r else 0
+            row = None if seen is None else conn.execute(
+                "SELECT seq, run_id, kind, key, t FROM entries WHERE seq = ?", (seen[0],)).fetchone()
+            last = conn.execute("SELECT seq, run_id, kind, key, t FROM entries ORDER BY seq DESC LIMIT 1").fetchone()
+        if seen is not None and top < seen[0]:
+            raise OlderCopy(f"{self.path} ends at row {top}, but its witness {witness.path} has seen row {seen[0]}: an "
+                            "older copy was put back, or the record was deleted. Actions after that row may have "
+                            "happened and yeses may have been withdrawn. Put the newest copy back; or check what "
+                            "happened since, then delete the witness file to accept this record.")
+        if seen is not None and row is not None and _mark(*row) != seen[1]:
+            raise OlderCopy(f"row {seen[0]} of {self.path} is not the row its witness {witness.path} has seen: an older "
+                            "copy was put back and used, or this is another record. Check what happened since, then "
+                            "delete the witness file to accept this record.")
+        if seen is None and last is not None:
+            witness.advance(top, _mark(*last) if last[0] == top else "")
+        self._witness = witness
+        conn.c4a_witness = witness       # this thread's connection was opened before the witness was attached
 
     _RECORDS = "secret.records"        # next to `secret`: the file names of the records it was used with (#40)
 
@@ -361,7 +452,8 @@ class Ledger:
         return conn
 
     def _open(self) -> sqlite3.Connection:
-        conn = sqlite3.connect(self.path, timeout=30)
+        conn = sqlite3.connect(self.path, timeout=30, factory=_RecordConnection)
+        conn.c4a_witness = self._witness
         try:
             # Switching the mode needs a lock that SQLite's busy timeout does not wait for: only switch when needed.
             if str(conn.execute("PRAGMA journal_mode").fetchone()[0]).lower() != "wal":
@@ -422,8 +514,16 @@ class Ledger:
         return self._when_free(once)
 
     def _insert(self, conn: Any, run_id: str, kind: str, key: str, payload: Any = None) -> int:
+        t = time.time()
         cur = conn.execute("INSERT INTO entries (run_id, kind, key, payload, t) VALUES (?, ?, ?, ?, ?)",
-                           (run_id, kind, key, None if payload is None else canonical(payload), time.time()))
+                           (run_id, kind, key, None if payload is None else canonical(payload), t))
+        # A finished result is not reported: a copy without it still holds the start, so the action stays in doubt.
+        if self._witness is not None and kind != "tool_done":
+            seen = self._witness.read()
+            if seen is not None and cur.lastrowid <= seen[0]:      # raised before the commit: nothing is written
+                raise OlderCopy(f"{self.path} would write row {cur.lastrowid}, but its witness has seen row {seen[0]}: "
+                                "an older copy was put back while this program was running. Nothing ran.")
+            conn.c4a_top = (cur.lastrowid, _mark(cur.lastrowid, run_id, kind, key, t))
         return cur.lastrowid
 
     def claim(self, run_id: str, key: str, payload: Any = None, ordered: Optional[bool] = None) -> bool:
