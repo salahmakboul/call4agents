@@ -1,5 +1,5 @@
 # ulookme's shared test (bench/interop/withdrawn_approval/ulookme) on three systems. No secrets, no install, loopback only.
-# The results are artifacts and are copied into the folder by hand.
+# Started by hand only. The results are artifacts; the ones of 30 and 31 December are in withdrawn_approval/salahmakboul.
 name: withdrawn-approval
 on:
   workflow_dispatch:
@@ -12,9 +12,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [macos-latest]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+    timeout-minutes: 120
     defaults:
       run:
         shell: bash
@@ -29,6 +29,14 @@ jobs:
       - run: |
           mkdir out
           python -c "import platform; print(platform.platform(), platform.machine(), platform.python_version())" > out/system.txt
+          python - <<'PY'
+          import socket, time
+          from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
+          for name, f in (("getfqdn 127.0.0.1", lambda: socket.getfqdn("127.0.0.1")),
+                          ("start a web server", lambda: ThreadingHTTPServer(("127.0.0.1", 0), BaseHTTPRequestHandler).server_close())):
+              for _ in range(2):
+                  t = time.perf_counter(); f(); print(name, round(time.perf_counter() - t, 2), "s", flush=True)
+          PY
           python run.py 20 --raw out/raw.jsonl > out/summary.jsonl
       - if: always()
         run: cat out/system.txt out/summary.jsonl
