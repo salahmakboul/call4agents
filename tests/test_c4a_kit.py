@@ -294,6 +294,12 @@ def _outcome(fn, **kw):
         return type(e).__name__ + (":expired" if "expired" in str(e) else "")
 
 
+def _after_expiry(given, ttl):
+    """Wait until a yes given before `given` has expired. The ttl is long enough for a slow machine to use the yes first:
+    with 0.3 s a Windows runner needed longer than that between the yes and the call (31 Dec), and K30e failed."""
+    time.sleep(max(0.0, given + ttl + 0.2 - time.time()))
+
+
 def k30():
     """K30 (0.8, PLAN_1_0 item 1): approve(..., ttl=SECONDS). An expired yes admits no NEW action; an action it
     already admitted keeps its behaviour (replay, in doubt, reconcile), never a second run."""
@@ -375,12 +381,13 @@ def k30():
         raise ConnectionError("timeout after the charge")
     flaky = c4a.effect(flaky, name="k30.flaky", approval=True)
     with c4a.run("k30e"):
-        c4a.approve(flaky, ttl=0.3, amount=10)
+        c4a.approve(flaky, ttl=3, amount=10)
+        given = time.time()
         try:
             flaky(amount=10)
         except ConnectionError:
             pass
-        time.sleep(0.5)
+        _after_expiry(given, 3)
         after = _outcome(flaky, amount=10)
         c4a.approve(flaky, ttl=60, amount=10)
         after_new_yes = _outcome(flaky, amount=10)
@@ -392,9 +399,10 @@ def k30():
     paid.clear()
     pay = make()
     with c4a.run("k30f"):
-        c4a.approve(pay, ttl=0.3, amount=10)
+        c4a.approve(pay, ttl=3, amount=10)
+        given = time.time()
         pay(amount=10)
-        time.sleep(0.5)
+        _after_expiry(given, 3)
         replay = _outcome(pay, amount=10)
     check("K30f a finished action replays its result after its yes expired", replay == "paid 10" and paid == [10],
           (replay, paid))
@@ -966,13 +974,14 @@ def k34():
         return "paid"
     pay = c4a.effect(pay, name="k34.pay", approval=True, retry_on=(Busy,))
     with c4a.run("k34a"):
-        c4a.approve(pay, amount=5, ttl=0.3)
+        c4a.approve(pay, amount=5, ttl=3)
+        given = time.time()
         try:
             pay(amount=5)
             first = "ran"
         except Busy:
             first = "Busy"
-        time.sleep(0.5)
+        _after_expiry(given, 3)
         late = _outcome(pay, amount=5)
     check("K34a (by design) an admitted action whose first try proved nothing happened runs once after its ttl",
           (first, late, paid) == ("Busy", "paid", [5]), (first, late, paid))
