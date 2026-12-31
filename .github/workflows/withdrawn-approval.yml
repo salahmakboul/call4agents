@@ -1,0 +1,37 @@
+# ulookme's shared test (bench/interop/withdrawn_approval/ulookme) on three systems. No secrets, no install, loopback only.
+# Started by hand only. The results are artifacts; the ones of 30 and 31 December are in withdrawn_approval/salahmakboul.
+name: withdrawn-approval
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  runs:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120  # GitHub's macOS machine needs about 35 s per run (a slow name lookup), so 83 minutes in all
+    defaults:
+      run:
+        shell: bash
+        working-directory: bench/interop/withdrawn_approval/ulookme
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: |
+          mkdir out
+          python -c "import platform; print(platform.platform(), platform.machine(), platform.python_version())" > out/system.txt
+          python run.py 20 --raw out/raw.jsonl > out/summary.jsonl
+      - if: always()
+        run: cat out/system.txt out/summary.jsonl
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: withdrawn-${{ matrix.os }}
+          path: bench/interop/withdrawn_approval/ulookme/out
