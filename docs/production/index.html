@@ -202,6 +202,18 @@ approval is older than the change, remove the old secret.</p>
 arguments, <strong>in plain text</strong>. Treat it like your database: set access rights, back it up, and use
 <code>archive</code> for retention. The approval secret file (<code>.c4a/secret</code>) must not be readable by anyone who
 should not approve actions.</p>
+<h2 id="restoring-a-backup">Restoring a backup</h2>
+<p>A backup of the record is older than the world. <strong>Everything done since the backup was made can be done again,</strong> and every
+"yes" withdrawn since then counts again (<code>docs/GUARANTEES.md</code> G1). No error is shown. So, after you put an old copy back:</p>
+<ol>
+<li>Do not start the agents yet.</li>
+<li>Stop each run that was active since the backup, before any agent resumes: <code>with c4a.run(run_id): c4a.stop()</code>. A stopped run
+   starts nothing new.</li>
+<li>Compare with the provider what really happened since the backup, and continue in a new run with only the actions that
+   are still missing. Each of them needs a new "yes".</li>
+</ol>
+<p>To be safe without these steps, let the provider refuse repeats: send <code>c4a.idempotency_key()</code> with every action. It is the
+same after a restore. A withdrawal has to be known outside the record too, for example as a cancelled order at the provider.</p>
 <h2 id="errors-you-may-see-and-what-they-mean">Errors you may see, and what they mean</h2>
 <div class="table-wrap"><table>
 <thead>
@@ -250,7 +262,7 @@ should not approve actions.</p>
 <tr>
 <td><code>LedgerError: row N ... is damaged</code></td>
 <td>someone edited the file, or it is corrupted</td>
-<td><code>call4agents verify</code>, restore from backup</td>
+<td><code>call4agents verify</code>, then <a href="#restoring-a-backup">restore a backup</a>: read the steps first, a restored record can repeat actions</td>
 </tr>
 </tbody>
 </table></div>

@@ -132,6 +132,12 @@ by @jabrailkhalil.</p>
 <li>Power loss, as far as your disk or database does not keep a committed write (the record uses SQLite with
   <code>synchronous=FULL</code>, or PostgreSQL's own durability settings).</li>
 <li>Records changed by hand.</li>
+<li><strong>An older copy of the record put back</strong> (a restored backup, a rolled-back disk or VM snapshot). The record no longer
+  knows what happened after the copy was made. A payment made since then is paid again, and a "yes" that was withdrawn
+  since then counts again. <code>reconcile=</code> is not asked, because the old copy holds no attempt to ask about.
+  Only something outside the copy can stop this: a provider that checks <code>c4a.idempotency_key()</code> stops the second
+  payment, and it has to know about the withdrawal too. What to do after a restore: <a href="https://salahmakboul.github.io/call4agents/docs/production/#restoring-a-backup">PRODUCTION.md</a>.
+  <code>tests/test_known_limits.py</code> R1-R5.</li>
 <li>Versions up to 0.7.1, which could run an action twice with <code>reconcile=</code> or <code>idempotent_for=</code> when two callers
   raced (Fix 17), and 0.7.2, which still could when two threads of one process raced in a short window (Fix 19).
   See the CHANGELOG.</li>
