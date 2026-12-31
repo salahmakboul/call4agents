@@ -332,7 +332,7 @@ class Ledger:
         self.old_secrets = list(old_secrets or []) + [x.encode() for x in env_old.split(",") if x]
 
     def _attach_witness(self, witness: _Witness) -> None:
-        """Refuse an older copy, then keep the witness up to date. First use: the witness starts at today's row."""
+        """Refuse an older copy, then bring the witness to the record's last row (also rows written without it)."""
         seen = witness.read()            # before the record: rows added in between only move the record further ahead
         with self._conn() as conn:
             r = conn.execute("SELECT seq FROM sqlite_sequence WHERE name = 'entries'").fetchone()   # archive keeps it
@@ -349,7 +349,7 @@ class Ledger:
             raise OlderCopy(f"row {seen[0]} of {self.path} is not the row its witness {witness.path} has seen: an older "
                             "copy was put back and used, or this is another record. Check what happened since, then "
                             "delete the witness file to accept this record.")
-        if seen is None and last is not None:
+        if last is not None:
             witness.advance(top, _mark(*last) if last[0] == top else "")
         self._witness = witness
         conn.c4a_witness = witness       # this thread's connection was opened before the witness was attached

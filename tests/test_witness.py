@@ -13,7 +13,8 @@ W9 the older copy is put back under a running program: its next action is refuse
 W10 a witness in the record's folder, or with PostgreSQL, is refused
 W11 six processes at once, 60 actions: no false refusal, each runs once, the witness ends at the last row
 W12 a documented limit: record and witness put back together are not noticed, it pays twice
-W13 the witness only goes up, also when two processes report in the wrong order"""
+W13 the witness only goes up, also when two processes report in the wrong order
+W14 a "no" written by a program without the witness is known after the next start with it"""
 import os
 import shutil
 import sqlite3
@@ -227,6 +228,14 @@ def w13():
     return w.read()
 
 
+def w14():
+    start()
+    go("deny", "")
+    c4a.init("record/ledger.sqlite", witness="outside/w.sqlite")._conn().close()
+    put_back("record")
+    return go("pay"), paid()
+
+
 def main():
     for name, fn, want in (
             ("W1 control: without a witness an older copy put back pays twice", w1, ("receipt", "receipt", 2)),
@@ -242,7 +251,8 @@ def main():
              ["LedgerError", "LedgerError", "ValueError"]),
             ("W11 six processes, 60 actions: no false refusal, each once", w11, (["10"] * 6, 60, True)),
             ("W12 limit: record and witness put back together are not noticed", w12, ("receipt", 2)),
-            ("W13 the witness only goes up", w13, (5, "five"))):
+            ("W13 the witness only goes up", w13, (5, "five")),
+            ("W14 a no written without the witness is known after the next start", w14, ("OlderCopy", 0))):
         got = world(fn)
         check(name, got == want, got)
     print("test_witness: " + ("all passed" if not FAILED else f"{len(FAILED)} FAILED"))

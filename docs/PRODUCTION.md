@@ -138,7 +138,7 @@ The witness is a small file that remembers the last row of the record. If the re
 `OlderCopy` and nothing runs. After you did the steps above, delete the witness file to accept the record.
 - Put it where the backup does not reach. If the record and the witness are put back together, nothing is noticed.
 - One witness file for each record. Every program that writes to the record should use the same one: what a program without
-  it wrote last can be lost without a warning.
+  it wrote is only known to the witness after the next start with it.
 - It is not a protection against someone who can change both files.
 - It costs about 4 ms more for each new action (measured on one Windows PC).
 
