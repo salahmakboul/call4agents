@@ -72,6 +72,16 @@
    "source": "https://docs.discord.com/developers/resources/message.md"
   },
   {
+   "slug": "e2b",
+   "service": "E2B",
+   "action": "creating a sandbox",
+   "answer": "key",
+   "how": "Idempotency-Key header (idempotency_key in the SDK)",
+   "kept": "24 hours from the first request",
+   "note": "Send the same parameters with every repeat. The error idempotency_outcome_unknown means that E2B cannot tell if the sandbox exists: look for it before you create a new one. Other SDK calls do not send the key.",
+   "source": "https://docs.e2b.dev/sandbox/idempotency"
+  },
+  {
    "slug": "klarna",
    "service": "Klarna",
    "action": "order management changes",
@@ -120,6 +130,16 @@
    "kept": "30 minutes, for successful responses",
    "note": "",
    "source": "https://developer.monday.com/api-reference/docs/idempotency"
+  },
+  {
+   "slug": "nango",
+   "service": "Nango",
+   "action": "calling a tool",
+   "answer": "key",
+   "how": "Nango-Dedup-Key header",
+   "kept": "24 hours",
+   "note": "Once per key, connection and tool. A repeat gets a 409 answer that holds the first result. A failed first call keeps the key.",
+   "source": "https://nango.dev/docs/guides/tools/overview.md"
   },
   {
    "slug": "nylas",
@@ -190,6 +210,16 @@
    "kept": "at least 24 hours",
    "note": "After a key is removed, the same key starts a new request. API v2 has its own rules, which we have not read yet.",
    "source": "https://docs.stripe.com/api/idempotent_requests"
+  },
+  {
+   "slug": "svix",
+   "service": "Svix",
+   "action": "POST requests",
+   "answer": "key",
+   "how": "Idempotency-Key header",
+   "kept": "up to 12 hours, for successful requests",
+   "note": "If you leave the key out, the official SDK makes a new one for each POST, which does not help after a crash. Pass your own. When you create a message you can also send an eventId, which must be unique in the application.",
+   "source": "https://docs.svix.com/idempotency"
   },
   {
    "slug": "telnyx-email",
