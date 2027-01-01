@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="https://salahmakboul.github.io/call4agents/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://salahmakboul.github.io/call4agents/assets/site.css">
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Recipe: a workflow repeats a whole step", "description": "A workflow runner has retries: 1 on a step. The step creates a ticket, and then the reply is lost or the program dies. The runner starts the step again....", "url": "https://salahmakboul.github.io/call4agents/docs/recipes/step-retry/", "dateModified": "2026-12-30", "inLanguage": "en", "author": {"@type": "Person", "name": "Salah Eddine Makboul"}, "about": "Making AI agent tool calls safe to retry", "isPartOf": {"@type": "WebSite", "url": "https://salahmakboul.github.io/call4agents/"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://salahmakboul.github.io/call4agents/"}, {"@type": "ListItem", "position": 2, "name": "Docs", "item": "https://salahmakboul.github.io/call4agents/docs/"}, {"@type": "ListItem", "position": 3, "name": "Recipe: a workflow repeats a whole step", "item": "https://salahmakboul.github.io/call4agents/docs/recipes/step-retry/"}]}]</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Recipe: a workflow repeats a whole step", "description": "A workflow runner has retries: 1 on a step. The step creates a ticket, and then the reply is lost or the program dies. The runner starts the step again....", "url": "https://salahmakboul.github.io/call4agents/docs/recipes/step-retry/", "dateModified": "2027-01-01", "inLanguage": "en", "author": {"@type": "Person", "name": "Salah Eddine Makboul"}, "about": "Making AI agent tool calls safe to retry", "isPartOf": {"@type": "WebSite", "url": "https://salahmakboul.github.io/call4agents/"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://salahmakboul.github.io/call4agents/"}, {"@type": "ListItem", "position": 2, "name": "Docs", "item": "https://salahmakboul.github.io/call4agents/docs/"}, {"@type": "ListItem", "position": 3, "name": "Recipe: a workflow repeats a whole step", "item": "https://salahmakboul.github.io/call4agents/docs/recipes/step-retry/"}]}]</script>
 </head>
 <body>
 <header class="container">
@@ -108,6 +108,42 @@ after the call would be missing.</p>
 <li><strong>Do not use the number of the action in the step</strong> (first call, second call) as the key. If the model makes the same
   calls in another order, a call gets the result of a different one.</li>
 </ul>
+<h2 id="the-same-in-aws-lambda-durable-functions">The same in AWS Lambda durable functions</h2>
+<p>A step with at-most-once semantics can still charge twice, because the default retry strategy starts a new attempt.
+suirindo reported this for the payment example in the AWS documentation
+(<a href="https://github.com/aws/aws-durable-execution-docs/issues/339">aws-durable-execution-docs#339</a>), and vladimirsejas
+proposed the fix (<a href="https://github.com/aws/aws-durable-execution-docs/pull/340">#340</a>). We ran the Python example with a
+real process kill (SDK 3.2.0, the official local runner, no AWS account, 10 runs per cell, all the same):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Example</th>
+<th>Killed after the charge</th>
+<th>The charge goes through, then the reply times out</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>as published on 31 December 2026</td>
+<td><strong>2 charges</strong></td>
+<td><strong>2 charges</strong></td>
+</tr>
+<tr>
+<td>with retries off (#340)</td>
+<td>1, ends as <code>unknown</code></td>
+<td>1, but the execution ends as <code>FAILED</code></td>
+</tr>
+<tr>
+<td>retries on, with an idempotency key that the provider keeps</td>
+<td>1, ends as <code>charged</code></td>
+<td>1, ends as <code>charged</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>So for a step that moves money: send a key that the provider keeps. If the provider has no keys, turn retries off, and
+treat a timeout like an interruption: the result is unknown, so look before you charge again. You don't need this
+library for that. The setup is in <a href="https://github.com/aws/aws-durable-execution-docs/pull/340#issuecomment-8256800400">our comment there</a>.
+We ran only the Python example.</p>
 <h2 id="limits">Limits</h2>
 <ul>
 <li><code>in doubt</code> means a person or <a href="https://salahmakboul.github.io/call4agents/docs/idempotency-keys/"><code>reconcile=</code></a> must find out what happened. The step does not finish alone.</li>

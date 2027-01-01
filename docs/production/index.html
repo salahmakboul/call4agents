@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="https://salahmakboul.github.io/call4agents/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://salahmakboul.github.io/call4agents/assets/site.css">
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Running Call4Agents in production", "description": "This page says what the kit guarantees in a real product, what it costs, how to run it, and what is still not proven. The numbers below were measured on...", "url": "https://salahmakboul.github.io/call4agents/docs/production/", "dateModified": "2026-12-31", "inLanguage": "en", "author": {"@type": "Person", "name": "Salah Eddine Makboul"}, "about": "Making AI agent tool calls safe to retry", "isPartOf": {"@type": "WebSite", "url": "https://salahmakboul.github.io/call4agents/"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://salahmakboul.github.io/call4agents/"}, {"@type": "ListItem", "position": 2, "name": "Docs", "item": "https://salahmakboul.github.io/call4agents/docs/"}, {"@type": "ListItem", "position": 3, "name": "Running Call4Agents in production", "item": "https://salahmakboul.github.io/call4agents/docs/production/"}]}]</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Running Call4Agents in production", "description": "This page says what the kit guarantees in a real product, what it costs, how to run it, and what is still not proven. The numbers below were measured on...", "url": "https://salahmakboul.github.io/call4agents/docs/production/", "dateModified": "2027-01-01", "inLanguage": "en", "author": {"@type": "Person", "name": "Salah Eddine Makboul"}, "about": "Making AI agent tool calls safe to retry", "isPartOf": {"@type": "WebSite", "url": "https://salahmakboul.github.io/call4agents/"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://salahmakboul.github.io/call4agents/"}, {"@type": "ListItem", "position": 2, "name": "Docs", "item": "https://salahmakboul.github.io/call4agents/docs/"}, {"@type": "ListItem", "position": 3, "name": "Running Call4Agents in production", "item": "https://salahmakboul.github.io/call4agents/docs/production/"}]}]</script>
 </head>
 <body>
 <header class="container">
@@ -204,7 +204,8 @@ arguments, <strong>in plain text</strong>. Treat it like your database: set acce
 should not approve actions.</p>
 <h2 id="restoring-a-backup">Restoring a backup</h2>
 <p>A backup of the record is older than the world. <strong>Everything done since the backup was made can be done again,</strong> and every
-"yes" withdrawn since then counts again (<code>docs/GUARANTEES.md</code> G1). No error is shown. So, after you put an old copy back:</p>
+"yes" withdrawn since then counts again (<code>docs/GUARANTEES.md</code> G1). No error is shown, unless you use <code>witness=</code> (below).
+So, after you put an old copy back:</p>
 <ol>
 <li>Do not start the agents yet.</li>
 <li>Stop each run that was active since the backup, before any agent resumes: <code>with c4a.run(run_id): c4a.stop()</code>. A stopped run
@@ -212,8 +213,23 @@ should not approve actions.</p>
 <li>Compare with the provider what really happened since the backup, and continue in a new run with only the actions that
    are still missing. Each of them needs a new "yes".</li>
 </ol>
-<p>To be safe without these steps, let the provider refuse repeats: send <code>c4a.idempotency_key()</code> with every action. It is the
-same after a restore. A withdrawal has to be known outside the record too, for example as a cancelled order at the provider.</p>
+<p>To be safe without these steps, two different things must be known outside the record:</p>
+<ul>
+<li><strong>That an action was done.</strong> Send <code>c4a.idempotency_key()</code> with every action, to a provider that refuses repeats. The key is
+  the same after a restore, so the second payment is stopped.</li>
+<li><strong>That a "yes" was withdrawn.</strong> The key does not help here, because the provider has not seen this action yet. Keep the
+  withdrawal somewhere else too, for example as a cancelled order at the provider.</li>
+</ul>
+<p><strong>To notice an old copy (experimental, SQLite only):</strong> <code>c4a.init("data/ledger.sqlite", witness="/other/place/witness.sqlite")</code>.
+The witness is a small file that remembers the last row of the record. If the record is behind it, <code>c4a.init()</code> raises
+<code>OlderCopy</code> and nothing runs. After you did the steps above, delete the witness file to accept the record.</p>
+<ul>
+<li>Put it where the backup does not reach. If the record and the witness are put back together, nothing is noticed.</li>
+<li>One witness file for each record. Every program that writes to the record should use the same one: what a program without
+  it wrote is only known to the witness after the next start with it.</li>
+<li>It is not a protection against someone who can change both files.</li>
+<li>It costs about 4 ms more for each new action (measured on one Windows PC).</li>
+</ul>
 <h2 id="errors-you-may-see-and-what-they-mean">Errors you may see, and what they mean</h2>
 <div class="table-wrap"><table>
 <thead>

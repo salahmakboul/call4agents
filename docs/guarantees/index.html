@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="https://salahmakboul.github.io/call4agents/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://salahmakboul.github.io/call4agents/assets/site.css">
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Guarantees", "description": "This page lists what Call4Agents promises. Each promise comes with:", "url": "https://salahmakboul.github.io/call4agents/docs/guarantees/", "dateModified": "2026-12-31", "inLanguage": "en", "author": {"@type": "Person", "name": "Salah Eddine Makboul"}, "about": "Making AI agent tool calls safe to retry", "isPartOf": {"@type": "WebSite", "url": "https://salahmakboul.github.io/call4agents/"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://salahmakboul.github.io/call4agents/"}, {"@type": "ListItem", "position": 2, "name": "Docs", "item": "https://salahmakboul.github.io/call4agents/docs/"}, {"@type": "ListItem", "position": 3, "name": "Guarantees", "item": "https://salahmakboul.github.io/call4agents/docs/guarantees/"}]}]</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Guarantees", "description": "This page lists what Call4Agents promises. Each promise comes with:", "url": "https://salahmakboul.github.io/call4agents/docs/guarantees/", "dateModified": "2027-01-01", "inLanguage": "en", "author": {"@type": "Person", "name": "Salah Eddine Makboul"}, "about": "Making AI agent tool calls safe to retry", "isPartOf": {"@type": "WebSite", "url": "https://salahmakboul.github.io/call4agents/"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://salahmakboul.github.io/call4agents/"}, {"@type": "ListItem", "position": 2, "name": "Docs", "item": "https://salahmakboul.github.io/call4agents/docs/"}, {"@type": "ListItem", "position": 3, "name": "Guarantees", "item": "https://salahmakboul.github.io/call4agents/docs/guarantees/"}]}]</script>
 </head>
 <body>
 <header class="container">
@@ -107,7 +107,7 @@ by @jabrailkhalil.</p>
 </ul>
 <p><strong>Not covered:</strong></p>
 <ul>
-<li>The same value in another form, with the default key (0.11.0; fix planned for a later release). Without <code>key=</code> or <code>c4a_key=</code>
+<li>The same value in another form, with the default key (0.13.0; fix planned for a later release). Without <code>key=</code> or <code>c4a_key=</code>
   the key uses the exact values, so <code>ship(1)</code>, <code>ship(1.0)</code> and <code>ship("1")</code> are three different calls and the body
   runs for each. A caller key compares numbers by value (<code>1.0</code> and <code>"1"</code> count as <code>1</code>). If a model or client may
   resend a number in another form, give a key. <code>tests/test_known_limits.py</code> D1-D4 pin both behaviours.</li>
@@ -142,7 +142,8 @@ by @jabrailkhalil.</p>
   since then counts again. <code>reconcile=</code> is not asked, because the old copy holds no attempt to ask about.
   Only something outside the copy can stop this: a provider that checks <code>c4a.idempotency_key()</code> stops the second
   payment, and it has to know about the withdrawal too. What to do after a restore: <a href="https://salahmakboul.github.io/call4agents/docs/production/#restoring-a-backup">PRODUCTION.md</a>.
-  <code>tests/test_known_limits.py</code> R1-R5.</li>
+  <code>tests/test_known_limits.py</code> R1-R5. With <code>witness=</code> (experimental) an older copy is refused, unless the witness file was
+  put back with it: <code>tests/test_witness.py</code> W1-W16.</li>
 <li>Versions up to 0.7.1, which could run an action twice with <code>reconcile=</code> or <code>idempotent_for=</code> when two callers
   raced (Fix 17), and 0.7.2, which still could when two threads of one process raced in a short window (Fix 19).
   See the CHANGELOG.</li>

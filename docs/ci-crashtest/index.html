@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="https://salahmakboul.github.io/call4agents/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://salahmakboul.github.io/call4agents/assets/site.css">
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Does your agent pay twice after a crash? Run this in CI", "description": "One command, or five lines in a GitHub workflow. It kills your agent at every step, restarts it, and fails the job if an action ran twice or ran without...", "url": "https://salahmakboul.github.io/call4agents/docs/ci-crashtest/", "dateModified": "2026-12-30", "inLanguage": "en", "author": {"@type": "Person", "name": "Salah Eddine Makboul"}, "about": "Making AI agent tool calls safe to retry", "isPartOf": {"@type": "WebSite", "url": "https://salahmakboul.github.io/call4agents/"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://salahmakboul.github.io/call4agents/"}, {"@type": "ListItem", "position": 2, "name": "Docs", "item": "https://salahmakboul.github.io/call4agents/docs/"}, {"@type": "ListItem", "position": 3, "name": "Does your agent pay twice after a crash? Run this in CI", "item": "https://salahmakboul.github.io/call4agents/docs/ci-crashtest/"}]}]</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Does your agent pay twice after a crash? Run this in CI", "description": "One command, or five lines in a GitHub workflow. It kills your agent at every step, restarts it, and fails the job if an action ran twice or ran without...", "url": "https://salahmakboul.github.io/call4agents/docs/ci-crashtest/", "dateModified": "2027-01-01", "inLanguage": "en", "author": {"@type": "Person", "name": "Salah Eddine Makboul"}, "about": "Making AI agent tool calls safe to retry", "isPartOf": {"@type": "WebSite", "url": "https://salahmakboul.github.io/call4agents/"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://salahmakboul.github.io/call4agents/"}, {"@type": "ListItem", "position": 2, "name": "Docs", "item": "https://salahmakboul.github.io/call4agents/docs/"}, {"@type": "ListItem", "position": 3, "name": "Does your agent pay twice after a crash? Run this in CI", "item": "https://salahmakboul.github.io/call4agents/docs/ci-crashtest/"}]}]</script>
 </head>
 <body>
 <header class="container">
@@ -56,7 +56,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: salahmakboul/call4agents@v0.11.0   # pin a release tag or a commit SHA
+      - uses: salahmakboul/call4agents@v0.13.0   # pin a release tag or a commit SHA
         with:
           script: agents/refund_agent.py
           test-accounts: &quot;true&quot;      # required: every action really runs, many times

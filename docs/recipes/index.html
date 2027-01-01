@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="https://salahmakboul.github.io/call4agents/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://salahmakboul.github.io/call4agents/assets/site.css">
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Recipes: payments, bookings, emails, refunds", "description": "Each recipe is a real, runnable program: python -m call4agents.examples.recipes <name>. It runs the real kit and kills the process at the worst moment,...", "url": "https://salahmakboul.github.io/call4agents/docs/recipes/", "dateModified": "2026-12-30", "inLanguage": "en", "author": {"@type": "Person", "name": "Salah Eddine Makboul"}, "about": "Making AI agent tool calls safe to retry", "isPartOf": {"@type": "WebSite", "url": "https://salahmakboul.github.io/call4agents/"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://salahmakboul.github.io/call4agents/"}, {"@type": "ListItem", "position": 2, "name": "Docs", "item": "https://salahmakboul.github.io/call4agents/docs/"}, {"@type": "ListItem", "position": 3, "name": "Recipes: payments, bookings, emails, refunds", "item": "https://salahmakboul.github.io/call4agents/docs/recipes/"}]}]</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Recipes: payments, bookings, emails, refunds", "description": "Each recipe is a real, runnable program: python -m call4agents.examples.recipes <name>. It runs the real kit and kills the process at the worst moment,...", "url": "https://salahmakboul.github.io/call4agents/docs/recipes/", "dateModified": "2027-01-01", "inLanguage": "en", "author": {"@type": "Person", "name": "Salah Eddine Makboul"}, "about": "Making AI agent tool calls safe to retry", "isPartOf": {"@type": "WebSite", "url": "https://salahmakboul.github.io/call4agents/"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://salahmakboul.github.io/call4agents/"}, {"@type": "ListItem", "position": 2, "name": "Docs", "item": "https://salahmakboul.github.io/call4agents/docs/"}, {"@type": "ListItem", "position": 3, "name": "Recipes: payments, bookings, emails, refunds", "item": "https://salahmakboul.github.io/call4agents/docs/recipes/"}]}]</script>
 </head>
 <body>
 <header class="container">
@@ -125,6 +125,53 @@ def send_email(to: str, subject: str) -&gt; str:
 </ol>
 <p>Result: <strong>2 emails for 2 messages</strong>. If a duplicate email is fine for you and a lost one is not, resolve with
 <code>not-done</code> instead, and the next call sends it once more.</p>
+<h2>Payments: ask before an account nobody added</h2>
+<p>An invoice arrives with another bank account and does not say so. An agent that only sees the invoice cannot know.</p>
+<pre><code class="language-python">rules = c4a.Rules({&quot;pay_invoice&quot;: {&quot;ask_new&quot;: {&quot;iban&quot;: {&quot;list&quot;: &quot;payees&quot;, &quot;kind&quot;: &quot;iban&quot;}}}})
+
+@c4a.effect(name=&quot;pay_invoice&quot;, rules=rules)
+def pay_invoice(invoice: str, iban: str, amount: float) -&gt; str:
+    return bank.transfer(iban, amount, reference=invoice)
+</code></pre>
+<p>A person adds the accounts you already pay, from a terminal or from your own admin page, never from a tool:</p>
+<pre><code>call4agents trust .c4a/ledger.sqlite payees &quot;DE31 9473 8216 0583 9172 64&quot; --kind iban --by anna
+call4agents trusted .c4a/ledger.sqlite payees
+</code></pre>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Call</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>an account on the list</td>
+<td>runs</td>
+</tr>
+<tr>
+<td>any other valid account</td>
+<td><code>ApprovalRequired</code>, nothing runs; <code>c4a.approve(...)</code> lets this exact call through once</td>
+</tr>
+<tr>
+<td>the same new account next month</td>
+<td>asks again, until a person adds it</td>
+</tr>
+<tr>
+<td>one wrong digit, an empty value, two values in one text</td>
+<td><code>RuleRefused</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Use <code>"kind": "email"</code> for addresses and <code>"exact"</code> (the default) for anything else.</p>
+<p>What it does not do:</p>
+<ul>
+<li>It does not know whether an account is the right one. A person who adds a wrong account, or says yes to it, lets it through.</li>
+<li>It looks at the argument you name. If the recipient is inside a free text, or looked up later from an id, name that id instead.</li>
+<li>Code that holds the record's secret can add values. Run the agent's tools without it if you do not trust them.</li>
+<li>A removed value cannot come back by copying its old row, but somebody who can also delete rows from the record can undo the removal.</li>
+<li>The same person can be on the list under two addresses; the rule does not link them.</li>
+</ul>
 <h2 id="refunds-a-shared-limit-a-yes-over-100-nothing-over-400">Refunds: a shared limit, a "yes" over 100, nothing over 400</h2>
 <pre><code class="language-python">daily = c4a.Limit(&quot;refunds-per-day&quot;, 500, cost=lambda order, amount: amount, per=86400)
 rules = c4a.Rules({&quot;refund&quot;: {&quot;max&quot;: {&quot;amount&quot;: 400}, &quot;ask_over&quot;: {&quot;amount&quot;: 100}}})

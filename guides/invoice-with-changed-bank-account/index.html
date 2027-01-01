@@ -70,7 +70,7 @@ So try this first. It is free. It only holds as long as the model reads the sent
 <li><strong>Do not let the agent type the account.</strong> Let it pass a vendor ID, and let your code find the account. This is the strongest one, if your system allows it.</li>
 <li><strong>Ask a person when the account is new.</strong> The list of known accounts must be changed by a person only. If a finished payment or a yes adds to the list, an agent can teach it the wrong account.</li>
 </ol>
-<p>The third one is an experimental rule in Call4Agents, ready for the version after 0.12.0:</p>
+<p>The third one is an experimental rule in Call4Agents, in version 0.13.0:</p>
 <pre><code>rules = c4a.Rules({"pay_invoice": {"ask_new": {"iban": {"list": "payees", "kind": "iban"}}}})
 
 call4agents trust record.sqlite payees "DE31 9473 8216 0583 9172 64" --kind iban --by anna</code></pre>

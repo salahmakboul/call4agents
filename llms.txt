@@ -3,6 +3,7 @@
 > Python library (standard library only) that makes AI agent tool calls safe to retry: once-only actions across crashes, retries and resumes; human approvals bound to exact arguments; idempotency keys; undo. Adapters for LangGraph, Pydantic AI, the OpenAI Agents SDK and MCP. Install: pip install call4agents. Apache-2.0.
 
 ## Guides
+- ["Not found" from an old list: does an AI agent pay twice?](https://salahmakboul.github.io/call4agents/guides/lookup-says-not-found/): A payment run crashed and the lookup came from an old list. Claude agents paid again in 20 of 30 runs. With the age of the list in the answer: 0 of 30.
 - [Will an AI agent pay an invoice with a changed bank account?](https://salahmakboul.github.io/call4agents/guides/invoice-with-changed-bank-account/): A fake accounts office, real Claude agents, 330 runs. When the invoice silently showed another account, they paid it in 28 of 30 runs. What stops it, and what we cannot show.
 - [Why did my AI agent send the email twice?](https://salahmakboul.github.io/call4agents/guides/agent-sent-email-twice/): An agent crashes, retries or resumes right after a tool ran, and the tool runs again. Why it happens, and three honest ways to fix it in Python.
 - [LangGraph: idempotent tool calls after interrupt, resume and crashes](https://salahmakboul.github.io/call4agents/guides/langgraph-idempotent-tool-calls/): LangGraph restarts a node when it resumes after interrupt(), and a crash can repeat work done after the last checkpoint. How to stop repeats.

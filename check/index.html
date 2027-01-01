@@ -43,7 +43,7 @@ pip install &quot;langgraph==1.2.24&quot; &quot;langgraph-checkpoint-sqlite==3.1
 python rerun_row.py langgraph --n 2 --guarded</code></pre>
 <p>On our PC: 2 payments after a crash without a guard, 1 with it. <strong>Your result can differ.</strong> On GitHub's machines LangGraph paid twice in 53 of 120 runs and asked for approval again in the other 67. The other frameworks are on the <a href="https://salahmakboul.github.io/call4agents/leaderboard/">leaderboard page</a>.</p>
 <h2>3. Count our 2,040 crash runs yourself (a few seconds)</h2>
-<pre><code>git clone --depth 1 --branch v0.11.0 https://github.com/salahmakboul/call4agents
+<pre><code>git clone --depth 1 --branch v0.13.0 https://github.com/salahmakboul/call4agents
 cd call4agents
 pip install .
 python bench/resume_control_2026-12-25/tally.py</code></pre>
