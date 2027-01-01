@@ -107,6 +107,7 @@ body = (f"<h1>Can I retry?</h1><p class=\"lead\">Your request timed out. Did it 
  f"<li><strong>{LABEL['unclear']}</strong> ({n['unclear']}): the official pages do not give one clear answer.</li>"
  f"<li><strong>{LABEL['none']}</strong> ({n['none']}): the official page we read does not mention it. It may exist on a page we did not read.</li>"
  f"<li><strong>{LABEL['no']}</strong> ({n['no']}): the service itself says that it has no such key.</li></ul>"
+ f"<h2>Check your own code</h2><pre><code>pip install call4agents\ncall4agents canretry .</code></pre><p>This finds calls to these services in Python code and says which ones pass no key. It reads your files, runs nothing and sends nothing. It is experimental, and it misses calls through other libraries, MCP servers or addresses built at runtime.</p>"
  f"<h2>How we checked</h2><p>On {DAY} a script opened every official page and looked for the exact sentence behind each row. It cannot tell if the service really behaves that way: we have not tested these with real accounts yet. The <a href=\"{BASE}retry/services.json\">data is one JSON file</a>, free to use under Apache-2.0.</p>"
  f"<h2>Who makes this</h2><p>I maintain <a href=\"{BASE}\">Call4Agents</a>, a Python library that stops AI agents from doing an action twice after a crash. You don't need it to use this list. A service is missing or a row is wrong? <a href=\"https://github.com/salahmakboul/call4agents/issues/new?title=Can%20I%20retry\">Open an issue</a> with a link to the official page.</p>")
 script = """<script>
