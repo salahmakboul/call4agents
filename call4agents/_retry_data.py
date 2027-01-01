@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Salah Eddine Makboul
 """The "Can I retry?" list, made from retry/services.py. Read from official documentation, not tested with accounts."""
-CHECKED = '2026-12-30'
+CHECKED = '2026-12-31'
 # slug: (service, action, answer, how, how long it is kept)
 SERVICES = {
     'stripe': ('Stripe', 'any POST request (API v1)', 'key', 'Idempotency-Key header', 'at least 24 hours'),
@@ -17,7 +17,7 @@ SERVICES = {
     'telnyx-email': ('Telnyx Email', 'sending email', 'key', 'Idempotency-Key header', '24 hours, for successful responses'),
     'brevo': ('Brevo', 'batch emails', 'key', 'idempotencyKey', '30 minutes'),
     'zendesk': ('Zendesk', 'creating a ticket', 'key', 'Idempotency-Key header', '2 hours'),
-    'telnyx': ('Telnyx', 'requests whose reference page lists the header', 'partly', 'Idempotency-Key header', '24 hours, for successful responses'),
+    'telnyx': ('Telnyx', 'sending SMS and MMS, and other requests whose page lists the header', 'partly', 'Idempotency-Key header', '24 hours, for successful responses'),
     'line': ('LINE', 'sending messages with the methods listed on the page', 'partly', 'X-Line-Retry-Key header', '24 hours after the first request'),
     'onesignal': ('OneSignal', 'creating notifications and custom events', 'key', 'idempotency_key in the request body (UUID)', '30 days for notifications'),
     'nylas': ('Nylas', 'sending email', 'key', 'Idempotency-Key header', '1 hour'),
