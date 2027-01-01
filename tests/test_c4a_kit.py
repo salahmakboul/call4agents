@@ -1833,14 +1833,33 @@ def main():
     lg = fresh()
     sent.clear()
 
-    # 3 s, not 0.3: on a slow runner more than 0.3 s passed between the two calls, so the hold was rightly over
+    # The record's clock stands still and is moved by hand: with the real clock a slow runner can need longer than
+    # the window between the two calls, and then the first hold is rightly over.
+    import call4agents.ledger as ledger_mod
+
+    class Still:
+        now = time.time()
+
+        @staticmethod
+        def time():
+            return Still.now
+
+        def __getattr__(self, name):
+            return getattr(time, name)
+
     @c4a.effect(limit=c4a.Limit("k27-window", 1, per=3))
     def k27g(to):
         sent.append(to)
         return "sent"
-    first, second = k27_call(k27g, "a"), k27_call(k27g, "b")
-    time.sleep(3.2)
-    third = k27_call(k27g, "c")
+    ledger_mod.time = Still()
+    try:
+        first = k27_call(k27g, "a")
+        Still.now += 2.9
+        second = k27_call(k27g, "b")
+        Still.now += 0.2
+        third = k27_call(k27g, "c")
+    finally:
+        ledger_mod.time = time
     check("K27g per=SECONDS: a hold older than the window no longer counts", (first, second, third) ==
           ("sent", "limit", "sent") and sent == ["a", "c"], (first, second, third, sent))
 
