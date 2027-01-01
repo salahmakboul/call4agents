@@ -4,9 +4,6 @@ name: fixes and random kills
 
 on:
   workflow_dispatch:
-  push:
-    branches: [fixes-and-random-kills]
-    paths: ["bench/fixes_2027-01-01/*.py", ".github/workflows/fixes-and-random-kills.yml"]
 
 permissions:
   contents: read
