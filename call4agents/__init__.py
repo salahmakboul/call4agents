@@ -26,8 +26,8 @@ from typing import Any, Callable, Dict, Optional, Tuple
 from call4agents import codec as _codec
 from call4agents import owner as _owner
 from call4agents import replay as _replay
-from call4agents.ledger import (DEFAULT_YES_TTL, Ledger, LimitReached, RunIsOrdered, RunStopped, TicketRefused, Unsettled,
-                                 canonical, effect_key, intent_key)
+from call4agents.ledger import (DEFAULT_YES_TTL, Ledger, LimitReached, OlderCopy, RunIsOrdered, RunStopped,
+                                 TicketRefused, Unsettled, canonical, effect_key, intent_key)
 from call4agents.rules import RuleRefused, Rules, gate_for
 from call4agents.replay import ReplayMismatch, ReplayMissing, diff, recorded  # noqa: F401
 from call4agents.proof import prove  # noqa: F401  (module named proof: a 'prove' module would be hidden)
@@ -35,9 +35,9 @@ from call4agents.proof import prove  # noqa: F401  (module named proof: a 'prove
 __all__ = ["init", "run", "effect", "approve", "deny", "current_ledger", "idempotency_key", "idempotency_headers", "attempt", "recorded", "diff", "prove",
            "undo", "UndoFailed", "ReplayMismatch", "ReplayMissing", "ApprovalRequired", "EffectInDoubt", "Ledger",
            "pause", "decide", "TicketRefused", "KeyConflict", "UNKNOWN", "Limit", "LimitReached",
-           "Rules", "RuleRefused", "OrderRefused", "RunIsOrdered", "stop", "reopen", "RunStopped",
+           "Rules", "RuleRefused", "OrderRefused", "RunIsOrdered", "stop", "reopen", "RunStopped", "OlderCopy", "trust", "distrust",
            "request", "RequestMissing"]
-__version__ = "0.11.0"
+__version__ = "0.13.0"
 
 _LEDGER: Optional[Ledger] = None
 _RUN: contextvars.ContextVar[Optional[str]] = contextvars.ContextVar("c4a_run", default=None)
@@ -201,21 +201,26 @@ def _same_args(a: Any, b: Any) -> bool:
 
 def init(path: str = ".c4a/ledger.sqlite", secret: Optional[bytes] = None,
          replay_from: Optional[str] = None, old_secrets: Optional[list] = None,
-         allow_network_drive: bool = False) -> Ledger:
+         allow_network_drive: bool = False, witness: Optional[str] = None) -> Ledger:
     """Open (or create) the run record and the approval secret. Call it once, before any action.
 
     path: a SQLite file (default .c4a/ledger.sqlite; the secret goes next to it in .c4a/secret).
     secret: the approval secret as bytes; pass it when several processes or machines share one record.
     replay_from: a recorded run record. Model calls and effects then come from it (offline).
     old_secrets: secrets you rotated away from; approvals they signed still count (C4A_OLD_SECRETS works too).
+    witness (experimental): a small file OUTSIDE the record's folder that remembers the last row. If an older copy of
+    the record is put back, init() raises OlderCopy instead of running finished actions again. SQLite records only.
     path "postgresql://...": one run record shared by several machines (needs call4agents[postgres] and the
     same secret on every machine)."""
     global _LEDGER
     if str(path).startswith(("postgresql://", "postgres://")):
+        if witness is not None:
+            raise ValueError("witness= works with a SQLite run record only")
         from call4agents.stores.postgres import PostgresLedger
         _LEDGER = PostgresLedger(path, secret, old_secrets=old_secrets)
     else:
-        _LEDGER = Ledger(path, secret, old_secrets=old_secrets, allow_network_drive=allow_network_drive)
+        _LEDGER = Ledger(path, secret, old_secrets=old_secrets, allow_network_drive=allow_network_drive,
+                         witness=witness)
     _replay.set_source(replay_from)
     return _LEDGER
 
@@ -295,6 +300,29 @@ def deny(tool: Any, *, by: str = "", **args: Any) -> str:
     Always allowed, also in a stopped run. by=: who said no (recorded, not signed), as for approve()."""
     name, args = _tool_and_args(tool, args)
     return current_ledger().record_denial(current_run(), name, args, by=_by(by))
+
+
+def _list_row(kind: str, values: str, value: str, as_kind: str, by: str) -> int:
+    from call4agents.rules import list_key, same_value
+    if not isinstance(values, str) or not values:
+        raise ValueError("give the name of the list")
+    same = same_value(as_kind, value)
+    return current_ledger().change_list(kind, list_key(values, as_kind, same), {
+        "list": values, "kind": as_kind, "value": same, "by": _by(by)})
+
+
+def trust(values: str, value: str, *, kind: str = "exact", by: str = "") -> int:
+    """Experimental. A PERSON puts a value (a bank account, an email address) on a list that an ask_new rule reads:
+    calls with it no longer need a "yes" because of that rule. Refused inside c4a.run(): a tool the agent calls must not
+    be able to add the value it is about to use. kind: as in the rule ("exact", "iban" or "email"). See call4agents/rules.py."""
+    if _RUN.get() is not None:
+        raise RuntimeError("c4a.trust() is for a person, outside any run: inside c4a.run() the agent could add a value itself")
+    return _list_row("value_trusted", values, value, kind, by)
+
+
+def distrust(values: str, value: str, *, kind: str = "exact", by: str = "") -> int:
+    """Experimental. Take a value off a list: the next call with it needs a "yes" again. Allowed everywhere."""
+    return _list_row("value_removed", values, value, kind, by)
 
 
 def _by(by: Any) -> str:
@@ -439,7 +467,7 @@ def effect(fn: Optional[Callable] = None, *, approval: bool = False, name: Optio
       ApprovalRequired (nothing runs twice).
     - Explicit key: pass c4a_key="..." at call time, or key=lambda **args: ... here.
       A deliberate second identical action uses a new key. Default: same run + tool + arguments.
-      Known limit (0.11.0, fix planned for a later release): the default key uses the exact values, so 1, 1.0
+      Known limit (0.13.0, fix planned for a later release): the default key uses the exact values, so 1, 1.0
       and "1" are three different calls and the body runs for each. A caller key (c4a_key= or
       key=) compares numbers by value. Give one if callers may send a number in another form.
     - Callers racing on the same effect: exactly one runs it; the others wait up to `wait`
@@ -602,7 +630,7 @@ def effect(fn: Optional[Callable] = None, *, approval: bool = False, name: Optio
                                        f"final outcome yet; nothing ran for {tool}{canonical(call_args)}. Resolve "
                                        "the earlier action, then try again", tool, call_args, earlier.key) from None
 
-            def needs_yes() -> ApprovalRequired:
+            def needs_yes(new: str = "") -> ApprovalRequired:
                 refuse_conflict(lg, run_id, call_args, explicit)
                 spent = lg.latest("effect_approved", k)
                 if (spent is not None and lg.latest("tool_done", k) is None and spent["payload"]["approval"]
@@ -615,7 +643,8 @@ def effect(fn: Optional[Callable] = None, *, approval: bool = False, name: Optio
                                             "of the version it started under can retry it; or start it as a new "
                                             "action (another run id or c4a_key=)")
                 gone = lg.expired_approvals(run_id, tool, call_args, version)
-                return ApprovalRequired(tool, call_args, "the yes for it expired; approve it again" if gone else "")
+                return ApprovalRequired(tool, call_args, "; ".join(x for x in (
+                    new, "the yes for it expired; approve it again" if gone else "") if x))
 
             def claim_any(attempt: int, payload: Any) -> bool:
                 if gate is not None:
@@ -635,6 +664,7 @@ def effect(fn: Optional[Callable] = None, *, approval: bool = False, name: Optio
                 # The rules are read here, for a NEW attempt only: a finished action was replayed above.
                 try:
                     decision = gate.decide(tool, call_args)
+                    known = gate.must_know(tool, call_args)
                 except RuleRefused as refused:
                     lg.append(run_id, "rule_refused", k, {"tool": tool, "args": call_args, "rule": refused.rule,
                                                           "why": refused.why, **gate.stamp()})
@@ -643,12 +673,21 @@ def effect(fn: Optional[Callable] = None, *, approval: bool = False, name: Optio
                 held = [spec] if spec is not None else []
                 if per_run is not None:
                     held.append((per_run_name(run_id), per_run, 1.0, None))
+                new: list = []
                 try:
+                    if known and not approval and decision != "ask":
+                        admitted = lg.claim_known(run_id, k, intent_key(k, attempt), payload, [key for key, _ in known],
+                                                  held, **order)
+                        if admitted is not None:
+                            return admitted
+                        payload["rules"]["decision"] = decision = "ask"       # a value nobody added: a yes is needed
+                        missing = lg.unknown_values([key for key, _ in known])
+                        new = [say for key, say in known if key in missing]
                     if approval or decision == "ask":
                         admitted = lg.claim_approved(run_id, tool, call_args, k, intent_key(k, attempt), payload,
                                                      limit=held or None, **bound_version, **order)
                         if admitted is None:    # no live yes for exactly this call
-                            raise needs_yes()
+                            raise needs_yes("; ".join(new))
                         return admitted
                     if held:
                         return lg.claim_limited(run_id, k, intent_key(k, attempt), payload, held, **order)

@@ -57,7 +57,7 @@ MUTATIONS = [
     ("HK it allows by itself", HOOK, '== "deny" else "ask"', '== "deny" else "allow"', "tests.test_hook"),
     ("HK the command is stored", HOOK, 'out.append((hashlib.sha256(raw.encode()).hexdigest(), label))', 'out.append((raw, label))', "tests.test_hook"),
     ("HK the same call counts as a repeat", HOOK, 'row[3] and row[3] == event.get("tool_use_id")', "False", "tests.test_hook"),
-    # --- documented limits of 0.11.0 (tests/test_known_limits.py)
+    # --- documented limits of 0.13.0 (tests/test_known_limits.py)
     ("control (no-op)", LEDGER, "void = max(denied, self._cutoff_in(conn, run_id))", "void = max(denied, self._cutoff_in(conn, run_id))", "tests.test_known_limits"),
     ("KL a no is ignored", LEDGER, 'denied = max(self._matching_in(conn, run_id, tool, args, "denial"), default=0)', "denied = 0", "tests.test_known_limits"),
     ("KL a stop does not refuse a retry", LEDGER, 'return RunStopped(run_id, "a new action", stop)', "return None", "tests.test_known_limits"),
@@ -248,8 +248,8 @@ MUTATIONS = [
      "if True:", "tests.test_c4a_kit"),
     ("K43 the plain claim ignores the stop", LEDGER, "                    if blocked is None:\n                        blocked = self._stop_refusal_in(conn, run_id, effect, key)\n",
      "", "tests.test_c4a_kit"),
-    ("K43 the limited claim ignores the stop", LEDGER, "                if blocked is None:\n                    blocked = self._stop_refusal_in(conn, run_id, effect, key)\n                if blocked is None:\n                    self._reserve_in(",
-     "                if blocked is None:\n                    self._reserve_in(", "tests.test_c4a_kit"),
+    ("K43 the limited claim ignores the stop", LEDGER, "                if blocked is None:\n                    blocked = self._stop_refusal_in(conn, run_id, effect, key)\n                if blocked is None and known and (",
+     "                if blocked is None and known and (", "tests.test_c4a_kit"),
     ("K43 the approved claim ignores the stop", LEDGER, "if stopped is not None:      # K43", "if False:      # K43",
      "tests.test_c4a_kit"),
     ("K43 a yes from before the stop counts", LEDGER, "void = max(denied, self._cutoff_in(conn, run_id))", "void = denied",
@@ -321,7 +321,7 @@ MUTATIONS = [
     ("P7 late result not flagged", INIT, "            if given_up:", "            if False:", "tests.test_c4a_production"),
     ("P8 not-done keeps it in doubt", "call4agents/ops.py", '{"attempt": max(a["attempts"]), **stamp}', '{"attempt": 0, **stamp}', "tests.test_c4a_production"),
     ("P9 ops create a missing record", "call4agents/ops.py", "    if not Path(path).is_file():", "    if False:", "tests.test_c4a_production"),
-    ("P10 archive moves runs in doubt", "call4agents/ops.py", "if t < cutoff and r not in open_runs]", "if t < cutoff]", "tests.test_c4a_production"),
+    ("P10 archive moves runs in doubt", "call4agents/ops.py", "if t < cutoff and r not in open_runs and r != lg.LISTS]", "if t < cutoff and r != lg.LISTS]", "tests.test_c4a_production"),
     ("P11 unrecordable result not marked", INIT, '"error": "result could not be recorded"})', '"error": "x"})', "tests.test_c4a_production"),
     ("P12 one connection shared by threads", LEDGER, "self._local = threading.local()", "self._local = self", "tests.test_c4a_production"),
     ("P19 a busy new record is called unusable", LEDGER, "if not any(w in str(exc) for w in (\"locked\", \"busy\")) or time.monotonic() > deadline:",
@@ -372,7 +372,7 @@ MUTATIONS = [
      "        if False:" + chr(10) + "            raise LedgerError(\"a shared run record", "tests.test_shared_record"),
     ("S10 commands create a missing shared record", "call4agents/ops.py", "secret=_NO_SIGNING, create=False)",
      "secret=_NO_SIGNING, create=True)", "tests.test_shared_record"),
-    ("S11 archive moves runs in doubt (shared)", "call4agents/ops.py", "if t < cutoff and r not in open_runs]", "if t < cutoff]",
+    ("S11 archive moves runs in doubt (shared)", "call4agents/ops.py", "if t < cutoff and r not in open_runs and r != lg.LISTS]", "if t < cutoff and r != lg.LISTS]",
      "tests.test_shared_record"),
     # --- T: approval tickets (experimental)
     ("control (no-op)", LEDGER, "approval tickets (experimental)", "approval tickets (experimental)", "tests.test_tickets"),
@@ -504,7 +504,7 @@ MUTATIONS = [
      + "                self._insert(conn, run_id, \"tool_intent\", key, payload)" + chr(10),
      "tests.test_c4a_kit"),
     # --- K28: rules checked against the bound arguments before a new attempt is admitted
-    ("control (no-op)", RULES, "KINDS = (", "KINDS = (", "tests.test_c4a_kit"),
+    ("control (no-op)", RULES, 'KINDS = ("max"', 'KINDS = ("max"', "tests.test_c4a_kit"),
     ("K28 max is not enforced", RULES, 'raise RuleRefused(tool, args, f"max.{param}", f"{param}={args[param]} is over {bound}")',
      "pass", "tests.test_c4a_kit"),
     ("K28 a missing amount passes max", RULES, 'raise RuleRefused(tool, args, f"max.{param}", f"{param} is missing or not a number")',
@@ -674,6 +674,23 @@ MUTATIONS = [
      "tests.test_formal_trace"),
     ("TR reconcile's result ignored", INIT, "                if found is not None:", "                if False:",
      "tests.test_formal_trace"),
+    # --- a recipient nobody added (tests/test_ask_new.py)
+    ("control (no-op)", RULES, 'KINDS = ("max"', 'KINDS = ("max"', "tests.test_ask_new"),
+    ("AN a new value passes", LEDGER, "not all(self._known_in(conn, k) for k in known)", "False", "tests.test_ask_new"),
+    ("AN a yes is not enough", INIT, 'decision = "ask"       # a value nobody added', 'decision = "deny"      # a value nobody added', "tests.test_ask_new"),
+    ("AN the signature is not checked", LEDGER, "return after < added[\"seq\"] and any(", "return after < added[\"seq\"] or any(", "tests.test_ask_new"),
+    ("AN a removal is ignored", LEDGER, 'mac, after = str((added["payload"] or {}).get("mac")), gone["seq"] if gone else 0', 'mac, after = str((added["payload"] or {}).get("mac")), added["payload"]["after"]', "tests.test_ask_new"),
+    ("AN an old signed row counts again", LEDGER, 'f"c4a-list-1\\x00{kind}\\x00{key}\\x00{after}"', 'f"c4a-list-1\\x00{kind}\\x00{key}"', "tests.test_ask_new"),
+    ("AN a no is forgotten", LEDGER, 'or self._matching_in(conn, run_id, payload["tool"], payload["args"], "denial")', "or False", "tests.test_ask_new"),
+    ("AN the agent can add a value", INIT, "    if _RUN.get() is not None:" + chr(10) + '        raise RuntimeError("c4a.trust()', "    if False:" + chr(10) + '        raise RuntimeError("c4a.trust()', "tests.test_ask_new"),
+    ("AN a wrong check number passes", RULES, "% 97 != 1", "% 97 == 99", "tests.test_ask_new"),
+    ("AN IBAN case matters", RULES, 'v = v.upper() if v.isascii() else ""', 'v = v if v.isascii() else ""', "tests.test_ask_new"),
+    ("AN email case matters", RULES, "        return v.lower()" + chr(10), "        return v" + chr(10), "tests.test_ask_new"),
+    ("AN an address in another alphabet passes the check", RULES, "if not v.isascii() or not re.fullmatch", "if not re.fullmatch", "tests.test_ask_new"),
+    ("AN only the first element of a list is read", RULES, "            for v in values:" + chr(10) + "                try:", "            for v in values[:1]:" + chr(10) + "                try:", "tests.test_ask_new"),
+    ("AN an empty list passes", RULES, "            if not values:" + chr(10), "            if False:" + chr(10), "tests.test_ask_new"),
+    ("AN archive moves the lists", "call4agents/ops.py", " and r != lg.LISTS]", "]", "tests.test_ask_new"),
+    ("AN the kind is not part of the list", RULES, "canonical([name, kind, value])", "canonical([name, value])", "tests.test_ask_new"),
     # --- a payment that arrives late (tests/test_settles.py)
     ("control (no-op)", INIT, "early = may_still_arrive(attempt)", "early = may_still_arrive(attempt)", "tests.test_settles"),
     ("SE the window is ignored", INIT, "                if early:", "                if False:", "tests.test_settles"),
@@ -857,7 +874,7 @@ def copy_tree(dst: Path) -> None:
               "test_formal_trace.py", "test_story.py", "test_multi_step.py", "test_action.py",
               "test_lease_pause.py", "test_mcp_approval.py", "test_queued_runs.py", "test_known_limits.py",
               "test_stalled_worker.py", "test_repeat_after_error.py", "test_step_retry.py",
-              "test_exact_option.py", "test_one_request.py", "test_settles.py",
+              "test_exact_option.py", "test_one_request.py", "test_settles.py", "test_ask_new.py",
               "test_hook.py"):
         shutil.copy(ROOT / "tests" / f, dst / "tests" / f)
     for f in ("action.yml", "pyproject.toml"):            # tests.test_action reads both

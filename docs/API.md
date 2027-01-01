@@ -10,7 +10,7 @@ Covered by the 1.0 promise (see PLAN_1_0.md).
 ### `init`
 
 ```python
-init(path: str = '.c4a/ledger.sqlite', secret: Optional[bytes] = None, replay_from: Optional[str] = None, old_secrets: Optional[list] = None, allow_network_drive: bool = False) -> call4agents.ledger.Ledger
+init(path: str = '.c4a/ledger.sqlite', secret: Optional[bytes] = None, replay_from: Optional[str] = None, old_secrets: Optional[list] = None, allow_network_drive: bool = False, witness: Optional[str] = None) -> call4agents.ledger.Ledger
 ```
 
 Open (or create) the run record and the approval secret. Call it once, before any action.
@@ -19,6 +19,8 @@ path: a SQLite file (default .c4a/ledger.sqlite; the secret goes next to it in .
 secret: the approval secret as bytes; pass it when several processes or machines share one record.
 replay_from: a recorded run record. Model calls and effects then come from it (offline).
 old_secrets: secrets you rotated away from; approvals they signed still count (C4A_OLD_SECRETS works too).
+witness (experimental): a small file OUTSIDE the record's folder that remembers the last row. If an older copy of
+the record is put back, init() raises OlderCopy instead of running finished actions again. SQLite records only.
 path "postgresql://...": one run record shared by several machines (needs call4agents[postgres] and the
 same secret on every machine).
 
@@ -73,7 +75,7 @@ Mark a function that changes the outside world.
   ApprovalRequired (nothing runs twice).
 - Explicit key: pass c4a_key="..." at call time, or key=lambda **args: ... here.
   A deliberate second identical action uses a new key. Default: same run + tool + arguments.
-  Known limit (0.11.0, fix planned for a later release): the default key uses the exact values, so 1, 1.0
+  Known limit (0.13.0, fix planned for a later release): the default key uses the exact values, so 1, 1.0
   and "1" are three different calls and the body runs for each. A caller key (c4a_key= or
   key=) compares numbers by value. Give one if callers may send a number in another form.
 - Callers racing on the same effect: exactly one runs it; the others wait up to `wait`
@@ -367,6 +369,33 @@ The run was stopped (c4a.stop) and not reopened: nothing new may start in it. No
 recorded. A finished action still returns its recorded result; an action in doubt can still be resolved.
 To go on in the same run, c4a.reopen(run_id); every "yes" given before the stop stays void.
 
+### `OlderCopy`
+
+```python
+class OlderCopy
+```
+
+The run record is behind its witness file: an older copy was put back (a backup, a snapshot) or it was deleted.
+Nothing ran. Put the newest copy back, or check what happened since and then delete the witness file.
+
+### `trust`
+
+```python
+trust(values: str, value: str, *, kind: str = 'exact', by: str = '') -> int
+```
+
+Experimental. A PERSON puts a value (a bank account, an email address) on a list that an ask_new rule reads:
+calls with it no longer need a "yes" because of that rule. Refused inside c4a.run(): a tool the agent calls must not
+be able to add the value it is about to use. kind: as in the rule ("exact", "iban" or "email"). See call4agents/rules.py.
+
+### `distrust`
+
+```python
+distrust(values: str, value: str, *, kind: str = 'exact', by: str = '') -> int
+```
+
+Experimental. Take a value off a list: the next call with it needs a "yes" again. Allowed everywhere.
+
 ### `request`
 
 ```python
@@ -457,7 +486,7 @@ class ReplayMissing
 ### `Ledger`
 
 ```python
-class Ledger(path: str = '.c4a/ledger.sqlite', secret: Optional[bytes] = None, old_secrets: Optional[List[bytes]] = None, allow_network_drive: bool = False) -> None
+class Ledger(path: str = '.c4a/ledger.sqlite', secret: Optional[bytes] = None, old_secrets: Optional[List[bytes]] = None, allow_network_drive: bool = False, witness: Optional[str] = None) -> None
 ```
 
 (no docstring)

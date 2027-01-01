@@ -220,12 +220,78 @@ def _on_network_drive(path: Path, mounts: Optional[str] = None) -> bool:
     return best[1] in NETWORK_FS
 
 
+class OlderCopy(LedgerError):
+    """The run record is behind its witness file: an older copy was put back (a backup, a snapshot) or it was deleted.
+    Nothing ran. Put the newest copy back, or check what happened since and then delete the witness file."""
+
+
+class _RecordConnection(sqlite3.Connection):
+    """Tells the witness file about new rows right after their commit, so before any action runs."""
+    c4a_witness: Any = None
+    c4a_top: Optional[Tuple[int, str]] = None
+
+    def __exit__(self, *exc: Any) -> Any:
+        top, self.c4a_top = self.c4a_top, None       # first: if the commit fails, no later commit may report this row
+        out = super().__exit__(*exc)
+        if top is not None and exc[0] is None:
+            self.c4a_witness.advance(*top)
+        return out
+
+
+class _Witness:
+    """The highest committed row number of ONE record, kept in a small SQLite file outside the record's folder.
+    It is written after the record's commit and before the action runs. A crash between the two leaves the witness
+    behind the record, which is allowed; a record behind its witness is an older copy."""
+
+    def __init__(self, path: Any, record: Path) -> None:
+        self.path = Path(path)
+        folder = record.resolve().parent
+        if folder == self.path.resolve().parent or folder in self.path.resolve().parents:
+            raise LedgerError(f"the witness file {self.path} is in the folder of the run record: a backup that puts the "
+                              "folder back would put both back. Give a path that the backup does not touch.")
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self._run(lambda c: c.execute("CREATE TABLE IF NOT EXISTS witness (one INTEGER PRIMARY KEY CHECK (one = 1), "
+                                      "row INTEGER NOT NULL, mark TEXT NOT NULL)"))
+
+    def _run(self, fn: Any, patience: float = 30.0) -> Any:
+        deadline = time.monotonic() + patience
+        while True:
+            try:
+                conn = sqlite3.connect(self.path, timeout=30)
+                try:
+                    conn.execute("PRAGMA synchronous=FULL")
+                    with conn:
+                        return fn(conn)
+                finally:
+                    conn.close()
+            except sqlite3.Error as exc:
+                # never an sqlite3 error to the caller: the record would take it for its own and write the row again
+                if time.monotonic() > deadline or not any(w in str(exc) for w in ("locked", "busy")):
+                    raise LedgerError(f"the witness file {self.path} cannot be used ({exc}). No action was started "
+                                      "by this call.") from exc
+                time.sleep(0.02)
+
+    def read(self) -> Optional[Tuple[int, str]]:
+        return self._run(lambda c: c.execute("SELECT row, mark FROM witness").fetchone())
+
+    def advance(self, row: int, mark: str) -> None:
+        self._run(lambda c: c.execute("INSERT INTO witness (one, row, mark) VALUES (1, ?, ?) ON CONFLICT (one) DO "
+                                      "UPDATE SET row = excluded.row, mark = excluded.mark WHERE excluded.row > row",
+                                      (row, mark)))
+
+
+def _mark(seq: int, run_id: str, kind: str, key: str, t: float) -> str:
+    return hashlib.sha256(f"{seq}\x00{run_id}\x00{kind}\x00{key}\x00{t!r}".encode("utf-8", "replace")).hexdigest()
+
+
 class Ledger:
     _DUPLICATE: Any = sqlite3.IntegrityError     # what the store raises when a UNIQUE index refuses a row
 
     def __init__(self, path: str = ".c4a/ledger.sqlite", secret: Optional[bytes] = None,
-                 old_secrets: Optional[List[bytes]] = None, allow_network_drive: bool = False) -> None:
+                 old_secrets: Optional[List[bytes]] = None, allow_network_drive: bool = False,
+                 witness: Optional[str] = None) -> None:
         self.path = Path(path)
+        self._witness: Optional[_Witness] = None
         if not allow_network_drive and _on_network_drive(self.path.parent):
             raise LedgerError(f"{self.path} is on a network drive: SQLite locking is not reliable there, so "
                               "once-only cannot be guaranteed. Put the run record on a local disk "
@@ -247,6 +313,8 @@ class Ledger:
         except (sqlite3.DatabaseError, ValueError) as exc:   # ValueError: damaged text (format version, PF1)
             raise LedgerError(f"{self.path} is not a usable Call4Agents run record ({exc}). "
                               "Point c4a.init() at a new file or at an existing run record.") from exc
+        if witness is not None:
+            self._attach_witness(_Witness(witness, self.path))
         self.secret = secret or self._load_secret()
         if not self.secret:
             raise LedgerError("the approval secret is empty; pass at least 16 random bytes (or let the kit create one)")
@@ -262,6 +330,30 @@ class Ledger:
                           stacklevel=3)
         env_old = os.environ.get("C4A_OLD_SECRETS", "")
         self.old_secrets = list(old_secrets or []) + [x.encode() for x in env_old.split(",") if x]
+
+    def _attach_witness(self, witness: _Witness) -> None:
+        """Refuse an older copy, then bring the witness to the record's last row (also rows written without it)."""
+        seen = witness.read()            # before the record: rows added in between only move the record further ahead
+        with self._conn() as conn:
+            conn.execute("BEGIN")        # one view for all three reads: another process may write in between
+            r = conn.execute("SELECT seq FROM sqlite_sequence WHERE name = 'entries'").fetchone()   # archive keeps it
+            top = r[0] if r else 0
+            row = None if seen is None else conn.execute(
+                "SELECT seq, run_id, kind, key, t FROM entries WHERE seq = ?", (seen[0],)).fetchone()
+            last = conn.execute("SELECT seq, run_id, kind, key, t FROM entries ORDER BY seq DESC LIMIT 1").fetchone()
+        if seen is not None and top < seen[0]:
+            raise OlderCopy(f"{self.path} ends at row {top}, but its witness {witness.path} has seen row {seen[0]}: an "
+                            "older copy was put back, or the record was deleted. Actions after that row may have "
+                            "happened and yeses may have been withdrawn. Put the newest copy back; or check what "
+                            "happened since, then delete the witness file to accept this record.")
+        if seen is not None and row is not None and _mark(*row) != seen[1]:
+            raise OlderCopy(f"row {seen[0]} of {self.path} is not the row its witness {witness.path} has seen: an older "
+                            "copy was put back and used, or this is another record. Check what happened since, then "
+                            "delete the witness file to accept this record.")
+        if last is not None:
+            witness.advance(top, _mark(*last) if last[0] == top else "")
+        self._witness = witness
+        conn.c4a_witness = witness       # this thread's connection was opened before the witness was attached
 
     _RECORDS = "secret.records"        # next to `secret`: the file names of the records it was used with (#40)
 
@@ -361,7 +453,8 @@ class Ledger:
         return conn
 
     def _open(self) -> sqlite3.Connection:
-        conn = sqlite3.connect(self.path, timeout=30)
+        conn = sqlite3.connect(self.path, timeout=30, factory=_RecordConnection)
+        conn.c4a_witness = self._witness
         try:
             # Switching the mode needs a lock that SQLite's busy timeout does not wait for: only switch when needed.
             if str(conn.execute("PRAGMA journal_mode").fetchone()[0]).lower() != "wal":
@@ -422,8 +515,16 @@ class Ledger:
         return self._when_free(once)
 
     def _insert(self, conn: Any, run_id: str, kind: str, key: str, payload: Any = None) -> int:
+        t = time.time()
         cur = conn.execute("INSERT INTO entries (run_id, kind, key, payload, t) VALUES (?, ?, ?, ?, ?)",
-                           (run_id, kind, key, None if payload is None else canonical(payload), time.time()))
+                           (run_id, kind, key, None if payload is None else canonical(payload), t))
+        # A finished result is not reported: a copy without it still holds the start, so the action stays in doubt.
+        if self._witness is not None and kind != "tool_done":
+            seen = self._witness.read()
+            if seen is not None and cur.lastrowid <= seen[0]:      # raised before the commit: nothing is written
+                raise OlderCopy(f"{self.path} would write row {cur.lastrowid}, but its witness has seen row {seen[0]}: "
+                                "an older copy was put back while this program was running. Nothing ran.")
+            conn.c4a_top = (cur.lastrowid, _mark(cur.lastrowid, run_id, kind, key, t))
         return cur.lastrowid
 
     def claim(self, run_id: str, key: str, payload: Any = None, ordered: Optional[bool] = None) -> bool:
@@ -631,10 +732,51 @@ class Ledger:
             raise LimitReached(name, used, cost, maximum)
         self._insert(conn, run_id, "limit_reserved", name, {"effect": effect, "cost": cost})
 
+    # ------------------------------------------------------------ lists of known values (ask_new, experimental)
+    LISTS = "c4a.lists"                 # the run id of every list row; archive() never moves it
+
+    def _list_mac(self, key: str, kind: str, after: int, secret: Optional[bytes] = None) -> str:
+        return hmac.new(secret or self.secret, f"c4a-list-1\x00{kind}\x00{key}\x00{after}".encode(), hashlib.sha256).hexdigest()
+
+    def change_list(self, kind: str, key: str, payload: Dict[str, Any]) -> int:
+        """kind: value_trusted or value_removed. Signed with the record's secret, like a yes, together with the row
+        number of the last removal: an old signed row copied back in after a removal does not count (AN18)."""
+        def once() -> int:
+            with self._lock, self._conn() as conn:
+                gone = self._latest_in(conn, "value_removed", key)
+                after = gone["seq"] if gone else 0
+                return self._insert(conn, self.LISTS, kind, key, dict(payload, after=after, mac=self._list_mac(key, kind, after)))
+        return self._when_free(once)
+
+    def _known_in(self, conn: Any, key: str) -> bool:
+        """Did a person add this value, with no removal after it? A removal counts without a valid signature."""
+        added = self._latest_in(conn, "value_trusted", key)
+        if added is None:
+            return False
+        gone = self._latest_in(conn, "value_removed", key)
+        mac, after = str((added["payload"] or {}).get("mac")), gone["seq"] if gone else 0
+        return after < added["seq"] and any(
+            hmac.compare_digest(mac, self._list_mac(key, "value_trusted", after, s)) for s in [self.secret, *self.old_secrets])
+
+    def unknown_values(self, keys: List[str]) -> List[str]:
+        with self._conn() as conn:
+            return [k for k in keys if not self._known_in(conn, k)]
+
+    def claim_known(self, run_id: str, effect: str, key: str, payload: Any, known: List[str],
+                    limit: Any, ordered: Optional[bool] = None) -> Optional[bool]:
+        """claim_limited(), but None (nothing written) when a value in `known` is on no list, or when a person said no
+        to exactly this call: then only a yes for the exact call can admit it. Read in the admission transaction: a
+        removal is never overtaken by a payment."""
+        return self._claim_limited(run_id, effect, key, payload, limit, ordered, known)
+
     def claim_limited(self, run_id: str, effect: str, key: str, payload: Any,
                       limit: Any, ordered: Optional[bool] = None) -> bool:
         """One transaction for the limit check, the reservation and the intent. True owns it, False already
         claimed; LimitReached when it would go over (nothing written). ordered: see claim()."""
+        return bool(self._claim_limited(run_id, effect, key, payload, limit, ordered, []))
+
+    def _claim_limited(self, run_id: str, effect: str, key: str, payload: Any, limit: Any,
+                       ordered: Optional[bool], known: List[str]) -> Optional[bool]:
         blocked = None
         try:
             # the same lock as claim_approved: two workers can never both take the last unit
@@ -649,6 +791,10 @@ class Ledger:
                     blocked = self._unsettled_new_in(conn, run_id, effect)
                 if blocked is None:
                     blocked = self._stop_refusal_in(conn, run_id, effect, key)
+                if blocked is None and known and (
+                        not all(self._known_in(conn, k) for k in known)
+                        or self._matching_in(conn, run_id, payload["tool"], payload["args"], "denial")):
+                    return None
                 if blocked is None:
                     self._reserve_in(conn, run_id, effect, limit)
                     self._insert(conn, run_id, "tool_intent", key, payload=payload)   # same transaction as the reservation
