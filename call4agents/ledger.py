@@ -732,10 +732,51 @@ class Ledger:
             raise LimitReached(name, used, cost, maximum)
         self._insert(conn, run_id, "limit_reserved", name, {"effect": effect, "cost": cost})
 
+    # ------------------------------------------------------------ lists of known values (ask_new, experimental)
+    LISTS = "c4a.lists"                 # the run id of every list row; archive() never moves it
+
+    def _list_mac(self, key: str, kind: str, after: int, secret: Optional[bytes] = None) -> str:
+        return hmac.new(secret or self.secret, f"c4a-list-1\x00{kind}\x00{key}\x00{after}".encode(), hashlib.sha256).hexdigest()
+
+    def change_list(self, kind: str, key: str, payload: Dict[str, Any]) -> int:
+        """kind: value_trusted or value_removed. Signed with the record's secret, like a yes, together with the row
+        number of the last removal: an old signed row copied back in after a removal does not count (AN18)."""
+        def once() -> int:
+            with self._lock, self._conn() as conn:
+                gone = self._latest_in(conn, "value_removed", key)
+                after = gone["seq"] if gone else 0
+                return self._insert(conn, self.LISTS, kind, key, dict(payload, after=after, mac=self._list_mac(key, kind, after)))
+        return self._when_free(once)
+
+    def _known_in(self, conn: Any, key: str) -> bool:
+        """Did a person add this value, with no removal after it? A removal counts without a valid signature."""
+        added = self._latest_in(conn, "value_trusted", key)
+        if added is None:
+            return False
+        gone = self._latest_in(conn, "value_removed", key)
+        mac, after = str((added["payload"] or {}).get("mac")), gone["seq"] if gone else 0
+        return after < added["seq"] and any(
+            hmac.compare_digest(mac, self._list_mac(key, "value_trusted", after, s)) for s in [self.secret, *self.old_secrets])
+
+    def unknown_values(self, keys: List[str]) -> List[str]:
+        with self._conn() as conn:
+            return [k for k in keys if not self._known_in(conn, k)]
+
+    def claim_known(self, run_id: str, effect: str, key: str, payload: Any, known: List[str],
+                    limit: Any, ordered: Optional[bool] = None) -> Optional[bool]:
+        """claim_limited(), but None (nothing written) when a value in `known` is on no list, or when a person said no
+        to exactly this call: then only a yes for the exact call can admit it. Read in the admission transaction: a
+        removal is never overtaken by a payment."""
+        return self._claim_limited(run_id, effect, key, payload, limit, ordered, known)
+
     def claim_limited(self, run_id: str, effect: str, key: str, payload: Any,
                       limit: Any, ordered: Optional[bool] = None) -> bool:
         """One transaction for the limit check, the reservation and the intent. True owns it, False already
         claimed; LimitReached when it would go over (nothing written). ordered: see claim()."""
+        return bool(self._claim_limited(run_id, effect, key, payload, limit, ordered, []))
+
+    def _claim_limited(self, run_id: str, effect: str, key: str, payload: Any, limit: Any,
+                       ordered: Optional[bool], known: List[str]) -> Optional[bool]:
         blocked = None
         try:
             # the same lock as claim_approved: two workers can never both take the last unit
@@ -750,6 +791,10 @@ class Ledger:
                     blocked = self._unsettled_new_in(conn, run_id, effect)
                 if blocked is None:
                     blocked = self._stop_refusal_in(conn, run_id, effect, key)
+                if blocked is None and known and (
+                        not all(self._known_in(conn, k) for k in known)
+                        or self._matching_in(conn, run_id, payload["tool"], payload["args"], "denial")):
+                    return None
                 if blocked is None:
                     self._reserve_in(conn, run_id, effect, limit)
                     self._insert(conn, run_id, "tool_intent", key, payload=payload)   # same transaction as the reservation

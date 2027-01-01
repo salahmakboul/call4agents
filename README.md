@@ -214,6 +214,10 @@ Rules worth knowing before you start:
   returns its result after the rules change. Policy engines such as Cedar or OPA can check tool arguments too:
   `rules=policy` takes a function `policy(tool, args)` that returns `"allow"`, `"ask"` or `"deny"`, so you can
   ask your engine from there. An error or any other answer refuses the call.
+- **Ask before a new recipient** (experimental): `{"ask_new": {"iban": {"list": "payees", "kind": "iban"}}}`.
+  A payment to an account no person put on the list `payees` needs a "yes" for that exact call. A person adds one with
+  `call4agents trust <record> payees <iban> --kind iban` or `c4a.trust(...)`, which is refused inside a run. A yes or a
+  finished payment adds nothing, so an agent cannot teach the list. Recipe: [docs/RECIPES.md](https://github.com/salahmakboul/call4agents/blob/main/docs/RECIPES.md).
 
 **LangGraph and LangChain.**
 - `from call4agents.adapters import langgraph as c4a_lg`.
@@ -305,7 +309,7 @@ added to it, never changed or deleted.
 | `call4agents quickstart` | the demo plus a crash and resume in each installed framework |
 | `call4agents incident` | three approval incidents, without and with the kit |
 | `call4agents crashtest <script> --test-accounts` | kills your agent at every step, restarts it, reports what ran twice or without approval (experimental) |
-| `call4agents canretry <path>` | finds calls to 48 known services and says if sending them again is safe, and which pass no key; runs nothing (experimental, [results](docs/CAN_I_RETRY.md)) |
+| `call4agents canretry <path>` | finds calls to 52 known services and says if sending them again is safe, and which pass no key; runs nothing (experimental, [results](docs/CAN_I_RETRY.md)) |
 | `call4agents scan <path>` | lists tools that send, pay, delete or write with no approval or once-only guard; runs nothing (experimental) |
 | `call4agents story <record> [--run id]` | what happened in a run, in plain words: each action done, uncertain, refused or waiting, and what to do next; read-only (experimental) |
 | `call4agents audit <record> <out.json> [--run id]` | a signed export: who approved what, when, for which arguments, and what ran (experimental) |
@@ -364,7 +368,7 @@ In GitHub Actions (experimental; it installs the published 0.7.3 by default). Pi
 
 ```yaml
 - uses: actions/checkout@v4
-- uses: salahmakboul/call4agents@v0.12.0
+- uses: salahmakboul/call4agents@v0.13.0
   with:
     script: agents/refund_agent.py
     test-accounts: "true"      # required: every action really runs, many times

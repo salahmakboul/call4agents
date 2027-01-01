@@ -8,6 +8,9 @@
     call4agents resolve <record> <key> done|not-done [note]
     call4agents archive <record> <archive> <days>      move finished runs older than N days
     call4agents verify  <record>                       integrity, format version, warnings
+    call4agents trust    <record> <list> <value> [--kind exact|iban|email] [--by name]   for an ask_new rule
+    call4agents distrust <record> <list> <value> [--kind exact|iban|email] [--by name]   (needs the record's secret)
+    call4agents trusted  <record> <list>               the values on a list now
 
 Every change is a NEW entry ("resolved by operator", with your note); nothing is edited in place,
 except `archive`, which moves whole finished runs to another file in one transaction.
@@ -148,7 +151,7 @@ def archive(path: str, dest: str, older_than_days: float) -> Dict[str, int]:
     open_runs |= {a["run_id"] for a in acts.values() if a["late"]}
     with lg._conn() as conn:
         newest = dict(conn.execute("SELECT run_id, MAX(t) FROM entries GROUP BY run_id").fetchall())
-    runs = [r for r, t in newest.items() if t < cutoff and r not in open_runs]
+    runs = [r for r, t in newest.items() if t < cutoff and r not in open_runs and r != lg.LISTS]
     moved = 0
     if runs and _is_pg(path):
         # Two databases, so two steps: copy into the archive file first, then delete from PostgreSQL.
@@ -179,6 +182,40 @@ def archive(path: str, dest: str, older_than_days: float) -> Dict[str, int]:
         finally:
             conn.execute("DETACH DATABASE arch")
     return {"runs_moved": len(runs), "rows_moved": moved, "runs_kept_open": len(open_runs)}
+
+
+def trusted(lg: Ledger, name: str) -> List[Dict[str, Any]]:
+    """The values on a list now: {value, kind, by, t}. Reads only; signatures are checked when an action is admitted."""
+    now: Dict[str, Dict[str, Any]] = {}
+    for e in lg.entries(lg.LISTS):
+        p = e["payload"] or {}
+        if e["kind"] == "value_trusted" and p.get("list") == name:
+            now[e["key"]] = {"value": p["value"], "kind": p["kind"], "by": p.get("by", ""), "t": e["t"]}
+        elif e["kind"] == "value_removed":
+            now.pop(e["key"], None)
+    return list(now.values())
+
+
+def _change_list(cmd: str, rest: List[str]) -> int:
+    from call4agents.audit import find_secret
+    from call4agents.rules import list_key, same_value
+    flags = {"--kind": "exact", "--by": ""}
+    for f in flags:
+        if f in rest:
+            i = rest.index(f)
+            flags[f] = rest[i + 1]
+            del rest[i:i + 2]
+    path, name, value = rest
+    try:
+        same = same_value(flags["--kind"], value)
+    except ValueError as exc:
+        raise LedgerError(f"{value!r}: {exc}") from None
+    lg = open_record(path)
+    lg.secret = find_secret(None if _is_pg(path) else path)
+    lg.change_list("value_trusted" if cmd == "trust" else "value_removed", list_key(name, flags["--kind"], same),
+                   {"list": name, "kind": flags["--kind"], "value": same, "by": flags["--by"]})
+    print(f"{same} is {'now on' if cmd == 'trust' else 'no longer on'} the list {name!r}")
+    return 0
 
 
 def _print_actions(rows: List[Dict[str, Any]]) -> None:
@@ -213,6 +250,12 @@ def main(argv: List[str]) -> int:
         if cmd == "resolve":
             a = resolve(open_record(rest[0]), rest[1], rest[2], " ".join(rest[3:]))
             _print_actions([a])
+            return 0
+        if cmd in ("trust", "distrust"):
+            return _change_list(cmd, rest)
+        if cmd == "trusted":
+            for row in trusted(open_record(rest[0]), rest[1]):
+                print(f"{row['value']}  ({row['kind']}" + (f", added by {row['by']})" if row["by"] else ")"))
             return 0
         if cmd == "archive":
             print(json.dumps(archive(rest[0], rest[1], float(rest[2]))))

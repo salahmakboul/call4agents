@@ -62,13 +62,16 @@ ADDRESSES = [(s, re.compile(p)) for s, p in [
     ("asana", r"app\.asana\.com/api/1\.0/tasks$"), ("clickup", r"api\.clickup\.com/api/v2/list/.*task$"),
     ("hubspot", r"api\.hubapi\.com/crm/v3/objects/contacts$"), ("onesignal", r"onesignal\.com/(?:api/v1/)?notifications"),
     ("monday", r"api\.monday\.com/v2"), ("nylas", r"api\.(?:us|eu)\.nylas\.com/v3/.*send$"), ("agentmail", r"api\.agentmail\.to/.*send$"),
+    ("modern-treasury", r"app\.moderntreasury\.com/api/(?:payment_orders|counterparties|expected_payments|ledger_transactions)$"),
+    ("lithic", r"(?:api|sandbox)\.lithic\.com/v1/(?:cards|financial_accounts)$"), ("loops", r"app\.loops\.so/api/v1/transactional$"),
+    ("knock", r"api\.knock\.app/v1/workflows/.*trigger$"),
 ]]
 TEST_FILE = re.compile(r"^(?:test_.*|.*_test|conftest)\.py$")
 KEY = re.compile(r"idempoten|request-id|retry-key|enforce_nonce|client_?token|transactionid", re.I)
 # A file without one of these words cannot hold a call from the two tables above, so it is not parsed.
 HINT = re.compile(r"stripe|square|resend|sendgrid|twilio|slack|chat_postMessage|messages|events|notion|boto3|github|gitlab|telegram|"
                   r"discord|airtable|postmark|trello|asana|paypal|mollie|brevo|telnyx|api\.line\.me|graph\.microsoft|zendesk|"
-                  r"clickup|hubapi|onesignal|monday\.com|nylas|agentmail")
+                  r"clickup|hubapi|onesignal|monday\.com|nylas|agentmail|moderntreasury|lithic|loops\.so|knock\.app")
 LABEL = {"key": "yes, with a key", "partly": "for some requests, with a key", "own_id": "only with an ID that your app chooses",
          "unclear": "unclear", "none": "nothing found in the documentation", "no": "no, the service has no key"}
 
