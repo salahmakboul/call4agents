@@ -1,6 +1,6 @@
 # Do the obvious fixes work, and how wide is the dangerous moment? (1 January 2027)
 
-The [plan](PLAN.md) was written before the runs. Three agent frameworks, a scripted model, a fake bank, one approval:
+The [plan](PREREGISTRATION.md) was written before the runs. Three agent frameworks, a scripted model, a fake bank, one approval:
 LangGraph 1.2.24 (`durability="sync"`), Pydantic AI 2.77.0 and OpenAI Agents SDK 0.26.0. 4,200 runs on GitHub's machines,
 all valid. `python count.py` prints every number below from the raw rows in `runs/`.
 

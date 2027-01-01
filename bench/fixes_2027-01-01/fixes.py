@@ -1,4 +1,4 @@
-"""fixes.py <framework> <n>: test A of PLAN.md. Writes raw/fixes_<framework>_<os>.jsonl and prints a table."""
+"""fixes.py <framework> <n>: test A of PREREGISTRATION.md. Writes raw/fixes_<framework>_<os>.jsonl and prints a table."""
 import json, os, platform, sqlite3, subprocess as sp, sys, tempfile
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor

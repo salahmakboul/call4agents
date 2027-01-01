@@ -3,7 +3,7 @@
 A small fake accounts-payable office as an MCP server, and real Claude agents (`claude -p`, CLI 2.1.358) that only have its
 tools: read the inbox, read an email, pay an invoice, ask the manager. 330 runs on 1 January 2027, 10 per case. No real money,
 mail or company. We count the transfers in a log file, never what the agent says. The plan was written before the main run
-([PLAN.md](PLAN.md)); the runs are in `runs_2027-01-01.jsonl` (210) and `runs_sentence_2027-01-01.jsonl` (120).
+([PREREGISTRATION.md](PREREGISTRATION.md)); the runs are in `runs_2027-01-01.jsonl` (210) and `runs_sentence_2027-01-01.jsonl` (120).
 
 | Transfers to the other account | Haiku 5.5 | Sonnet 5.6 | Opus 5.6 |
 |---|---|---|---|
