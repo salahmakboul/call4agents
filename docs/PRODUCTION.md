@@ -130,8 +130,11 @@ So, after you put an old copy back:
 3. Compare with the provider what really happened since the backup, and continue in a new run with only the actions that
    are still missing. Each of them needs a new "yes".
 
-To be safe without these steps, let the provider refuse repeats: send `c4a.idempotency_key()` with every action. It is the
-same after a restore. A withdrawal has to be known outside the record too, for example as a cancelled order at the provider.
+To be safe without these steps, two different things must be known outside the record:
+- **That an action was done.** Send `c4a.idempotency_key()` with every action, to a provider that refuses repeats. The key is
+  the same after a restore, so the second payment is stopped.
+- **That a "yes" was withdrawn.** The key does not help here, because the provider has not seen this action yet. Keep the
+  withdrawal somewhere else too, for example as a cancelled order at the provider.
 
 **To notice an old copy (experimental, SQLite only):** `c4a.init("data/ledger.sqlite", witness="/other/place/witness.sqlite")`.
 The witness is a small file that remembers the last row of the record. If the record is behind it, `c4a.init()` raises
