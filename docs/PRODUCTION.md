@@ -160,8 +160,8 @@ The witness is a small file that remembers the last row of the record. If the re
 
 ## Platforms
 
-The systems and Python versions tested on every change are listed at the top of the
-[README](../README.md#call4agents). They come from the continuous tests in `.github/workflows/tests.yml`. Anything not
+The systems and Python versions tested on every change are listed in
+[EVIDENCE.md](EVIDENCE.md#systems). They come from the continuous tests in `.github/workflows/tests.yml`. Anything not
 listed there is not tested.
 
 - **async (`asyncio`):** tested (async effects, concurrent calls in one event loop, the async LangGraph adapter).
