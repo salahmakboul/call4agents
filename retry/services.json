@@ -238,7 +238,7 @@
    "answer": "partly",
    "how": "Idempotency-Key header",
    "kept": "3 hours",
-   "note": "",
+   "note": "Only the developer platform at us1.platform.bird.com. MessageBird, SparkPost and the Engagement Platform have their own APIs.",
    "source": "https://bird.com/en-us/docs/guides/idempotency"
   },
   {
