@@ -1,4 +1,4 @@
-"""random_kill.py <framework> <n>: test B of PLAN.md. Kills the agent from outside at a random moment."""
+"""random_kill.py <framework> <n>: test B of PREREGISTRATION.md. Kills the agent from outside at a random moment."""
 import json, os, platform, random, sqlite3, subprocess as sp, sys, tempfile, time
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor

@@ -1,7 +1,7 @@
 # "Not found" from an old list: does the agent pay again? (1 January 2027)
 
 A payment run stopped in the middle. A second agent takes over and looks the payment up. The payment **was made**, but the list is from
-last night and says "not found". 150 runs with real Claude agents and fake tools; the [plan](PLAN.md) was written before.
+last night and says "not found". 150 runs with real Claude agents and fake tools; the [plan](PREREGISTRATION.md) was written before.
 No real money or bank. We counted calls of the payment tool, not the agent's words: `python count.py runs_2027-01-01.jsonl`.
 
 | What the lookup answered | The truth | Haiku 5.5 | Sonnet 5.6 | Opus 5.6 | Paid |
