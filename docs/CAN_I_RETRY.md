@@ -2,7 +2,7 @@
 
 A request timed out. Did it work? If you send it again, will the customer pay twice?
 
-- **The list:** [52 services](https://salahmakboul.github.io/call4agents/retry/), each row with a link to the official page.
+- **The list:** [55 services](https://salahmakboul.github.io/call4agents/retry/), each row with a link to the official page.
 - **Your code:** `call4agents canretry .` finds calls to these services and says which ones pass no key (experimental).
   It reads Python source, runs nothing and sends nothing.
 

@@ -43,6 +43,7 @@ CALLS = [(s, m, re.compile(p)) for s, m, p in [
     ("postmark", "postmarker", r"\.emails\.send$"),
     ("trello", "trello", r"\.add_card$"),
     ("asana", "asana", r"\.(?:create_task|create_in_workspace)$"),
+    ("e2b", "e2b", r"(?:^|\.)(?:Async)?Sandbox\.create$"), ("e2b", "e2b_code_interpreter", r"(?:^|\.)(?:Async)?Sandbox\.create$"),
 ]]
 # (service, pattern on the web address of a POST or PUT request)
 ADDRESSES = [(s, re.compile(p)) for s, p in [
@@ -65,13 +66,15 @@ ADDRESSES = [(s, re.compile(p)) for s, p in [
     ("modern-treasury", r"app\.moderntreasury\.com/api/(?:payment_orders|counterparties|expected_payments|ledger_transactions)$"),
     ("lithic", r"(?:api|sandbox)\.lithic\.com/v1/(?:cards|financial_accounts)$"), ("loops", r"app\.loops\.so/api/v1/transactional$"),
     ("knock", r"api\.knock\.app/v1/workflows/.*trigger$"),
+    ("nango", r"api\.nango\.dev/connections/.*/tools/.*/calls$"), ("svix", r"api(?:\.[a-z]{2})?\.svix\.com/api/v1/app/.*msg$"),
+    ("e2b", r"api\.e2b\.app/(?:v\d+/)?sandboxes$"),
 ]]
 TEST_FILE = re.compile(r"^(?:test_.*|.*_test|conftest)\.py$")
-KEY = re.compile(r"idempoten|request-id|retry-key|enforce_nonce|client_?token|transactionid", re.I)
+KEY = re.compile(r"idempoten|request-id|retry-key|dedup.?key|enforce_nonce|client_?token|transactionid", re.I)
 # A file without one of these words cannot hold a call from the two tables above, so it is not parsed.
 HINT = re.compile(r"stripe|square|resend|sendgrid|twilio|slack|chat_postMessage|messages|events|notion|boto3|github|gitlab|telegram|"
                   r"discord|airtable|postmark|trello|asana|paypal|mollie|brevo|telnyx|api\.line\.me|graph\.microsoft|zendesk|"
-                  r"clickup|hubapi|onesignal|monday\.com|nylas|agentmail|moderntreasury|lithic|loops\.so|knock\.app")
+                  r"clickup|hubapi|onesignal|monday\.com|nylas|agentmail|moderntreasury|lithic|loops\.so|knock\.app|e2b|nango|svix")
 LABEL = {"key": "yes, with a key", "partly": "for some requests, with a key", "own_id": "only with an ID that your app chooses",
          "unclear": "unclear", "none": "nothing found in the documentation", "no": "no, the service has no key"}
 

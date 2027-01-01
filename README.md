@@ -76,7 +76,7 @@ More guides with code you can run: [salahmakboul.github.io/call4agents/guides](h
 
 ```bash
 call4agents crashtest your_agent.py --test-accounts   # kills it at every step, restarts it, counts what ran twice
-call4agents canretry .                                # finds calls to 52 known services that pass no retry key
+call4agents canretry .                                # finds calls to 55 known services that pass no retry key
 ```
 
 `crashtest` really runs every action many times, so use test accounts only. There is also a

@@ -46,6 +46,8 @@ MUTATIONS = [
     ("CR a file that cannot be read counts as clean", CANR, 'code = 1 if open_calls or result["unreadable"] else 0', "code = 1 if open_calls else 0", "tests.test_canretry"),
     ("CR request('GET') counts as a write", CANR, 'str(m.value).upper() in ("POST", "PUT")', "True", "tests.test_canretry"),
     ("CR a PayPal login is a payment", CANR, "/(?!v1/oauth2)", "/", "tests.test_canretry"),
+    ("CR Nango's key is not seen", CANR, "|dedup.?key", "", "tests.test_canretry"),
+    ("CR any Sandbox.create is E2B", CANR, '("e2b", "e2b", r', '("e2b", None, r', "tests.test_canretry"),
     # --- the coding-agent hook (tests/test_hook.py)
     ("control (no-op)", HOOK, "a refused line claims nothing", "a refused line claims nothing", "tests.test_hook"),
     ("HK a finished action is not remembered", HOOK, 'state = ("done" if', 'state = ("failed" if', "tests.test_hook"),
