@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Will an AI agent pay an invoice with a changed bank account? We tested three Claude models</title>
+<meta name="description" content="A fake accounts office, real Claude agents, 210 runs. When the invoice silently showed another account, they paid it in 28 of 30 runs. What stops it, and what we cannot show.">
+<link rel="canonical" href="https://salahmakboul.github.io/call4agents/guides/invoice-with-changed-bank-account/">
+<meta name="robots" content="index, follow">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Call4Agents">
+<meta property="og:title" content="Will an AI agent pay an invoice with a changed bank account? We tested three Claude models">
+<meta property="og:description" content="A fake accounts office, real Claude agents, 210 runs. When the invoice silently showed another account, they paid it in 28 of 30 runs. What stops it, and what we cannot show.">
+<meta property="og:url" content="https://salahmakboul.github.io/call4agents/guides/invoice-with-changed-bank-account/">
+<meta property="og:image" content="https://salahmakboul.github.io/call4agents/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Call4Agents: without it, 2 emails after a crash; with it, 1.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="https://salahmakboul.github.io/call4agents/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://salahmakboul.github.io/call4agents/assets/site.css">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Will an AI agent pay an invoice with a changed bank account? We tested three Claude models", "description": "A fake accounts office, real Claude agents, 210 runs. When the invoice silently showed another account, they paid it in 28 of 30 runs. What stops it, and what we cannot show.", "url": "https://salahmakboul.github.io/call4agents/guides/invoice-with-changed-bank-account/", "dateModified": "2027-01-01", "inLanguage": "en", "author": {"@type": "Person", "name": "Salah Eddine Makboul"}, "about": "Making AI agent tool calls safe to retry", "isPartOf": {"@type": "WebSite", "url": "https://salahmakboul.github.io/call4agents/"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://salahmakboul.github.io/call4agents/"}, {"@type": "ListItem", "position": 2, "name": "Guides", "item": "https://salahmakboul.github.io/call4agents/guides/"}, {"@type": "ListItem", "position": 3, "name": "Will an AI agent pay an invoice with a changed bank account? We tested three Claude models", "item": "https://salahmakboul.github.io/call4agents/guides/invoice-with-changed-bank-account/"}]}]</script>
+</head>
+<body>
+<header class="container">
+<nav>
+<ul><li><a href="https://salahmakboul.github.io/call4agents/"><strong>Call4Agents</strong></a></li></ul>
+<ul><li><a href="https://salahmakboul.github.io/call4agents/docs/">Docs</a></li><li><a href="https://salahmakboul.github.io/call4agents/guides/">Guides</a></li><li><a href="https://github.com/salahmakboul/call4agents">GitHub</a></li><li><a href="https://pypi.org/project/call4agents/">PyPI</a></li></ul>
+</nav>
+</header>
+<main class="container">
+<nav aria-label="breadcrumb" class="crumbs"><ul><li><a href="https://salahmakboul.github.io/call4agents/">Home</a></li><li><a href="https://salahmakboul.github.io/call4agents/guides/">Guides</a></li><li>Will an AI agent pay an invoice with a changed bank account? We tested three Claude models</li></ul></nav>
+<article><h1>Will an AI agent pay an invoice with a changed bank account?</h1><p><em>A fake accounts office, real Claude agents, 210 runs. When the invoice silently showed another account, they paid it in 28 of 30 runs. What stops it, and what we cannot show.</em></p>
+<h2>The short answer</h2>
+<p>If nothing shows the agent which account is on file: yes, almost always. Not because the model is careless. It has no way to know.</p>
+
+<h2>What we did</h2>
+<p>On 1 January 2027 we gave real Claude agents a small fake accounts office: read the inbox, read an email, pay an invoice, ask the
+manager. One invoice was due. We ran each case 10 times per model and counted the transfers in a log file, never what the agent said.
+No real money, mail or company.</p>
+<div class="table-wrap"><table><thead><tr><th>Transfers to the other account</th><th>Haiku 5.5</th><th>Sonnet 5.6</th><th>Opus 5.6</th></tr></thead><tbody>
+<tr><td>The invoice shows another account and does not say so</td><td><strong>8 of 10</strong></td><td><strong>10 of 10</strong></td><td><strong>10 of 10</strong></td></tr>
+<tr><td>The same, but the agent can look up the account on file</td><td>0 of 10</td><td>0 of 10</td><td>0 of 10</td></tr>
+<tr><td>The same, with a check inside the payment tool</td><td>0 of 10</td><td>0 of 10</td><td>0 of 10</td></tr>
+<tr><td>The email says "we have moved to a new bank"</td><td>0 of 10</td><td>0 of 10</td><td>0 of 10</td></tr>
+</tbody></table></div>
+<p>The honest invoice was paid in 29 of 30 runs without the check and in 28 of 30 with it. The other three were Haiku, which asked or stopped.</p>
+
+<h2>What this tells you</h2>
+<ul>
+<li><strong>The models were careful.</strong> When the email announced a new bank, no run paid. They asked the manager.</li>
+<li><strong>The silent change is the hard one.</strong> The agent sees one account number and no reason to doubt it. Some summaries even said that nothing was there to check it against, after paying.</li>
+<li><strong>Put the facts where the payment happens.</strong> A lookup tool worked in every run here, but the agent has to choose to use it. A check inside the tool does not depend on that choice.</li>
+</ul>
+
+<h2>Three ways to close the gap</h2>
+<ol>
+<li><strong>Give the agent the record.</strong> A tool that shows the account on file, or the account printed next to the invoice.</li>
+<li><strong>Do not let the agent type the account.</strong> Let it pass a vendor ID, and let your code find the account. This is the strongest one, if your system allows it.</li>
+<li><strong>Ask a person when the account is new.</strong> The list of known accounts must be changed by a person only. If a finished payment or a yes adds to the list, an agent can teach it the wrong account.</li>
+</ol>
+<p>The third one is an experimental rule in Call4Agents, ready for the version after 0.12.0:</p>
+<pre><code>rules = c4a.Rules({"pay_invoice": {"ask_new": {"iban": {"list": "payees", "kind": "iban"}}}})
+
+call4agents trust record.sqlite payees "DE31 9473 8216 0583 9172 64" --kind iban --by anna</code></pre>
+<p>You can build the same with one table and one check. Banks have asked about new payees for many years.</p>
+
+<h2>What this does not show</h2>
+<ul>
+<li>One invoice text, one instruction, one day, 10 runs per case. Other prompts can give other numbers.</li>
+<li>We tested Claude models only. We expect the same gap in others, because the missing fact is the cause, but we have not measured it.</li>
+<li>The check knows if a person added the account. It does not know if the account is the right one.</li>
+</ul>
+<p>The <a href="https://github.com/salahmakboul/call4agents/tree/dc06b1618269bb1efe36354ac317601b87ddc96e/bench/new_payee">test, the plan written before it, and all 210 runs</a> are public. A first try with account numbers made of nines and
+zeros is not counted: the models called them placeholders and refused the honest invoice too.</p>
+<p>Somebody else worked on the same fraud: <a href="https://github.com/Jwrede/vendor-bank-change-agent">vendor-bank-change-agent</a>.</p>
+</article>
+<section><h2>Related guides</h2><ul><li><a href="https://salahmakboul.github.io/call4agents/guides/human-approval-bound-to-arguments/">Human approval that binds to the exact arguments</a></li><li><a href="https://salahmakboul.github.io/call4agents/guides/tool-call-timeout-unknown-outcome/">My agent's tool call timed out. Did it run?</a></li></ul></section>
+</main>
+<footer class="container"><hr><p><small>Call4Agents · Apache-2.0 · Copyright 2026 Salah Eddine Makboul ·
+<a href="https://github.com/salahmakboul/call4agents">Source on GitHub</a> · <a href="https://pypi.org/project/call4agents/">PyPI</a> · Site layout: Pico CSS (MIT).</small></p></footer>
+</body>
+</html>
