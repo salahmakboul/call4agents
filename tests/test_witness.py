@@ -15,7 +15,8 @@ W11 six processes at once, 60 actions: no false refusal, each runs once, the wit
 W12 a documented limit: record and witness put back together are not noticed, it pays twice
 W13 the witness only goes up, also when two processes report in the wrong order
 W14 a "no" written by a program without the witness is known after the next start with it
-W15 a row written by another process in the middle of a start does not make the next start refuse"""
+W15 a row written by another process in the middle of a start does not make the next start refuse
+W16 a row whose commit failed (a full disk) is never reported to the witness: no false refusal later"""
 import os
 import shutil
 import sqlite3
@@ -253,6 +254,31 @@ def w15():
     return wrote, go("many2")
 
 
+def w16():
+    led = c4a.init("record/ledger.sqlite", witness="outside/w.sqlite")
+    led.append("r", "note", "first")
+    conn, before = led._conn(), led._witness.read()
+    conn.execute("PRAGMA foreign_keys=ON")                    # a real failure of the COMMIT itself
+    conn.execute("CREATE TEMP TABLE parent (id INTEGER PRIMARY KEY)")
+    conn.execute("CREATE TEMP TABLE kid (id INTEGER REFERENCES parent DEFERRABLE INITIALLY DEFERRED)")
+    try:
+        with conn:
+            led._insert(conn, "r", "note", "lost")
+            conn.execute("INSERT INTO kid VALUES (1)")
+        failed = False
+    except sqlite3.IntegrityError:
+        failed = True
+    with conn:                                                # the next transaction only reads
+        rows = conn.execute("SELECT count(*) FROM entries WHERE key = 'lost'").fetchone()[0]
+    same = led._witness.read() == before
+    conn.close()
+    try:
+        c4a.init("record/ledger.sqlite", witness="outside/w.sqlite")._conn().close()
+        return failed, rows, same, "starts"
+    except c4a.OlderCopy:
+        return failed, rows, same, "OlderCopy"
+
+
 def main():
     for name, fn, want in (
             ("W1 control: without a witness an older copy put back pays twice", w1, ("receipt", "receipt", 2)),
@@ -270,7 +296,8 @@ def main():
             ("W12 limit: record and witness put back together are not noticed", w12, ("receipt", 2)),
             ("W13 the witness only goes up", w13, (5, "five")),
             ("W14 a no written without the witness is known after the next start", w14, ("OlderCopy", 0)),
-            ("W15 a row written in the middle of a start does not make the next start refuse", w15, (["10"], "10"))):
+            ("W15 a row written in the middle of a start does not make the next start refuse", w15, (["10"], "10")),
+            ("W16 a row whose commit failed is not reported to the witness", w16, (True, 0, True, "starts"))):
         got = world(fn)
         check(name, got == want, got)
     print("test_witness: " + ("all passed" if not FAILED else f"{len(FAILED)} FAILED"))

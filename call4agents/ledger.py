@@ -231,8 +231,8 @@ class _RecordConnection(sqlite3.Connection):
     c4a_top: Optional[Tuple[int, str]] = None
 
     def __exit__(self, *exc: Any) -> Any:
+        top, self.c4a_top = self.c4a_top, None       # first: if the commit fails, no later commit may report this row
         out = super().__exit__(*exc)
-        top, self.c4a_top = self.c4a_top, None
         if top is not None and exc[0] is None:
             self.c4a_witness.advance(*top)
         return out
