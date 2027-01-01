@@ -1,0 +1,39 @@
+name: fixes and random kills
+
+# bench/fixes_2027-01-01: do the obvious fixes stop a second payment, and how wide is the dangerous moment? About 20 minutes.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    name: ${{ matrix.test }} ${{ matrix.fw.name }} ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        test: [fixes, random_kill]
+        fw:
+          - {name: LangGraph, pins: "langgraph==1.2.24 langgraph-checkpoint==4.3.2 langgraph-checkpoint-sqlite==3.1.3"}
+          - {name: Pydantic AI, pins: "pydantic-ai-slim==2.77.0"}
+          - {name: OpenAI Agents SDK, pins: "openai-agents==0.26.0 openai==3.60.0"}
+        exclude:
+          - {os: windows-latest, test: random_kill}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install ${{ matrix.fw.pins }} && pip install --no-deps -e .
+      - run: python ${{ matrix.test }}.py "${{ matrix.fw.name }}" ${{ matrix.test == 'fixes' && 20 || 200 }}
+        working-directory: bench/fixes_2027-01-01
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.test }}-${{ matrix.fw.name }}-${{ matrix.os }}
+          path: bench/fixes_2027-01-01/raw
