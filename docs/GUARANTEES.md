@@ -92,7 +92,8 @@ by @jabrailkhalil.
   search index), "not found" means "not found yet", and the library cannot see the difference: it paid twice in 10 of 10
   runs (0.11.0, 31 Dec 2026). Ask the main system, or let the lookup check how fresh the copy is and return
   `c4a.UNKNOWN` when it is behind: then the action stops in doubt, 1 payment in 10 of 10. A provider that checks
-  `c4a.idempotency_key()` also kept it at 1.
+  `c4a.idempotency_key()` also kept it at 1. Agents that read the lookup themselves have the same problem:
+  [150 runs](https://github.com/salahmakboul/call4agents/tree/main/bench/stale_lookup), where showing the age of the list helped.
 - An attempt that runs longer than `lease=` (minus the clock skew between the machines) while its owner is
   alive on another machine or in another process.
   This needs `reconcile=`: without it, an attempt with no result stops as `EffectInDoubt` however old it is. With
