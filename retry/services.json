@@ -1,5 +1,5 @@
 {
- "checked": "2026-12-31",
+ "checked": "2027-01-01",
  "how": "official page read by a script; not tested with real accounts",
  "license": "Apache-2.0",
  "answers": {
@@ -82,6 +82,26 @@
    "source": "https://docs.klarna.com/api/ordermanagement/"
   },
   {
+   "slug": "loops",
+   "service": "Loops",
+   "action": "sending a transactional email",
+   "answer": "key",
+   "how": "Idempotency-Key header",
+   "kept": "24 hours",
+   "note": "At most 100 characters. A repeated key gets a 409 answer.",
+   "source": "https://loops.so/docs/api-reference/send-transactional-email"
+  },
+  {
+   "slug": "modern-treasury",
+   "service": "Modern Treasury",
+   "action": "POST and PATCH requests",
+   "answer": "key",
+   "how": "Idempotency-Key header",
+   "kept": "24 hours, for successful requests",
+   "note": "One key covers all routes: the same key on another route returns the first answer. A second request while the first is running gets a 409.",
+   "source": "https://docs.moderntreasury.com/platform/reference/idempotent-requests"
+  },
+  {
    "slug": "mollie",
    "service": "Mollie",
    "action": "any POST request",
@@ -148,7 +168,7 @@
    "answer": "key",
    "how": "Idempotency-Key header",
    "kept": "24 hours",
-   "note": "",
+   "note": "Also for batch emails and for sending, replying and forwarding from an inbox. Over SMTP the header is Resend-Idempotency-Key.",
    "source": "https://resend.com/docs/dashboard/emails/idempotency-keys"
   },
   {
@@ -232,6 +252,16 @@
    "source": "https://www.infobip.com/docs/developer-resources/api-fundamentals/idempotent-message-sending"
   },
   {
+   "slug": "knock",
+   "service": "Knock",
+   "action": "triggering a workflow",
+   "answer": "partly",
+   "how": "Idempotency-Key header",
+   "kept": "24 hours, for successful responses",
+   "note": "Only the trigger endpoint. On any other endpoint the header has no effect.",
+   "source": "https://docs.knock.app/api-reference/overview/idempotent-requests"
+  },
+  {
    "slug": "line",
    "service": "LINE",
    "action": "sending messages with the methods listed on the page",
@@ -240,6 +270,16 @@
    "kept": "24 hours after the first request",
    "note": "The key must be in the first request too. A request without it cannot be retried safely later.",
    "source": "https://developers.line.biz/en/docs/messaging-api/retrying-api-request/index.html.md"
+  },
+  {
+   "slug": "lithic",
+   "service": "Lithic",
+   "action": "creating a card or a financial account",
+   "answer": "partly",
+   "how": "Idempotency-Key header",
+   "kept": "30 days",
+   "note": "The page lists these two POST endpoints today and says that more will follow.",
+   "source": "https://docs.lithic.com/docs/idempotent-requests"
   },
   {
    "slug": "paypal",
@@ -298,7 +338,7 @@
    "answer": "own_id",
    "how": "id (UUID v4) that your app chooses",
    "kept": "not stated",
-   "note": "Found in the public schema, not in the guide. The schema does not say what a second request with the same id does.",
+   "note": "Found in the public schema, not in the guide. What a second request with the same id does is not in the schema. Linear support answered us by email on 31 December 2026: it returns an error and creates no second issue, and you can look the issue up by that id.",
    "source": "https://github.com/linear/linear/blob/master/packages/sdk/src/schema.graphql"
   },
   {
