@@ -80,7 +80,7 @@ by @jabrailkhalil.
 
 **Not covered:**
 
-- The same value in another form, with the default key (0.11.0; fix planned for a later release). Without `key=` or `c4a_key=`
+- The same value in another form, with the default key (0.12.0; fix planned for a later release). Without `key=` or `c4a_key=`
   the key uses the exact values, so `ship(1)`, `ship(1.0)` and `ship("1")` are three different calls and the body
   runs for each. A caller key compares numbers by value (`1.0` and `"1"` count as `1`). If a model or client may
   resend a number in another form, give a key. `tests/test_known_limits.py` D1-D4 pin both behaviours.
@@ -115,7 +115,8 @@ by @jabrailkhalil.
   since then counts again. `reconcile=` is not asked, because the old copy holds no attempt to ask about.
   Only something outside the copy can stop this: a provider that checks `c4a.idempotency_key()` stops the second
   payment, and it has to know about the withdrawal too. What to do after a restore: [PRODUCTION.md](PRODUCTION.md#restoring-a-backup).
-  `tests/test_known_limits.py` R1-R5.
+  `tests/test_known_limits.py` R1-R5. With `witness=` (experimental) an older copy is refused, unless the witness file was
+  put back with it: `tests/test_witness.py` W1-W16.
 - Versions up to 0.7.1, which could run an action twice with `reconcile=` or `idempotent_for=` when two callers
   raced (Fix 17), and 0.7.2, which still could when two threads of one process raced in a short window (Fix 19).
   See the CHANGELOG.

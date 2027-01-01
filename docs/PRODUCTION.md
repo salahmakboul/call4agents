@@ -122,15 +122,28 @@ should not approve actions.
 ## Restoring a backup
 
 A backup of the record is older than the world. **Everything done since the backup was made can be done again,** and every
-"yes" withdrawn since then counts again (`docs/GUARANTEES.md` G1). No error is shown. So, after you put an old copy back:
+"yes" withdrawn since then counts again (`docs/GUARANTEES.md` G1). No error is shown, unless you use `witness=` (below).
+So, after you put an old copy back:
 1. Do not start the agents yet.
 2. Stop each run that was active since the backup, before any agent resumes: `with c4a.run(run_id): c4a.stop()`. A stopped run
    starts nothing new.
 3. Compare with the provider what really happened since the backup, and continue in a new run with only the actions that
    are still missing. Each of them needs a new "yes".
 
-To be safe without these steps, let the provider refuse repeats: send `c4a.idempotency_key()` with every action. It is the
-same after a restore. A withdrawal has to be known outside the record too, for example as a cancelled order at the provider.
+To be safe without these steps, two different things must be known outside the record:
+- **That an action was done.** Send `c4a.idempotency_key()` with every action, to a provider that refuses repeats. The key is
+  the same after a restore, so the second payment is stopped.
+- **That a "yes" was withdrawn.** The key does not help here, because the provider has not seen this action yet. Keep the
+  withdrawal somewhere else too, for example as a cancelled order at the provider.
+
+**To notice an old copy (experimental, SQLite only):** `c4a.init("data/ledger.sqlite", witness="/other/place/witness.sqlite")`.
+The witness is a small file that remembers the last row of the record. If the record is behind it, `c4a.init()` raises
+`OlderCopy` and nothing runs. After you did the steps above, delete the witness file to accept the record.
+- Put it where the backup does not reach. If the record and the witness are put back together, nothing is noticed.
+- One witness file for each record. Every program that writes to the record should use the same one: what a program without
+  it wrote is only known to the witness after the next start with it.
+- It is not a protection against someone who can change both files.
+- It costs about 4 ms more for each new action (measured on one Windows PC).
 
 ## Errors you may see, and what they mean
 

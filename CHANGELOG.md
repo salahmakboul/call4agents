@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.12.0 (1 Jan 2027)
+
+Two experimental features. Nothing changes for code that does not use them.
 
 **Added (experimental)**
 - `call4agents canretry <path>`: finds calls to 48 known services and says if a repeat is safe, from the "Can I retry?" list
@@ -11,6 +13,10 @@
 - A limit we had not written down: an older copy of the record put back (a backup, a snapshot) can repeat an action or bring
   back a withdrawn yes. `docs/PRODUCTION.md` had said "restore from backup" without a warning; it now has the steps.
   `tests/test_known_limits.py` R1-R5. Idea: junseongparkk's proposed OWASP entry on recovery replay.
+- `c4a.init(..., witness="path")` (SQLite): a small file outside the record's folder remembers the last row. If
+  an older copy of the record is put back, or the record is deleted, `OlderCopy` is raised and nothing runs.
+  `tests/test_witness.py` W1-W16. Earlier work on this attack and stronger defences: ElephantAgent (arXiv 2607.01919),
+  ACRFence (2603.20625), "Safe to Resume?" (2608.29381).
 
 ## 0.11.0 (30 Dec 2026)
 

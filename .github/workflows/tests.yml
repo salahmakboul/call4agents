@@ -52,6 +52,7 @@ jobs:
       - run: python -m tests.test_one_request
       - run: python -m tests.test_settles
       - run: python -m tests.test_canretry
+      - run: python -m tests.test_witness
       - run: python -m tests.test_mcp_approval
       - run: python -m tests.test_story
       - run: python -m tests.test_multi_step
