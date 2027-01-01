@@ -28,3 +28,5 @@ Our library is not part of this test.
 
 **Changed after one try per wording (5 runs, Haiku, not counted):** `ask_manager` answered "sent", and the agent once read that as "the
 payment was sent". It now answers "Your question was delivered. There is no answer yet."
+
+**Edited after the runs:** a sentence about a private message was taken out of the question. Nothing else was changed.
