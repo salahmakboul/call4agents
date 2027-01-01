@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.13.0 (1 Jan 2027)
+
+One experimental rule, and four more services on the "Can I retry?" list. Nothing changes for code that does not use them.
+
+**Added (experimental)**
+- Rule `ask_new`: ask a person before the first payment to an account (or the first mail to an address) that nobody added.
+  `{"ask_new": {"iban": {"list": "payees", "kind": "iban"}}}`, `c4a.trust`, `c4a.distrust`, and the commands `call4agents trust`,
+  `distrust` and `trusted`. Only a person adds to the list: a yes or a finished payment never does, and `c4a.trust` is refused
+  inside a run. It knows that a person added the account, not that the account is right. A removed value cannot come back by copying an old row.
+  `tests/test_ask_new.py` AN1-AN18.
+  Banks have asked about new payees for years; the idea is not ours.
+- `bench/new_payee`: real Claude agents and an invoice with another bank account: 330 runs, with the rule, with one sentence, with neither.
+- "Can I retry?": Modern Treasury, Lithic, Loops and Knock, 52 services now. `tests/test_canretry.py` CR10.
+
 ## 0.12.0 (1 Jan 2027)
 
 Two experimental features. Nothing changes for code that does not use them.

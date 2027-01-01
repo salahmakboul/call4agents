@@ -226,7 +226,7 @@ def main() -> int:
         print(doctor())
         print("\n" + report_link())
         return 0
-    if len(sys.argv) > 1 and sys.argv[1] in ("status", "doubt", "resolve", "archive", "verify"):
+    if len(sys.argv) > 1 and sys.argv[1] in ("status", "doubt", "resolve", "archive", "verify", "trust", "distrust", "trusted"):
         from call4agents.ops import main as ops_main
         return ops_main(sys.argv[1:])
     if len(sys.argv) > 2 and sys.argv[1] == "prove":
@@ -238,7 +238,7 @@ def main() -> int:
         return 0
     if len(sys.argv) < 2 or sys.argv[1] != "demo":
         print("usage: python -m call4agents quickstart | incident | demo | crashtest <script> --test-accounts | hook [--config] | scan <path> | audit <record> <out.json> | audit-verify <out.json> | story <record> [--run id] | spans <record> <out.json> | selftest | doctor | report | status|doubt|verify <record> | "
-              "resolve <record> <key> done|not-done [note] | archive <record> <archive> <days> | "
+              "resolve <record> <key> done|not-done [note] | trust|distrust <record> <list> <value> | trusted <record> <list> | archive <record> <archive> <days> | "
               "prove <spec.json> | diff <a.sqlite> <b.sqlite> [run_id]")
         return 2
     r = demo()

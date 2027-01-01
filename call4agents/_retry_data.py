@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Salah Eddine Makboul
 """The "Can I retry?" list, made from retry/services.py. Read from official documentation, not tested with accounts."""
-CHECKED = '2026-12-31'
+CHECKED = '2027-01-01'
 # slug: (service, action, answer, how, how long it is kept)
 SERVICES = {
     'stripe': ('Stripe', 'any POST request (API v1)', 'key', 'Idempotency-Key header', 'at least 24 hours'),
@@ -24,6 +24,10 @@ SERVICES = {
     'infobip': ('Infobip', 'sending messages', 'partly', 'messageId that your app chooses', '1 minute to 24 hours, set for your account'),
     'monday': ('monday.com', 'any mutation', 'key', 'Idempotency-Key header', '30 minutes, for successful responses'),
     'agentmail': ('AgentMail', 'sending email', 'key', 'Idempotency-Key header', '24 hours after the send'),
+    'modern-treasury': ('Modern Treasury', 'POST and PATCH requests', 'key', 'Idempotency-Key header', '24 hours, for successful requests'),
+    'lithic': ('Lithic', 'creating a card or a financial account', 'partly', 'Idempotency-Key header', '30 days'),
+    'loops': ('Loops', 'sending a transactional email', 'key', 'Idempotency-Key header', '24 hours'),
+    'knock': ('Knock', 'triggering a workflow', 'partly', 'Idempotency-Key header', '24 hours, for successful responses'),
     'bird': ('Bird', 'the POST, PATCH, PUT and DELETE requests that support it', 'partly', 'Idempotency-Key header', '3 hours'),
     'shopify': ('Shopify', 'the GraphQL mutations listed on the page', 'partly', '@idempotent(key: ...) directive', '24 hours'),
     'discord': ('Discord', 'creating a message', 'key', 'nonce together with enforce_nonce: true', '"the past few minutes"'),

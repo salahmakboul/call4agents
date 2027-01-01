@@ -5,7 +5,8 @@ A rules file says, per tool, what a call may do:
     {"tools": {"shop.refund": {"max": {"amount": 500},          # a refund over 500 is refused
                                "allow": {"currency": ["EUR"]},  # only these values
                                "ask_over": {"amount": 100},     # over 100 needs a "yes" for the exact call
-                               "per_run": 3}}}                  # at most 3 refunds in one run
+                               "per_run": 3}},                  # at most 3 refunds in one run
+               "shop.pay": {"ask_new": {"iban": {"list": "payees", "kind": "iban"}}}}}    # see below
 
     rules = c4a.Rules.load("rules.json")
     @c4a.effect(rules=rules)
@@ -17,6 +18,12 @@ counted in the same transaction as the intent (like c4a.Limit): a crash, retry o
 once, and racing workers cannot pass the count together. The decision (which rules, their digest, allow or ask)
 is stored with the intent; a refusal is stored as a `rule_refused` row. Nothing runs after a refusal.
 
+ask_new: a value nobody put on the named list needs a "yes" for the exact call. A person adds a value with
+c4a.trust("payees", value, kind="iban", by="anna"), outside any run; neither a yes nor a finished payment adds one, so
+an agent cannot teach the list. The list is read in the transaction that admits the call. Kinds: "exact" (default),
+"iban" (spaces and case do not matter; a wrong check number is refused) and "email" (ASCII, case does not matter). A
+missing value, or one that is not of its kind, is refused. A list argument asks if any element is new.
+
 Instead of a file, `rules=` takes a function `policy(tool, args)` returning "allow", "ask" or "deny" (or
 ("deny", reason)): the route to a policy engine such as OPA or Cedar. It fails closed: an error or any other
 answer refuses the call.
@@ -26,12 +33,14 @@ from __future__ import annotations
 import hashlib
 import inspect
 import json
+import re
 from decimal import Decimal, InvalidOperation
-from typing import Any, Callable, Dict, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from call4agents.ledger import canonical
 
-KINDS = ("max", "allow", "ask_over", "per_run")
+KINDS = ("max", "allow", "ask_over", "per_run", "ask_new")
+VALUE_KINDS = ("exact", "iban", "email")
 
 
 class RuleRefused(Exception):
@@ -51,6 +60,33 @@ def _number(value: Any) -> Optional[Decimal]:
     except (InvalidOperation, ValueError):
         return None
     return None if exact.is_nan() else exact
+
+
+def same_value(kind: str, value: Any) -> str:
+    """One spelling for all spellings of the same value; ValueError if it is not a value of this kind."""
+    if kind not in VALUE_KINDS:
+        raise ValueError(f"unknown kind {kind!r}; the kinds are {', '.join(VALUE_KINDS)}")
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError("it must be a text that is not empty")
+    if kind == "iban":
+        v = value.replace(" ", "")
+        v = v.upper() if v.isascii() else ""
+        if not re.fullmatch(r"[A-Z]{2}[0-9]{2}[A-Z0-9]{11,30}", v) or int("".join(
+                str(int(c, 36)) for c in v[4:] + v[:4])) % 97 != 1:
+            raise ValueError("it is not a valid IBAN")
+        return v
+    if kind == "email":
+        # ASCII only: a letter from another alphabet that looks the same is refused, not compared.
+        v = value.strip()
+        if not v.isascii() or not re.fullmatch(r"[^\s@<>,;:\"()\[\]\\]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+", v):
+            raise ValueError("it is not one plain email address")
+        return v.lower()
+    return value
+
+
+def list_key(name: str, kind: str, value: str) -> str:
+    """The record key of one value of one list. `value` comes from same_value()."""
+    return "c4a.list/" + hashlib.sha256(canonical([name, kind, value]).encode()).hexdigest()
 
 
 def _check_section(tool: str, section: Any) -> Dict[str, Any]:
@@ -76,6 +112,16 @@ def _check_section(tool: str, section: Any) -> Dict[str, Any]:
         for param, values in allowed.items():
             if not isinstance(values, list) or not all(isinstance(v, str) for v in values):
                 raise ValueError(f"{where}: allow.{param} must be a list of strings")
+    if "ask_new" in section:
+        new = section["ask_new"]
+        if not isinstance(new, dict) or not new:
+            raise ValueError(f"{where}: ask_new needs {{\"parameter\": \"list name\"}}")
+        for param, spec in new.items():
+            spec = {"list": spec} if isinstance(spec, str) else spec
+            if (not isinstance(spec, dict) or set(spec) - {"list", "kind"} or not isinstance(spec.get("list"), str)
+                    or not spec["list"] or spec.get("kind", "exact") not in VALUE_KINDS):
+                raise ValueError(f"{where}: ask_new.{param} must be a list name or {{\"list\": name, \"kind\": one of "
+                                 f"{', '.join(VALUE_KINDS)}}}")
     if "per_run" in section:
         n = section["per_run"]
         if isinstance(n, bool) or not isinstance(n, int) or n < 0:
@@ -130,6 +176,23 @@ class Rules:
                 return "ask"
         return "allow"
 
+    def must_know(self, tool: str, args: Dict[str, Any]) -> List[Tuple[str, str]]:
+        """[(record key, what to say)] for every value of an ask_new rule; RuleRefused if one cannot be read."""
+        found = []
+        for param, spec in self.tools[tool].get("ask_new", {}).items():
+            spec = {"list": spec} if isinstance(spec, str) else spec
+            value, kind = args.get(param), spec.get("kind", "exact")
+            values = list(value) if isinstance(value, (list, tuple)) else [value]
+            if not values:
+                raise RuleRefused(tool, args, f"ask_new.{param}", f"{param} is empty")
+            for v in values:
+                try:
+                    found.append((list_key(spec["list"], kind, same_value(kind, v)),
+                                  f"{param} {v!r} is not on the list {spec['list']!r}"))
+                except ValueError as exc:
+                    raise RuleRefused(tool, args, f"ask_new.{param}", f"{param}={v!r}: {exc}") from None
+        return found
+
 
 class Policy:
     """Wraps policy(tool, args) -> "allow" | "ask" | "deny" | ("deny", reason). Fails closed."""
@@ -146,6 +209,9 @@ class Policy:
 
     def per_run(self, tool: str) -> Optional[int]:
         return None
+
+    def must_know(self, tool: str, args: Dict[str, Any]) -> List[Tuple[str, str]]:
+        return []
 
     def stamp(self) -> Dict[str, str]:
         return {"source": self.source}

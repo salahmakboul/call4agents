@@ -83,6 +83,41 @@ What happens:
 Result: **2 emails for 2 messages**. If a duplicate email is fine for you and a lost one is not, resolve with
 `not-done` instead, and the next call sends it once more.
 
+## Payments: ask before an account nobody added
+
+An invoice arrives with another bank account and does not say so. An agent that only sees the invoice cannot know.
+
+```python
+rules = c4a.Rules({"pay_invoice": {"ask_new": {"iban": {"list": "payees", "kind": "iban"}}}})
+
+@c4a.effect(name="pay_invoice", rules=rules)
+def pay_invoice(invoice: str, iban: str, amount: float) -> str:
+    return bank.transfer(iban, amount, reference=invoice)
+```
+
+A person adds the accounts you already pay, from a terminal or from your own admin page, never from a tool:
+
+```
+call4agents trust .c4a/ledger.sqlite payees "DE31 9473 8216 0583 9172 64" --kind iban --by anna
+call4agents trusted .c4a/ledger.sqlite payees
+```
+
+| Call | Result |
+|---|---|
+| an account on the list | runs |
+| any other valid account | `ApprovalRequired`, nothing runs; `c4a.approve(...)` lets this exact call through once |
+| the same new account next month | asks again, until a person adds it |
+| one wrong digit, an empty value, two values in one text | `RuleRefused` |
+
+Use `"kind": "email"` for addresses and `"exact"` (the default) for anything else.
+
+What it does not do:
+- It does not know whether an account is the right one. A person who adds a wrong account, or says yes to it, lets it through.
+- It looks at the argument you name. If the recipient is inside a free text, or looked up later from an id, name that id instead.
+- Code that holds the record's secret can add values. Run the agent's tools without it if you do not trust them.
+- A removed value cannot come back by copying its old row, but somebody who can also delete rows from the record can undo the removal.
+- The same person can be on the list under two addresses; the rule does not link them.
+
 ## Refunds: a shared limit, a "yes" over 100, nothing over 400
 
 ```python

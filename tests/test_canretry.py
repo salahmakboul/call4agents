@@ -41,7 +41,14 @@ POSITIVE += [
     ("CR2 discord.py with a nonce", "import discord\nchannel.send(text, nonce=n)", [("discord", True)]),
     ("CR2 discord.py without a nonce", "import discord\nchannel.send(text)", [("discord", False)]),
 ]
+POSITIVE += [
+    ("CR10 Modern Treasury", "requests.post('https://app.moderntreasury.com/api/payment_orders', json=d)", [("modern-treasury", False)]),
+    ("CR10 Lithic with a key", "requests.post('https://api.lithic.com/v1/cards', json=d, headers={'Idempotency-Key': k})", [("lithic", True)]),
+    ("CR10 Loops", "requests.post('https://app.loops.so/api/v1/transactional', json=d)", [("loops", False)]),
+    ("CR10 Knock", "requests.post(f'https://api.knock.app/v1/workflows/{w}/trigger', json=d)", [("knock", False)]),
+]
 NEGATIVE = [
+    ("CR10 a Lithic action without key support is not reported as one", "requests.post('https://api.lithic.com/v1/disputes', json=d)"),
     ("CR5 a language model call is not Twilio", "import anthropic\nclient.messages.create(model=m, messages=x)"),
     ("CR5 a read is not an action", "import stripe\nstripe.Refund.list()\nstripe.Refund.retrieve('r')"),
     ("CR5 an HTTP GET", "import requests\nrequests.get('https://api.notion.com/v1/pages')"),
