@@ -46,8 +46,14 @@ POSITIVE += [
     ("CR10 Lithic with a key", "requests.post('https://api.lithic.com/v1/cards', json=d, headers={'Idempotency-Key': k})", [("lithic", True)]),
     ("CR10 Loops", "requests.post('https://app.loops.so/api/v1/transactional', json=d)", [("loops", False)]),
     ("CR10 Knock", "requests.post(f'https://api.knock.app/v1/workflows/{w}/trigger', json=d)", [("knock", False)]),
+    ("CR11 E2B", "from e2b import Sandbox\ns = Sandbox.create(timeout=60)", [("e2b", False)]),
+    ("CR11 E2B with a key", "from e2b import Sandbox\ns = Sandbox.create(timeout=60, idempotency_key=k)", [("e2b", True)]),
+    ("CR11 Nango", "requests.post(f'https://api.nango.dev/connections/{c}/tools/create-issue/calls', json=d)", [("nango", False)]),
+    ("CR11 Nango with its key", "requests.post(f'https://api.nango.dev/connections/{c}/tools/create-issue/calls', json=d, headers={'Nango-Dedup-Key': k})", [("nango", True)]),
+    ("CR11 Svix", "requests.post(f'https://api.eu.svix.com/api/v1/app/{a}/msg', json=d)", [("svix", False)]),
 ]
 NEGATIVE = [
+    ("CR11 another library's Sandbox is not E2B", "from modal import Sandbox   # moved from e2b\nSandbox.create(image=i)"),
     ("CR10 a Lithic action without key support is not reported as one", "requests.post('https://api.lithic.com/v1/disputes', json=d)"),
     ("CR5 a language model call is not Twilio", "import anthropic\nclient.messages.create(model=m, messages=x)"),
     ("CR5 a read is not an action", "import stripe\nstripe.Refund.list()\nstripe.Refund.retrieve('r')"),

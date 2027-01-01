@@ -1,5 +1,10 @@
 # Changelog
 
+## Not released yet
+
+**Added (experimental)**
+- "Can I retry?": E2B, Nango and Svix, 55 services now. `tests/test_canretry.py` CR11.
+
 ## 0.13.0 (1 Jan 2027)
 
 One experimental rule, and four more services on the "Can I retry?" list. Nothing changes for code that does not use them.
